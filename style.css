@@ -21,7 +21,7 @@
   --line: #e0e5ef;
   --underline: #a4b1ea;
   --ascii-ink: #3349a6;
-  --theme-ink: #795722;
+  --theme-ink: #986018;
   --surface: #f3f5f9;
   --surface-hover: #eef2f8;
   --surface-pressed: #e4ebf6;
@@ -45,7 +45,7 @@
   --line: #2c3b59;
   --underline: #6b85da;
   --ascii-ink: #a0b3fc;
-  --theme-ink: #c2ceff;
+  --theme-ink: #b9cbff;
   --surface: #151f34;
   --surface-hover: #202f4a;
   --surface-pressed: #2b3b5c;
@@ -70,12 +70,13 @@ a:focus-visible, button:focus-visible {
 .theme-toggle {
   position: absolute;
   z-index: 1;
-  inset-block-start: 0;
-  inset-inline-start: -.875rem;
-  display: grid;
-  place-items: center;
-  inline-size: 6.25rem;
-  block-size: 5.3rem;
+  inset-block-start: var(--rail-top);
+  inset-inline-start: clamp(-1.25rem, 2.25rem + (var(--rail-width) - 100vw) / 2, .75rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
   padding: 0;
   border: 0;
   border-radius: .5rem;
@@ -86,12 +87,11 @@ a:focus-visible, button:focus-visible {
   transform: translate(-50%, -50%);
 }
 
-.theme-toggle[hidden], .theme-moon, [data-theme="dark"] .theme-sun { display: none; }
-[data-theme="dark"] .theme-moon { display: block; }
+.theme-toggle[hidden] { display: none; }
 
 .theme-glyph {
-  inline-size: 20ch;
-  font: 500 clamp(.4rem, 1.55vw, .51rem)/.93 ui-monospace, "SF Mono", Menlo, monospace;
+  flex: none;
+  font: 600 clamp(.33rem, 1.38vw, .38rem)/.82 ui-monospace, "SF Mono", Menlo, monospace;
   text-align: start;
   white-space: pre;
   user-select: none;
@@ -102,10 +102,12 @@ a:focus-visible, button:focus-visible {
 .arrival-spectrum { display: none; }
 
 .rail {
+  --rail-top: clamp(3rem, 35vw - 3rem, min(30vh, 12.5rem));
+  --rail-width: 30rem;
   position: relative;
-  width: min(calc(100% - 3rem), 30rem);
+  width: min(calc(100% - 3rem), var(--rail-width));
   margin-inline: auto;
-  padding-block: clamp(3rem, 35vw - 3rem, min(30vh, 12.5rem)) max(4.5rem, env(safe-area-inset-bottom));
+  padding-block: var(--rail-top) max(4.5rem, env(safe-area-inset-bottom));
 }
 
 .scene {
@@ -540,10 +542,6 @@ a:focus-visible, button:focus-visible {
   .dock-link:hover:not(:active, [data-pressed]) img { transform: translateY(-2px) scale(1.025); }
   .theme-glyph { transition: transform 180ms ease; }
   .theme-toggle:hover .theme-glyph { transform: scale(1.05); }
-}
-
-@media (max-width: 39rem) {
-  .theme-toggle { inset-block-start: .5rem; inset-inline-start: 1.5rem; }
 }
 
 @media (max-width: 31rem) {

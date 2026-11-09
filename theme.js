@@ -1,3 +1,5 @@
+import { mountThemeGlyph } from "./theme-glyph.js";
+
 const key = "portfolio-theme";
 const root = document.documentElement;
 const button = document.querySelector(".theme-toggle");
@@ -65,4 +67,5 @@ window.addEventListener("storage", (event) => {
 });
 
 applyTheme();
+mountThemeGlyph(button, reduced);
 button.hidden = false;
