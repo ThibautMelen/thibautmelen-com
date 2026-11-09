@@ -118,7 +118,7 @@ a:focus-visible, button:focus-visible {
   padding-block: var(--rail-top) max(4.5rem, env(safe-area-inset-bottom));
 }
 
-.margin-landscape {
+.margin-sky {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -139,8 +139,13 @@ a:focus-visible, button:focus-visible {
   opacity: .43;
 }
 
-[data-theme="dark"] .margin-stars { opacity: .68; }
-.margin-fields, .margin-sea { display: none; }
+[data-theme="dark"] :is(.margin-stars, .margin-stars-west) { opacity: .68; }
+.margin-stars-west, .margin-sea, .margin-supernova { display: none; }
+
+.margin-sea, .margin-supernova {
+  pointer-events: none;
+  user-select: none;
+}
 
 @media (min-width: 56rem) {
   .margin-art { font-size: clamp(.375rem, .6vw, .46875rem); }
@@ -151,18 +156,28 @@ a:focus-visible, button:focus-visible {
     inset-inline-end: auto;
   }
 
-  .margin-fields {
+  .margin-stars-west {
     display: block;
-    inset-block-start: calc(var(--rail-top) + 6.5rem);
-    inset-inline-end: calc(100% + 1.25rem);
-    opacity: .54;
+    inset-block-start: max(.75rem, var(--rail-top) - 6rem);
+    inset-inline-end: calc(100% + clamp(2rem, 36vw - 17rem, 15rem));
+    opacity: .43;
   }
 
   .margin-sea {
     display: block;
-    inset-block-start: calc(var(--rail-top) + 6.25rem);
-    inset-inline-start: calc(100% + 3.25rem);
+    inset-block-start: -2.5rem;
+    inset-inline-start: calc(var(--rail-width) + clamp(1.75rem, 5vw, 3.25rem));
     opacity: .57;
+  }
+
+  .margin-supernova {
+    position: absolute;
+    display: block;
+    inset-block-start: calc(100% + .25rem);
+    inset-inline-end: calc(100% + clamp(2rem, 12vw - 4.5rem, 6rem));
+    width: clamp(8rem, 50vw - 20rem, 14rem);
+    height: auto;
+    transform: translateY(-40%);
   }
 }
 
@@ -237,6 +252,7 @@ a:focus-visible, button:focus-visible {
 .pitch span { display: block; }
 
 .background {
+  position: relative;
   display: grid;
   gap: 1rem;
   max-width: 25rem;
