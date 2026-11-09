@@ -367,7 +367,7 @@ a:focus-visible, button:focus-visible {
 
 .dock-title span { display: block; }
 
-.dock-title, .dock, .social-links { margin-block-start: 1.75rem; }
+.dock-title, .social-links { margin-block-start: 1.75rem; }
 
 .dock, .social-link {
   border: 1px solid var(--line);
@@ -556,12 +556,31 @@ a:focus-visible, button:focus-visible {
 }
 
 .dock {
+  --dock-glint: rgb(105 143 236 / 38%);
+  position: relative;
+  isolation: isolate;
   width: min(100%, 16.5rem);
+  margin-block-start: 2.25rem;
   padding: .625rem;
   border-radius: 1.125rem;
 }
 
+[data-theme="dark"] .dock { --dock-glint: rgb(149 186 255 / 58%); }
+
+.dock::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 2.6rem .65rem at var(--dock-pointer, 50%) 3%, var(--dock-glint), transparent),
+    radial-gradient(ellipse 3rem .85rem at var(--dock-pointer, 50%) 96%, var(--dock-glint), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .dock-apps {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .625rem;
@@ -576,6 +595,14 @@ a:focus-visible, button:focus-visible {
   border-radius: 23%;
 }
 
+.dock-tile {
+  position: relative;
+  display: block;
+  border-radius: inherit;
+  pointer-events: none;
+  transform-origin: center bottom;
+}
+
 .dock-link img {
   display: block;
   width: 100%;
@@ -584,30 +611,56 @@ a:focus-visible, button:focus-visible {
   box-shadow: 0 1px 3px rgb(22 26 35 / 14%);
 }
 
+.dock-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgb(255 255 255 / 27%), transparent 48%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 32%);
+  opacity: 0;
+}
+
 .dock-icon-qr { background: #2745c3; }
-.dock-link:is(:active, [data-pressed]) img { opacity: .82; }
+.dock-link:is(:active, [data-pressed]) img { opacity: .86; }
 
 .dock-label {
   position: absolute;
-  bottom: calc(100% + .5rem);
+  bottom: calc(100% + .36rem);
   left: 50%;
-  display: none;
-  transform: translateX(-50%);
-  padding: .25rem .5rem;
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(calc(-50% + var(--dock-shift, 0px)),
+    calc(var(--dock-label-enter, .2rem) - var(--dock-label-rise, 0px)));
+  padding: .22rem .54rem;
+  border: 1px solid var(--line);
   border-radius: .5rem;
-  color: var(--page);
-  background: var(--ink);
-  font-size: .8rem;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--glass-shine), transparent), var(--surface);
+  box-shadow: 0 3px 9px var(--glass-shadow);
+  font-size: .75rem;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;
 }
 
-.dock-link:focus-visible .dock-label { display: block; }
+.dock-link:focus-visible { z-index: 1; }
+.dock-link:focus-visible .dock-label {
+  --dock-label-enter: 0px;
+  visibility: visible;
+  opacity: 1;
+}
+.dock-link:focus-visible .dock-tile::after { opacity: .72; }
 
 @media (hover: hover) and (pointer: fine) {
-  .dock-link:hover .dock-label { display: block; }
+  .dock-link:hover { z-index: 1; }
+  .dock-link:hover .dock-label {
+    --dock-label-enter: 0px;
+    visibility: visible;
+    opacity: 1;
+  }
+  .dock-link:hover .dock-tile::after { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -681,10 +734,28 @@ a:focus-visible, button:focus-visible {
   .arrival-colors > span { background-position: center; animation-name: spectrum-warm; }
   .arrival-colors::after { background-position: center bottom; animation-name: spectrum-rose; }
 
-  .dock-link img { transition: transform 240ms cubic-bezier(.2, .75, .3, 1); }
+  .dock::before, .dock-tile::after { transition: opacity 160ms ease; }
+  .dock[data-dock-hover]::before { opacity: 1; }
 
-  .dock-link:is(:active, [data-pressed]) img {
-    transform: scale(.94);
+  .dock-tile {
+    transform: translate3d(var(--dock-shift, 0px), calc(var(--dock-drop, 0px) - var(--dock-rise, 0px)), 0)
+      scale(calc(var(--dock-scale, 1) * var(--dock-press, 1)));
+    transition: transform 190ms cubic-bezier(.22, .72, .28, 1);
+  }
+
+  .dock-label {
+    transition: opacity 130ms ease, transform 190ms cubic-bezier(.22, .72, .28, 1), visibility 130ms;
+  }
+
+  .dock-link:focus-visible {
+    --dock-scale: 1.1;
+    --dock-rise: 2px;
+    --dock-label-rise: .46rem;
+  }
+
+  .dock-link:is(:active, [data-pressed]) .dock-tile {
+    --dock-press: .92;
+    --dock-drop: 2px;
     transition-duration: 90ms;
   }
 
@@ -770,7 +841,11 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .dock-link:hover:not(:active, [data-pressed]) img { transform: translateY(-2px) scale(1.025); }
+  .dock:not([data-dock-motion]) .dock-link:hover {
+    --dock-scale: 1.15;
+    --dock-rise: 2px;
+    --dock-label-rise: .63rem;
+  }
 }
 
 @media (max-width: 31rem) {
