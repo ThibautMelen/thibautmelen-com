@@ -94,6 +94,7 @@
   <script type="module" src="./ascii-hover.js"></script>
   <script type="module" src="./press-feedback.js"></script>
   <script type="module" src="./glass-motion.js"></script>
+  <script type="module" src="./portrait-glass.js"></script>
   <script type="module" src="./footer-wordmark.js"></script>
 </head>
 <body>
@@ -121,7 +122,13 @@
 
     <header class="introduction">
       <div class="identity">
-        <img class="portrait" src="./assets/thibaut-avatar-small.webp" srcset="./assets/thibaut-avatar-small.webp 2x, ./assets/thibaut-avatar.webp 4x" width="44" height="44" alt="">
+        <span class="portrait-bubble">
+          <span class="portrait-lens">
+            <span class="portrait-photo">
+              <img class="portrait" src="./assets/thibaut-avatar-small.webp" srcset="./assets/thibaut-avatar-small.webp 2x, ./assets/thibaut-avatar.webp 4x" width="44" height="44" alt="">
+            </span>
+          </span>
+        </span>
         <h1 class="identity-name"><span style="--stroke: .104em">T</span><span style="--stroke: .094em">h</span><span style="--stroke: .085em">i</span><span style="--stroke: .075em">b</span><span style="--stroke: .066em">a</span><span style="--stroke: .057em">u</span><span style="--stroke: .047em">t</span>
           <span style="--stroke: .038em">M</span><span style="--stroke: .028em">é</span><span style="--stroke: .019em">l</span><span style="--stroke: .009em">e</span><span>n</span></h1>
       </div>
@@ -472,6 +479,11 @@
         </feComponentTransfer>
         <feComposite in="spectrum" in2="glyphs" operator="in" result="color"/>
         <feComposite in="color" in2="SourceGraphic" operator="over"/>
+      </filter>
+      <filter id="portrait-glass" x="-8%" y="-8%" width="116%" height="116%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+        <feImage href="./assets/portrait-refraction.png" x="-.18" y="-.18" width="1.36" height="1.36" preserveAspectRatio="none" result="field"/>
+        <feOffset in="field" result="shifted"/>
+        <feDisplacementMap in="SourceGraphic" in2="shifted" scale="0" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
     </defs>
   </svg>
