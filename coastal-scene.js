@@ -323,6 +323,7 @@ function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline
 
 function mount() {
   if (!canvas || !poster || !toggle) return;
+  if (!("IntersectionObserver" in window) || !("ResizeObserver" in window)) return;
   const context = canvas.getContext("2d");
   const raster = document.createElement("canvas");
   const sampler = raster.getContext("2d", { willReadFrequently: true });

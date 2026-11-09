@@ -17,18 +17,13 @@ The portrait is a resized copy of the supplied original. App faces come from
 [QR Code AI](https://qrcode-ai.com/), and [Nika](https://nika.sh/).
 The accent is SuperNovae’s primary brand blue, `#0400FF`.
 
-`assets/gilroy-light.woff2` was converted without subsetting from the OTF in
+Gilroy Light and ExtraBold were converted to WOFF2 without subsetting from
 [Radomir Tinkov’s official Gilroy free download](https://www.tinkov.info/gilroy.html).
 Clause c of the included March 23, 2018 license permits web font conversion and use via `@font-face`.
-
-The local preview uses installed Gilroy SemiBold for weight 600. For production, obtain the
-[Gilroy Semi Bold webfont kit](https://www.myfonts.com/products/semi-bold-gilroy-169343/licenses)
-and follow the terms and setup instructions accompanying that order. Replace the weight-600
-`local()` source in `style.css` with the supplied webfont and confirm it loads in a browser
-without desktop Gilroy installed.
+The site serves both faces directly, with Light for body text and ExtraBold for headings and controls.
 
 ## Production
 
-GitHub Pages publishes the root of `main`. The production domain is
-[thibautmelen.com](https://thibautmelen.com/), with DNS managed at Scaleway.
-This worktree is a local preview pending the licensed SemiBold webfont.
+GitHub Pages publishes the root of `main` on [thibautmelen.com](https://thibautmelen.com/). The `CNAME` file records the custom domain, and Scaleway manages its DNS. HTTPS is enforced and `www` redirects to the apex domain.
+
+Preview and verify changes before pushing to `main`. After the Pages deployment succeeds, check the live page and tag the deployed commit for release.
