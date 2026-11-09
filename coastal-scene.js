@@ -851,27 +851,26 @@ function mountWithArrival() {
   const events = new AbortController();
   const listener = { signal: events.signal, passive: true, capture: true };
   const { innerWidth: width, innerHeight: height } = window;
-  const finish = (complete) => {
+  const finish = () => {
     if (events.signal.aborted) return;
     events.abort();
     delete document.documentElement.dataset.arrival;
     entrance.remove();
-    settleInk(complete);
+    settleInk();
     release?.();
   };
-  const interrupt = () => finish(false);
-  sweep.finished.then(() => finish(true), interrupt);
+  sweep.finished.then(finish, finish);
   for (const type of ["focusin", "keydown", "pointerdown", "pagehide"]) {
-    window.addEventListener(type, interrupt, listener);
+    window.addEventListener(type, finish, listener);
   }
   window.addEventListener("scroll", () => {
-    if (window.scrollY || window.scrollX) interrupt();
+    if (window.scrollY || window.scrollX) finish();
   }, listener);
   window.addEventListener("resize", () => {
-    if (window.innerWidth !== width || window.innerHeight !== height) interrupt();
+    if (window.innerWidth !== width || window.innerHeight !== height) finish();
   }, listener);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) interrupt();
+    if (document.hidden) finish();
   }, listener);
 }
 

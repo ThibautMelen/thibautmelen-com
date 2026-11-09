@@ -765,6 +765,10 @@ a:focus-visible, button:focus-visible {
     text-shadow: 0 1px 3px #090a1b;
   }
 
+  [data-theme="light"] .studio-link[data-stellar-active]:not([data-stellar-lit]) .studio-label {
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff);
+  }
+
   /* The complement of the light-theme copy inverts against the shadow. */
   [data-theme="light"] .background:has(.studio-link[data-stellar-lit]) > p {
     color: #afa694;
@@ -774,6 +778,18 @@ a:focus-visible, button:focus-visible {
 
   .margin-supernova[data-stellar-active] {
     animation: stellar-dispersal var(--stellar-duration) ease-out both;
+  }
+
+  .background:has(> .margin-supernova[data-stellar-active]) .studio-link::after {
+    content: "";
+    position: absolute;
+    inset-inline: -.08em;
+    inset-block-end: .16em;
+    block-size: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--studio-azure) 25%, #b78af2 56%, #ed9dab 80%, transparent);
+    box-shadow: 0 0 4px color-mix(in srgb, var(--studio-blue) 38%, transparent);
+    animation: studio-nova-glint var(--stellar-duration) ease-out both;
   }
 
   [data-stellar-wave] :is(.identity-name, .pitch, .dock-title, .section-title) {
@@ -795,6 +811,12 @@ a:focus-visible, button:focus-visible {
 @keyframes studio-prism {
   from { background-position: 0 50%; }
   to { background-position: 100% 50%; }
+}
+
+@keyframes studio-nova-glint {
+  0%, 21.6% { opacity: 0; transform: scaleX(.62); }
+  32% { opacity: .52; }
+  68%, 100% { opacity: 0; transform: scaleX(1); }
 }
 
 @keyframes stellar-dispersal {
@@ -1341,7 +1363,7 @@ a:focus-visible, button:focus-visible {
 
   [data-theme="dark"] { --arrival-ink-light: 1.72; }
 
-  .arrival-inked, .arrival-trace { filter: var(--arrival-outline); }
+  .arrival-inked { filter: var(--arrival-outline); }
 
   .arrival-material {
     --material-rim: #6256bd;
@@ -1496,27 +1518,6 @@ a:focus-visible, button:focus-visible {
     from { opacity: .76; filter: saturate(1.36); }
     to { opacity: 1; filter: saturate(1); }
   }
-
-  .arrival-trace {
-    mask-image: linear-gradient(#000, #000);
-    mask-repeat: no-repeat;
-    animation: arrival-local-trace 660ms cubic-bezier(.22, .66, .36, 1) both;
-  }
-
-  .arrival-trace.arrival-material {
-    animation: arrival-material-trace 180ms ease-out both, arrival-material-fill 940ms linear 180ms both;
-  }
-
-  @keyframes arrival-material-trace {
-    from { mask-size: 100% 0; }
-    to { mask-size: 100% 100%; }
-  }
-
-  @keyframes arrival-local-trace {
-    0% { mask-size: 100% 0; filter: var(--arrival-outline); }
-    43%, 78% { mask-size: 100% 100%; filter: var(--arrival-outline); }
-    91%, 100% { mask-size: 100% 100%; filter: none; }
-  }
 }
 
 @media (forced-colors: active) {
@@ -1642,9 +1643,11 @@ a:focus-visible, button:focus-visible {
   --boat-hull: #233883;
   --boat-sail: #465fae;
   --boat-glint: #347fae;
+  --boat-foam: #4f7aca;
   --boat-water: #5874c2;
   --boat-cycle: 8.8s;
   --sailboat-course: .16;
+  --sailboat-drop: 18px;
   --sailboat-exit-scale: 2.32;
   color: var(--boat-rig);
   font: 500 5.7px/1 ui-monospace, "SF Mono", Menlo, monospace;
@@ -1657,6 +1660,7 @@ a:focus-visible, button:focus-visible {
   --boat-hull: #829cff;
   --boat-sail: #a1afe8;
   --boat-glint: #90d1f3;
+  --boat-foam: #d2ebff;
   --boat-water: #819cf2;
 }
 
@@ -1681,15 +1685,15 @@ a:focus-visible, button:focus-visible {
   cursor: pointer;
 }
 
-.sailboat-route, .sailboat-profile, .sailboat-running-foam, .sailboat-swell {
+.sailboat-route, .sailboat-ride, .sailboat-profile, .sailboat-running-foam, .sailboat-swell {
   transform-box: view-box;
   transform-origin: 53% 72%;
 }
 
-.sailboat-quarter, .sailboat-running-foam, .sailboat-swell { opacity: 0; }
+.sailboat-quarter, .sailboat-running-foam, .sailboat-swell, .sailboat-trail { opacity: 0; }
 
 .margin-sea[data-sailboat-away] :is(.sailboat-route, .sailboat-still-wake) { visibility: hidden; }
-.margin-sea[data-sailboat-away] .sailboat-launch { pointer-events: none; }
+.margin-sea:is([data-sailing], [data-sailboat-away]) .sailboat-launch { pointer-events: none; }
 
 .margin-sea[data-waves] .sailboat-swell { opacity: .75; }
 .margin-sea[data-waves] .sailboat-swell-rear { transform: scale(.9, .72); }
@@ -1739,7 +1743,7 @@ a:focus-visible, button:focus-visible {
     animation-name: sailboat-spray;
   }
 
-  .margin-sea[data-sailing] { --sailboat-trip: 3.35s; }
+  .margin-sea[data-sailing] { --sailboat-trip: 3.55s; }
 
   /* The voyage can extend beyond its artboard, up to the viewport edge. */
   .margin-sea[data-sailing] .sailboat-window {
@@ -1752,11 +1756,22 @@ a:focus-visible, button:focus-visible {
   }
 
   .margin-sea[data-sailing] .sailboat-route { animation: sailboat-route var(--sailboat-trip) linear both; }
+  .margin-sea[data-sailing] .sailboat-ride { animation: sailboat-ride var(--sailboat-trip) ease-in-out both; }
   .margin-sea[data-sailing] .sailboat-profile { animation: sailboat-profile var(--sailboat-trip) ease-in-out both; }
   .margin-sea[data-sailing] .sailboat-quarter { animation: sailboat-quarter var(--sailboat-trip) ease-in-out both; }
   .margin-sea[data-sailing] .sailboat-still-wake { animation: sailboat-still-wake var(--sailboat-trip) linear both; }
   .margin-sea[data-sailing] .sailboat-running-foam { animation: sailboat-running-foam var(--sailboat-trip) linear both; }
-  .margin-sea[data-sailing] .sailboat-bow-foam { animation-delay: .12s; }
+  .margin-sea[data-sailing] .sailboat-bow-spray { animation: sailboat-bow-spray .69s ease-out infinite; }
+
+  .margin-sea[data-sailing] .sailboat-trail {
+    --wake-course-x: calc(var(--sailboat-exit-x) * var(--wake-point));
+    --wake-x: calc(var(--wake-course-x) - 4px - 76px * var(--wake-point));
+    --wake-y: calc(var(--sailboat-drop) + var(--wake-course-x) * var(--sailboat-course));
+    --wake-size: calc(.88 + var(--wake-point) * 1.15);
+    transform-box: view-box;
+    transform-origin: 27% 80%;
+    animation: sailboat-trail 1.18s ease-out calc(var(--sailboat-trip) * var(--wake-start)) both;
+  }
 
   .margin-sea[data-sailing] .sailboat-swell {
     animation: sailboat-swell 1.43s cubic-bezier(.19, .57, .28, 1) both;
@@ -1767,28 +1782,37 @@ a:focus-visible, button:focus-visible {
 }
 
 @keyframes sailboat-route {
-  0% { transform: none; animation-timing-function: ease-out; }
-  10% { transform: translate(-4px, 3px) rotate(-3deg); animation-timing-function: ease-in-out; }
-  27% { transform: translate(9px, 11px) rotate(3deg) scale(1.06); }
-  38% { transform: translate(18px, 32px) rotate(1deg) scale(1.21); }
-  47% {
-    transform: translate(43px, calc(32px + 25px * var(--sailboat-course))) rotate(1deg) scale(1.38);
-    animation-timing-function: cubic-bezier(.36, .13, .60, .60);
+  0% { transform: none; animation-timing-function: cubic-bezier(.58, .02, .90, .72); }
+  /* The wake marks in the SVG follow this linear leg of the voyage. */
+  28% {
+    transform: translate(calc(var(--sailboat-exit-x) * .12),
+      calc(var(--sailboat-drop) + var(--sailboat-exit-x) * .12 * var(--sailboat-course))) rotate(1deg) scale(1.21);
   }
   100% {
-    transform: translate(var(--sailboat-exit-x), calc(32px + (var(--sailboat-exit-x) - 18px) * var(--sailboat-course)))
+    transform: translate(var(--sailboat-exit-x), calc(var(--sailboat-drop) + var(--sailboat-exit-x) * var(--sailboat-course)))
       rotate(1deg) scale(var(--sailboat-exit-scale));
   }
 }
 
+@keyframes sailboat-ride {
+  0%, 100% { transform: none; }
+  8% { transform: translateY(3px) rotate(2.1deg); }
+  19% { transform: translateY(-5.5px) rotate(-4.2deg); }
+  35% { transform: translateY(3px) rotate(2.6deg); }
+  51% { transform: translateY(-2.2px) rotate(-2deg); }
+  68% { transform: translateY(1.6px) rotate(1.25deg); }
+  84% { transform: translateY(-.75px) rotate(-.6deg); }
+}
+
 @keyframes sailboat-profile {
-  0%, 10% { transform: none; opacity: 1; }
-  25%, 100% { transform: scaleX(.7) skewY(7deg); opacity: 0; }
+  0%, 9% { transform: none; opacity: 1; }
+  14% { transform: scaleX(.87) skewY(3deg); opacity: 1; }
+  20%, 100% { transform: scaleX(.78) skewY(5deg); opacity: 0; }
 }
 
 @keyframes sailboat-quarter {
-  0%, 11% { opacity: 0; }
-  25%, 100% { opacity: 1; }
+  0%, 14% { opacity: 0; }
+  20%, 100% { opacity: 1; }
 }
 
 @keyframes sailboat-still-wake {
@@ -1797,10 +1821,28 @@ a:focus-visible, button:focus-visible {
 }
 
 @keyframes sailboat-running-foam {
-  0%, 10% { opacity: 0; transform: translate(-13px, 2px) scale(.9); }
-  26%, 60% { opacity: .92; transform: translate(0, 0) scale(1.03); }
-  82% { opacity: .55; transform: translate(-11px, 4px) scale(1.19); }
-  100% { opacity: 0; transform: translate(-17px, 7px) scale(1.26); }
+  0%, 5% { opacity: 0; transform: translate(-8px, 2px) scale(.86); }
+  19% { opacity: .94; transform: translate(0, -1px) scale(1.03); }
+  36% { opacity: .64; transform: translate(-3px, 2px) scale(.98); }
+  58% { opacity: .92; transform: translate(1px, 0) scale(1.05); }
+  100% { opacity: .76; transform: translate(-3px, 2px) scale(1.08); }
+}
+
+@keyframes sailboat-bow-spray {
+  0% { opacity: 0; transform: translate(-5px, 4px); }
+  24% { opacity: .94; }
+  64% { opacity: .54; transform: translate(6px, -7px); }
+  100% { opacity: 0; transform: translate(10px, 2px); }
+}
+
+@keyframes sailboat-trail {
+  0% { opacity: 0; transform: translate(var(--wake-x), var(--wake-y)) scale(var(--wake-size), .48); }
+  18% { opacity: .77; }
+  55% { opacity: .46; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--wake-x) - 9px), calc(var(--wake-y) + 6px)) scale(calc(var(--wake-size) * 1.7), 1.18);
+  }
 }
 
 @keyframes sailboat-swell {
@@ -1890,7 +1932,7 @@ a:focus-visible, button:focus-visible {
 .storm-poster[hidden], .storm-canvas[hidden] { display: none; }
 .storm-image { z-index: 1; }
 
-.ascii-lensed:not(.arrival-inked, .arrival-trace, [data-sailing]) {
+.ascii-lensed:not(.arrival-inked, [data-sailing]) {
   filter: var(--ascii-base-filter, ) url(#ascii-prism);
 }
 

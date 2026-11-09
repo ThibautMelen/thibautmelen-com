@@ -5,18 +5,21 @@ const nova = document.querySelector(".margin-supernova");
 const studio = document.querySelector(".studio-link");
 const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const novaDuration = 1640;
-const holeDuration = 2380;
+const holeDuration = 2640;
+const gravityArt = ".margin-sky-art, .theme-glyph, .scene, .margin-supernova, .sailboat-art, .storm-image";
+const gravityText = ".identity-name, .pitch, .background > p:first-child, .dock-title, .section-title";
 const gravityTargets = [
-  ".margin-sky-art", ".theme-glyph", ".scene", ".portrait-bubble", ".identity-name", ".pitch",
-  ".background > p:first-child", ".margin-supernova", ".sailboat-art", ".dock-title",
-  ".dock", ".social-link", ".social-secondary", ".section-title", ".expertise-group h3", ".skill", ".storm-image",
+  gravityArt, gravityText, ".portrait-bubble", ".dock", ".social-link", ".social-secondary", ".expertise-group h3", ".skill",
 ].join(", ");
+const inkColumns = 30;
+const inkRows = 18;
 const passive = { passive: true };
 
 let renderers;
 let novaGlyphs;
 let seeds;
 let layer;
+let inkSampler;
 const surfaces = new Map();
 let active;
 let request = 0;
@@ -116,8 +119,62 @@ function prepareScene(target, draw, appearance, glyphs = []) {
   };
 }
 
+function visiblePoint(x, y) {
+  return x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight;
+}
+
+function sampleArtwork(element) {
+  const source = element.matches("canvas, img") ? element : element.querySelector("canvas:not([hidden]), img:not([hidden])");
+  const bounds = visibleBounds(source);
+  if (!bounds || (source instanceof HTMLImageElement && !source.naturalWidth)) return [];
+
+  if (!inkSampler) {
+    const canvas = document.createElement("canvas");
+    canvas.width = inkColumns;
+    canvas.height = inkRows;
+    inkSampler = canvas.getContext("2d", { willReadFrequently: true });
+  }
+  if (!inkSampler) return [];
+
+  const points = [];
+  try {
+    inkSampler.clearRect(0, 0, inkColumns, inkRows);
+    inkSampler.drawImage(source, 0, 0, inkColumns, inkRows);
+    const { data } = inkSampler.getImageData(0, 0, inkColumns, inkRows);
+    for (let index = 0; index < inkColumns * inkRows; index++) {
+      if (data[index * 4 + 3] < 14) continue;
+      const x = bounds.left + ((index % inkColumns + .5) / inkColumns) * bounds.width;
+      const y = bounds.top + ((Math.floor(index / inkColumns) + .5) / inkRows) * bounds.height;
+      if (visiblePoint(x, y)) points.push({ x, y });
+    }
+  } catch {
+    inkSampler = undefined;
+  }
+  return points;
+}
+
+function sampleLetters(element, range) {
+  const points = [];
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node && points.length < 12; node = walker.nextNode()) {
+    const stride = Math.max(1, Math.floor(node.length / 8));
+    for (let index = 0; index < node.length && points.length < 12; index += stride) {
+      const glyph = node.data[index];
+      if (!/\p{L}/u.test(glyph)) continue;
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const { left, top, width, height } = range.getBoundingClientRect();
+      const x = left + width / 2;
+      const y = top + height / 2;
+      if (width && height && visiblePoint(x, y)) points.push({ x, y, glyph });
+    }
+  }
+  return points;
+}
+
 function collectGravityTargets() {
   const anchors = [];
+  const range = document.createRange();
   for (const element of document.querySelectorAll(gravityTargets)) {
     const bounds = visibleBounds(element);
     if (!bounds) continue;
@@ -125,23 +182,25 @@ function collectGravityTargets() {
     const top = Math.max(0, bounds.top);
     const width = Math.min(innerWidth, bounds.right) - left;
     const height = Math.min(innerHeight, bounds.bottom) - top;
+    const artwork = element.matches(gravityArt);
+    const points = artwork ? sampleArtwork(element) : element.matches(gravityText) ? sampleLetters(element, range) : [];
     anchors.push({
-      element, width, height, x: left + width / 2, y: top + height / 2,
-      marks: element.textContent.trim().replace(/\s+/g, " ").slice(0, 24),
+      element, width, height, x: left + width / 2, y: top + height / 2, artwork, points,
     });
   }
   return anchors;
 }
 
-function pullTowardLink({ element, x, y }, sink) {
+function pullTowardLink({ element, x, y, artwork }, sink) {
   const dx = sink.x - x;
   const dy = sink.y - y;
-  const amount = Math.min(.11, 43 / Math.max(1, Math.hypot(dx, dy)));
+  const distance = Math.max(1, Math.hypot(dx, dy));
+  const amount = artwork ? Math.min(.20, 70 / distance) : Math.min(.14, 53 / distance);
   const position = (pull, twist = 0) =>
     `${((dx * pull - dy * twist) * amount).toFixed(2)}px ${((dy * pull + dx * twist) * amount).toFixed(2)}px`;
   return element.animate?.([
     { translate: "0 0" },
-    { translate: position(.12, -.15), offset: .20, easing: "cubic-bezier(.54, .08, .69, .86)" },
+    { translate: position(-.09, -.14), offset: .15, easing: "cubic-bezier(.54, .08, .69, .86)" },
     { translate: position(1, .17), offset: .61, easing: "cubic-bezier(.21, .63, .32, 1)" },
     { translate: position(-.085), offset: .88 },
     { translate: "0 0" },

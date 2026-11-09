@@ -232,6 +232,12 @@
                   <text x="114" y="143">..~~~-~=~~==~--~~..</text>
                   <text x="125" y="148" opacity=".58">...-~~.~~~--~..</text>
                 </g>
+                <g id="sailboat-trail" fill="var(--boat-water)">
+                  <text x="68" y="120" opacity=".76">.~~==~-.</text>
+                  <text x="53" y="127">.~--~==~--~.</text>
+                  <text x="49" y="136" opacity=".65">..~-~--~~. .</text>
+                  <text x="73" y="144" opacity=".42">..~~--~..</text>
+                </g>
               </defs>
               <use href="./assets/margin-sailboat.svg#water"></use>
               <use class="sailboat-swell sailboat-swell-rear" href="#sailboat-swell"></use>
@@ -239,6 +245,9 @@
                 <use class="sailboat-reflection" href="./assets/margin-sailboat.svg#reflection"></use>
                 <use class="sailboat-wake sailboat-wake-rear" href="./assets/margin-sailboat.svg#wake-rear"></use>
               </g>
+              <use class="sailboat-trail" href="#sailboat-trail" style="--wake-point: .12; --wake-start: .28"></use>
+              <use class="sailboat-trail" href="#sailboat-trail" style="--wake-point: .34; --wake-start: .46"></use>
+              <use class="sailboat-trail" href="#sailboat-trail" style="--wake-point: .56; --wake-start: .64"></use>
               <g class="sailboat-route">
                 <g class="sailboat-running-foam" fill="var(--boat-water)">
                   <text x="79" y="122" opacity=".65">..~--~~~---.</text>
@@ -246,19 +255,24 @@
                   <text x="92" y="139" opacity=".72">.~~--~==~==--~~.</text>
                   <text x="110" y="146" opacity=".42">..~---~~~~...~~.</text>
                 </g>
-                <g class="sailboat-profile">
-                  <g class="sailboat-vessel">
-                    <use class="sailboat-sails" href="./assets/margin-sailboat.svg#sails"></use>
-                    <use href="./assets/margin-sailboat.svg#vessel"></use>
-                    <use class="sailboat-pennant" href="./assets/margin-sailboat.svg#pennant"></use>
+                <g class="sailboat-ride">
+                  <g class="sailboat-profile">
+                    <g class="sailboat-vessel">
+                      <use class="sailboat-sails" href="./assets/margin-sailboat.svg#sails"></use>
+                      <use href="./assets/margin-sailboat.svg#vessel"></use>
+                      <use class="sailboat-pennant" href="./assets/margin-sailboat.svg#pennant"></use>
+                    </g>
                   </g>
+                  <use class="sailboat-quarter" href="./assets/margin-sailboat.svg#vessel-quarter"></use>
                 </g>
-                <use class="sailboat-quarter" href="./assets/margin-sailboat.svg#vessel-quarter"></use>
-                <g class="sailboat-running-foam sailboat-bow-foam" fill="var(--boat-glint)">
-                  <text x="174" y="119" opacity=".74">.+:*:. +.</text>
-                  <text x="178" y="125">.~*+~==~~.</text>
-                  <text x="159" y="130">..~==+~=~~-~.</text>
-                  <text x="177" y="136" opacity=".59">..~~-~~..</text>
+                <g class="sailboat-running-foam" fill="var(--boat-glint)">
+                  <text x="170" y="122">.~*+~==~~.</text>
+                  <text x="159" y="129" opacity=".78">..~==+~=~~-~.</text>
+                  <text x="177" y="136" opacity=".48">..~~-~~..</text>
+                  <g class="sailboat-bow-spray" fill="var(--boat-foam)">
+                    <text x="174" y="114">. + : *</text>
+                    <text x="185" y="120" opacity=".68">. * . +</text>
+                  </g>
                 </g>
               </g>
               <g class="sailboat-still-wake">

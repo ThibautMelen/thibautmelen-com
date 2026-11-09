@@ -251,7 +251,7 @@ if (filter && "animate" in Element.prototype) {
     const { x, y, target, pressed } = pointer;
     if (!target) return;
     let text = pressed || target.closest(".studio-link") ? null : target.closest(textSelector);
-    if (text?.closest(".arrival-inked, .arrival-trace, .arrival-released")) text = null;
+    if (text?.closest(".arrival-inked, .arrival-released")) text = null;
     let remeasure = needsMeasure || text !== candidate;
     needsMeasure = false;
     candidate = text;

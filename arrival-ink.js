@@ -11,68 +11,6 @@ const supportsMaterial = CSS.supports("background-clip", "text")
   && CSS.supports("-webkit-text-stroke", ".75px currentColor")
   && CSS.supports("color", "color-mix(in srgb, red, blue)");
 
-function traceOnEntry(nodes) {
-  const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
-  if (!nodes.length || !motion.matches || document.hidden || !("IntersectionObserver" in window)) return;
-
-  const pending = new Set(nodes);
-  const active = new Set();
-  const events = new AbortController();
-  const listener = { signal: events.signal };
-
-  function stop() {
-    observer.disconnect();
-    for (const node of active) node.classList.remove("arrival-trace", "arrival-material");
-    events.abort();
-  }
-
-  function settle(node) {
-    node.classList.remove("arrival-trace", "arrival-material");
-    active.delete(node);
-    pending.delete(node);
-    observer.unobserve(node);
-    if (!pending.size) stop();
-  }
-
-  const observer = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting, intersectionRatio } of entries) {
-      if (!pending.has(target)) continue;
-      if (active.has(target)) {
-        if (!isIntersecting) settle(target);
-        continue;
-      }
-      if (!isIntersecting || intersectionRatio < .15) continue;
-      if (target.matches(":focus-within")) {
-        settle(target);
-        continue;
-      }
-      active.add(target);
-      target.classList.add("arrival-trace");
-      if (supportsMaterial && target.matches(materialTargets)) target.classList.add("arrival-material");
-    }
-  }, { threshold: [0, .15] });
-
-  function settleAnimation({ target, animationName }) {
-    if (active.has(target) && (animationName === "arrival-local-trace" || animationName === "arrival-material-fill")) settle(target);
-  }
-
-  function settleInteraction(event) {
-    const target = event.target.closest(".arrival-trace");
-    if (target) settle(target);
-  }
-
-  document.addEventListener("animationend", settleAnimation, listener);
-  document.addEventListener("animationcancel", settleAnimation, listener);
-  document.addEventListener("focusin", settleInteraction, listener);
-  document.addEventListener("pointerdown", settleInteraction, { ...listener, capture: true });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stop();
-  }, listener);
-  window.addEventListener("pagehide", stop, listener);
-  motion.addEventListener("change", stop, listener);
-  for (const node of nodes) observer.observe(node);
-}
-
 function crestOffset(entrance, x, curtainTop, fallback) {
   const ribbon = entrance.querySelector(".arrival-ribbon");
   const crest = ribbon.querySelector("#arrival-ribbon-line");
@@ -93,7 +31,6 @@ function crestOffset(entrance, x, curtainTop, fallback) {
 export function traceArrival(entrance, sweep) {
   const curtain = entrance.querySelector(".arrival-curtain");
   const identity = document.querySelector(".identity");
-  const below = [];
   const visible = new Map();
   const released = [];
   const materialEdges = new Map();
@@ -106,9 +43,8 @@ export function traceArrival(entrance, sweep) {
 
   for (const node of document.querySelectorAll(traceTargets)) {
     const { width, height, top, bottom, left } = node.getBoundingClientRect();
-    if (!width || !height || bottom <= 0) continue;
+    if (!width || !height || bottom <= 0 || top >= viewportHeight) continue;
     if (node === identity) {
-      if (top >= viewportHeight) continue;
       const portrait = identity.querySelector(".portrait-bubble").getBoundingClientRect();
       const x = portrait.left + portrait.width / 2;
       const offset = crestOffset(entrance, x, curtainTop, viewportHeight * .024 + (halfWidth - x) * skew);
@@ -119,10 +55,6 @@ export function traceArrival(entrance, sweep) {
           materialEdges.set(identity.querySelector(".identity-name"), releaseEdge - viewportHeight * .16);
         }
       }
-      continue;
-    }
-    if (top >= viewportHeight) {
-      below.push(node);
       continue;
     }
     if (openingEdge < Math.min(bottom, viewportHeight)) continue;
@@ -164,7 +96,7 @@ export function traceArrival(entrance, sweep) {
   }
 
   if (visible.size || materialEdges.size) frame = requestAnimationFrame(paint);
-  return (complete) => {
+  return () => {
     cancelAnimationFrame(frame);
     for (const node of visible.keys()) node.classList.remove("arrival-inked");
     for (const node of released) node.classList.remove("arrival-released");
@@ -172,6 +104,5 @@ export function traceArrival(entrance, sweep) {
       node.classList.remove("arrival-material", "arrival-flowing");
       node.style.removeProperty("--material-duration");
     }
-    if (complete) traceOnEntry(below);
   };
 }

@@ -284,7 +284,7 @@
     text-shadow: none;
   }
 
-  :root[data-spectrum-cursor]:not([data-arrival], [data-theme-transition], [data-theme-shift]) .cursor-ink:not(.arrival-inked, .arrival-trace, .arrival-inked *, .arrival-trace *) {
+  :root[data-spectrum-cursor]:not([data-arrival], [data-theme-transition], [data-theme-shift]) .cursor-ink:not(.arrival-inked, .arrival-inked *) {
     filter: url(#cursor-etch);
   }
 }

@@ -37,25 +37,26 @@ if (sea) {
     const scale = Number(getComputedStyle(sea).getPropertyValue("--sailboat-exit-scale"));
     const pivot = artWidth * .53;
     const leftAtExit = pivot + (route.getBBox().x - pivot) * scale;
-    // Clear the trailing wake as well as the hull. The margin covers the slight roll and wake drift.
-    const exit = available * artWidth / width - leftAtExit + 24;
+    // Clear the hull and the stretched foam, allowing for roll and font rounding.
+    const exit = available * artWidth / width - leftAtExit + 30;
     sea.style.setProperty("--sailboat-available-width", `${available}px`);
     sea.style.setProperty("--sailboat-exit-x", `${exit}px`);
+    launch.setAttribute("aria-disabled", "true");
+    launch.tabIndex = -1;
     sea.setAttribute("data-sailing", "");
   }
 
   launch.hidden = false;
   launch.addEventListener("click", startVoyage);
   launch.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "mouse" && event.buttons === 0 && motion.matches) startVoyage();
+    if (event.pointerType === "mouse" && event.buttons === 0 && motion.matches
+      && !document.documentElement.hasAttribute("data-arrival")) startVoyage();
   });
 
   route.addEventListener("animationend", (event) => {
     if (event.target !== route || event.animationName !== "sailboat-route"
       || !sea.hasAttribute("data-sailing")) return;
     sea.setAttribute("data-sailboat-away", "");
-    launch.setAttribute("aria-disabled", "true");
-    launch.tabIndex = -1;
     clearRoute();
   });
   window.addEventListener("resize", () => {

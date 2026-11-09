@@ -18,7 +18,7 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | --- | --- |
 | Copy, semantic headings, profile links, wordmark paths, and search metadata | [index.html](index.html) |
 | Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
-| Opening outlines and one-time traces below the fold | [arrival-ink.js](arrival-ink.js) |
+| Opening outlines and color fill in the initial viewport | [arrival-ink.js](arrival-ink.js) |
 | Pointer and touch refraction on ASCII illustrations and stills | [ascii-hover.js](ascii-hover.js), [ascii-refraction.js](ascii-refraction.js) |
 | Glass cursor, scroll spring, local letter outlines, and ASCII particles | [spectrum-cursor.js](spectrum-cursor.js), [cursor-effects.css](cursor-effects.css), [static glass](assets/cursor-glass.png), [glass hand](assets/cursor-hand.svg), [etch palette](assets/cursor-spectrum.svg) |
 | Portrait glass, original crop, and refraction | [portrait-glass.js](portrait-glass.js), [portrait extension](assets/thibaut-avatar-surround.webp), [displacement field](assets/portrait-refraction.png) |
@@ -47,7 +47,7 @@ git diff --check HEAD
 
 Review the preview at 320 px, 390 px, and desktop width in Chrome and WebKit. Check both themes, keyboard navigation, and reduced motion. The theme follows the system until a selection is saved.
 
-- Let the intro settle once, then reload and interrupt it with the keyboard. Check that the title holds its position and the mill reacts to pointer and touch.
+- Let the intro settle, then scroll and check that content enters the viewport fully drawn. Reload and interrupt the intro with the keyboard. Check that the title holds its position and the mill reacts to pointer and touch.
 - Hover over the boat to set it sailing. Move the pointer away and watch it continue off the right edge. A tap or keyboard activation also sets sail. In reduced motion, activation shows still waves.
 - Scroll with the pointer stationary. The glass stretches and rebounds while the hit point stays fixed. Check the glass hand when a link scrolls under the pointer and when a theme change ends.
 - Approach the footer, then leave it and return. Check that the surf stops offscreen and resumes when visible. The `#footer` fragment opens the scene directly.
