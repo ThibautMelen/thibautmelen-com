@@ -4,7 +4,7 @@ Thibaut Mélen’s one-page portfolio follows an interactive ASCII coast. A pris
 
 ## Preview
 
-The site uses HTML, CSS, and native JavaScript modules. It needs no build step or runtime packages. Run this command from the repository root, then open [the local preview](http://127.0.0.1:8062/).
+The site uses HTML, CSS, and native JavaScript modules. It needs no build step or runtime packages. Run this command from the repository root, then open the local preview. [Preview](http://127.0.0.1:8062/)
 
 ```sh
 python3 -m http.server 8062 --bind 127.0.0.1
@@ -20,17 +20,24 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
 | Opening outlines and one-time traces below the fold | [arrival-ink.js](arrival-ink.js) |
 | Pointer and touch refraction on ASCII illustrations and stills | [ascii-hover.js](ascii-hover.js), [ascii-refraction.js](ascii-refraction.js) |
-| Glass cursor, local letter outlines, and ASCII particles | [spectrum-cursor.js](spectrum-cursor.js), [cursor-effects.css](cursor-effects.css), [glass cursor](assets/cursor-glass.svg), [glass hand](assets/cursor-hand.svg), [etch palette](assets/cursor-spectrum.svg) |
-| Portrait glass interaction and radial displacement field | [portrait-glass.js](portrait-glass.js), [portrait-refraction.png](assets/portrait-refraction.png) |
+| Glass cursor, scroll spring, local letter outlines, and ASCII particles | [spectrum-cursor.js](spectrum-cursor.js), [cursor-effects.css](cursor-effects.css), [static glass](assets/cursor-glass.png), [glass hand](assets/cursor-hand.svg), [etch palette](assets/cursor-spectrum.svg) |
+| Portrait glass, original crop, and refraction | [portrait-glass.js](portrait-glass.js), [portrait extension](assets/thibaut-avatar-surround.webp), [displacement field](assets/portrait-refraction.png) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
-| Stars, clouds, supernova, and sailboat motion | [margin-sky.svg](assets/margin-sky.svg), [supernova-ascii.svg](assets/supernova-ascii.svg), [coastal-motion.js](coastal-motion.js) |
+| Stars, clouds, and sailboat motion | [coastal-motion.js](coastal-motion.js), [sky](assets/margin-sky.svg), [sailboat](assets/margin-sailboat.svg) |
 | Supernova burst and studio-link vortex | [stellar-motion.js](stellar-motion.js), [stellar-art.js](stellar-art.js) |
 | Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |
 | Dock and link feedback, footer wordmark, and footer surf | [glass-motion.js](glass-motion.js), [press-feedback.js](press-feedback.js), [footer-wordmark.js](footer-wordmark.js), [storm-ocean.js](storm-ocean.js), [storm-ocean.svg](assets/storm-ocean.svg) |
 
+## Loading and motion
+
+- The opening starts with static text and SVG artwork. Its prism and texture are requested when the reveal is enabled. Input or navigation can interrupt it.
+- The animated cursor and its palette load for fine, hover-capable pointers with motion enabled. The glass spring updates separately from text hit-testing, and scrolling reuses the current text line geometry until its layout changes.
+- The portrait starts with its original crop. Its extended image and displacement map load on the first hover or touch.
+- The SuperNovae renderer loads on interaction. The footer renderer loads as the visitor approaches it and reuses projection buffers while drawing. The windmill and footer canvases stop drawing when offscreen or in a hidden tab.
+
 ## Verification
 
-Run the repository smoke check, JavaScript syntax checks, and whitespace checks from the repository root. The smoke check uses only Python’s standard library. Node is used for syntax checking, and the site itself needs neither tool in the browser.
+Run the repository smoke check, JavaScript syntax checks, and whitespace checks from the repository root. The smoke check covers deferred assets, outbound link behavior, and search metadata. It uses Python’s standard library. Node checks module syntax.
 
 ```sh
 python3 scripts/check-site.py
@@ -38,7 +45,15 @@ for file in ./*.js; do node --check "$file" || exit; done
 git diff --check HEAD
 ```
 
-For changes to layout or motion, review the preview at 320 px, 390 px, and desktop width. Check both themes, keyboard navigation, and the system’s reduced-motion setting. The theme follows the system until a selection is saved. Verify that the title settles without shifting the page, that the mill responds to pointer and touch, and that the footer only animates while visible. On desktop, check that the glass hand returns over a control after a theme change, even if the pointer stays still. With reduced motion, the title is already drawn and the ASCII scenes and glass cursor are still. With JavaScript disabled, the copy, links, and scene posters remain available.
+Review the preview at 320 px, 390 px, and desktop width in Chrome and WebKit. Check both themes, keyboard navigation, and reduced motion. The theme follows the system until a selection is saved.
+
+- Let the intro settle once, then reload and interrupt it with the keyboard. Check that the title holds its position and the mill reacts to pointer and touch.
+- Hover over the boat to set it sailing. Move the pointer away and watch it continue off the right edge. A tap or keyboard activation also sets sail. In reduced motion, activation shows still waves.
+- Scroll with the pointer stationary. The glass stretches and rebounds while the hit point stays fixed. Check the glass hand when a link scrolls under the pointer and when a theme change ends.
+- Approach the footer, then leave it and return. Check that the surf stops offscreen and resumes when visible. The `#footer` fragment opens the scene directly.
+- With JavaScript disabled, check the copy, native outbound links, and still posters.
+
+For performance changes, compare cold page loads at the same viewport and motion setting. Record resource count and transferred bytes before and after. Check deferred assets again after activating the corresponding effect.
 
 ## Assets
 

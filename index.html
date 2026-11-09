@@ -52,11 +52,14 @@
           if (window.scrollY || window.scrollX) interrupt();
         }, inputListener);
 
-        const wash = document.createElement("link");
-        wash.rel = "preload";
-        wash.as = "image";
-        wash.href = theme === "dark" ? "./assets/arrival-spectrum-night.webp" : "./assets/arrival-spectrum.webp";
-        document.head.append(wash);
+        const texture = theme === "dark" ? "./assets/arrival-spectrum-night.webp" : "./assets/arrival-spectrum.webp";
+        for (const href of [texture, "./assets/arrival-prism.svg"]) {
+          const preload = document.createElement("link");
+          preload.rel = "preload";
+          preload.as = "image";
+          preload.href = href;
+          document.head.append(preload);
+        }
       }
     })();
   </script>
@@ -126,7 +129,6 @@
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./cursor-effects.css" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
-  <link rel="preload" href="./assets/arrival-prism.svg" as="image" type="image/svg+xml" media="(prefers-reduced-motion: no-preference) and (forced-colors: none)">
   <link rel="modulepreload" href="./theme-glyph.js">
   <link rel="modulepreload" href="./theme-burst.js">
   <link rel="modulepreload" href="./arrival-ink.js">
@@ -136,7 +138,18 @@
   <script type="module" src="./coastal-scene.js"></script>
   <script type="module" src="./ascii-hover.js"></script>
   <script type="module" src="./stellar-motion.js"></script>
-  <script type="module" src="./spectrum-cursor.js"></script>
+  <script type="module">
+    const cursorMode = matchMedia("(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
+    function loadCursor() {
+      if (!cursorMode.matches) return;
+      cursorMode.removeEventListener("change", loadCursor);
+      const palette = document.querySelector("#cursor-etch feImage");
+      palette.setAttribute("href", palette.dataset.href);
+      import("./spectrum-cursor.js").catch(() => {});
+    }
+    cursorMode.addEventListener("change", loadCursor);
+    loadCursor();
+  </script>
   <script type="module" src="./coastal-motion.js"></script>
   <script type="module" src="./press-feedback.js"></script>
   <script type="module" src="./glass-motion.js"></script>
@@ -187,7 +200,9 @@
           <span class="portrait-lens">
             <span class="portrait-photo">
               <span class="portrait-sample">
-                <img class="portrait-surround" src="./assets/thibaut-avatar-surround.webp" width="176" height="176" alt="" loading="lazy" decoding="async">
+                <template class="portrait-surround-source">
+                  <img class="portrait-surround" src="./assets/thibaut-avatar-surround.webp" width="176" height="176" alt="" decoding="async">
+                </template>
                 <img class="portrait" src="./assets/thibaut-avatar-small.webp" srcset="./assets/thibaut-avatar-small.webp 2x, ./assets/thibaut-avatar.webp 4x" width="44" height="44" alt="">
               </span>
             </span>
@@ -290,7 +305,7 @@
       <nav class="social-links" aria-label="Profiles">
         <div class="social-primary">
           <a class="social-link" href="https://x.com/ThibautMelen" target="_blank" rel="noopener" aria-label="Follow on X">
-            <img class="social-mark" src="./assets/social-x-3d-small.webp" srcset="./assets/social-x-3d-small.webp 2x, ./assets/social-x-3d.webp 4x" width="23" height="23" alt="">
+            <img class="social-mark" src="./assets/social-x-3d-small.webp" srcset="./assets/social-x-3d-small.webp 2x, ./assets/social-x-3d.webp 4x" width="23" height="23" alt="" loading="lazy" decoding="async">
             <span class="social-label social-x-full">Follow on X</span>
             <span class="social-label social-x-short">X</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
@@ -298,14 +313,14 @@
             </svg>
           </a>
           <a class="social-link" href="https://www.linkedin.com/in/thibaut-melen/" target="_blank" rel="noopener">
-            <img class="social-mark" src="./assets/social-linkedin-3d.webp" width="23" height="23" alt="">
+            <img class="social-mark" src="./assets/social-linkedin-3d.webp" width="23" height="23" alt="" loading="lazy" decoding="async">
             <span class="social-label">LinkedIn</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
               <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
           <a class="social-link" href="https://github.com/ThibautMelen" target="_blank" rel="noopener">
-            <img class="social-mark" src="./assets/social-github-3d.webp" width="23" height="23" alt="">
+            <img class="social-mark" src="./assets/social-github-3d.webp" width="23" height="23" alt="" loading="lazy" decoding="async">
             <span class="social-label">GitHub</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
               <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
@@ -439,7 +454,7 @@
       </filter>
       <filter id="arrival-prism" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
         <feFlood flood-color="#5663d8" result="base-ink"/>
-        <feImage href="./assets/arrival-prism.svg" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="spectrum"/>
+        <feImage data-href="./assets/arrival-prism.svg" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="spectrum"/>
         <feMerge result="ink"><feMergeNode in="base-ink"/><feMergeNode in="spectrum"/></feMerge>
         <feComposite in="ink" in2="SourceAlpha" operator="in"/>
       </filter>
@@ -464,12 +479,12 @@
         <feComposite in="color" in2="SourceGraphic" operator="over"/>
       </filter>
       <filter id="portrait-glass" x="-8%" y="-8%" width="116%" height="116%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
-        <feImage href="./assets/portrait-refraction.png" x="-.18" y="-.18" width="1.36" height="1.36" preserveAspectRatio="none" result="field"/>
+        <feImage data-href="./assets/portrait-refraction.png" x="-.18" y="-.18" width="1.36" height="1.36" preserveAspectRatio="none" result="field"/>
         <feOffset in="field" result="shifted"/>
         <feDisplacementMap in="SourceGraphic" in2="shifted" scale="0" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
       <filter id="cursor-etch" x="-8%" y="-15%" width="116%" height="130%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
-        <feImage href="./assets/cursor-spectrum.svg" width="0" height="0" preserveAspectRatio="none" result="field"/>
+        <feImage data-href="./assets/cursor-spectrum.svg" width="0" height="0" preserveAspectRatio="none" result="field"/>
         <feComposite in="SourceGraphic" in2="field" operator="out" result="paper"/>
         <feMorphology in="SourceAlpha" operator="erode" radius=".01" result="interior"/>
         <feComposite in="SourceAlpha" in2="interior" operator="out" result="outline"/>
@@ -558,6 +573,8 @@
     (() => {
       const root = document.documentElement;
       if (!root.hasAttribute("data-arrival")) return;
+      const prism = document.querySelector("#arrival-prism feImage");
+      prism.setAttribute("href", prism.dataset.href);
       const entrance = document.querySelector(".arrival-spectrum");
       const sweep = entrance.querySelector(".arrival-curtain").getAnimations?.()
         .find(({ animationName }) => animationName === "arrival-sweep");

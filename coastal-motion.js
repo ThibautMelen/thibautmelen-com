@@ -23,8 +23,7 @@ if (sea) {
   const artWidth = sea.querySelector(".sailboat-art").viewBox.baseVal.width;
   const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 
-  launch.hidden = false;
-  launch.addEventListener("click", () => {
+  function startVoyage() {
     if (document.hidden || sea.matches("[data-sailing], [data-sailboat-away]")) return;
     if (!motion.matches) {
       sea.toggleAttribute("data-waves");
@@ -43,6 +42,12 @@ if (sea) {
     sea.style.setProperty("--sailboat-available-width", `${available}px`);
     sea.style.setProperty("--sailboat-exit-x", `${exit}px`);
     sea.setAttribute("data-sailing", "");
+  }
+
+  launch.hidden = false;
+  launch.addEventListener("click", startVoyage);
+  launch.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse" && event.buttons === 0 && motion.matches) startVoyage();
   });
 
   route.addEventListener("animationend", (event) => {

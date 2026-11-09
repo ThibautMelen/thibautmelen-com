@@ -52,13 +52,19 @@ function triangle(buffer, a, b, c, tone, foam, crest = false) {
   if (Math.abs(area) < .008) return;
   const left = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
   const right = Math.min(buffer.width - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+  if (left > right) return;
   const top = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
   const bottom = Math.min(buffer.height - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
   const inverse = 1 / area;
+  const uDx = c[0] - b[0], uDy = c[1] - b[1];
+  const vDx = a[0] - c[0], vDy = a[1] - c[1];
   for (let row = top; row <= bottom; row += 1) {
+    const uRow = uDx * (row + .5 - b[1]);
+    const vRow = vDx * (row + .5 - c[1]);
     for (let column = left; column <= right; column += 1) {
-      const u = edge(b, c, column + .5, row + .5) * inverse;
-      const v = edge(c, a, column + .5, row + .5) * inverse;
+      const x = column + .5;
+      const u = (uRow - uDy * (x - b[0])) * inverse;
+      const v = (vRow - vDy * (x - c[0])) * inverse;
       const w = 1 - u - v;
       if (Math.min(u, v, w) < -.0001) continue;
       const offset = row * buffer.width + column;
@@ -84,10 +90,11 @@ function makeBuffer(columns, rows) {
     crest: new Uint8Array(width * height),
     splash: new Float32Array(columns * rows),
     splashDepth: new Float32Array(columns * rows),
+    sections: Array.from({ length: 2 }, () => nearProfile.map(() => [0, 0, 0])),
   };
 }
 
-function swellAt(breaker, x, time, fall) {
+function swellAt(breaker, x, time, fall, sample) {
   const phase = breaker.phase + x * .61 - time * 1.22;
   const movement = time * .71 + breaker.phase;
   const travel = breaker.travel * Math.sin(movement);
@@ -96,7 +103,10 @@ function swellAt(breaker, x, time, fall) {
     * (.85 + .15 * Math.sin(phase)) * (breaker === breakers[1] ? 1 - fall * .24 : 1);
   const z = breaker.z + .64 * Math.sin(phase) + .23 * Math.sin(x * 1.22 + movement)
     + (.17 + breaker.travel * .30) * Math.sin(movement);
-  return { amplitude, z, envelope };
+  sample.amplitude = amplitude;
+  sample.z = z;
+  sample.envelope = envelope;
+  return sample;
 }
 
 function rasterOcean(buffer, columns, rows, aspect, time, bleed = false) {
@@ -109,20 +119,23 @@ function rasterOcean(buffer, columns, rows, aspect, time, bleed = false) {
   const rise = smooth(phase / .28) * (1 - smooth((phase - .37) / .43));
   const fall = smooth((phase - .31) / .27) * (1 - smooth((phase - .61) / .38));
   const impact = smooth((phase - .45) / .17) * (1 - smooth((phase - .67) / .30));
-  const project = (x, y, z) => [
-    buffer.width * .50 + (x - .13 * z - cameraX) * scaleX,
-    buffer.height * horizon + (depthPitch * z - .94 * y + .045 * x) * scaleY,
-    z + .36 * y + .06 * x,
-  ];
+  const project = (x, y, z, point = []) => {
+    point[0] = buffer.width * .50 + (x - .13 * z - cameraX) * scaleX;
+    point[1] = buffer.height * horizon + (depthPitch * z - .94 * y + .045 * x) * scaleY;
+    point[2] = z + .36 * y + .06 * x;
+    return point;
+  };
   buffer.depth.fill(-Infinity);
   buffer.tone.fill(0);
   buffer.foam.fill(0);
   buffer.crest.fill(0);
   const { splash, splashDepth } = buffer;
   splash.fill(0);
+  const projectedSpray = [0, 0, 0];
+  const swell = { amplitude: 0, z: 0, envelope: 0 };
 
   function sprayAt(x, y, z, strength) {
-    const [u, v, depth] = project(x, y, z);
+    const [u, v, depth] = project(x, y, z, projectedSpray);
     const col = Math.floor(u / 2);
     const row = Math.floor(v / 2);
     if (col < 0 || col >= columns || row < 0 || row >= rows) return;
@@ -136,21 +149,24 @@ function rasterOcean(buffer, columns, rows, aspect, time, bleed = false) {
   for (const breaker of breakers) {
     const foreground = bleed && breaker === breakers[2];
     const crossSection = foreground ? nearProfile : profile;
-    function section(x) {
-      const { amplitude, z, envelope } = swellAt(breaker, x, time, fall);
+    function section(x, points) {
+      const { amplitude, z, envelope } = swellAt(breaker, x, time, fall, swell);
       const lean = breaker.lean * clamp(amplitude / breaker.height);
-      const points = crossSection.map(([offset, height], index) => {
+      for (let index = 0; index < crossSection.length; index += 1) {
+        const [offset, height] = crossSection[index];
         const water = .079 * Math.sin(x * 1.85 + offset * 2.7 - time * 1.47 + breaker.phase);
-        return project(x + (curl[index] ?? 0) * lean, height * amplitude + water, z + offset * breaker.spread);
-      });
-      return { points, envelope };
+        project(x + (curl[index] ?? 0) * lean, height * amplitude + water, z + offset * breaker.spread, points[index]);
+      }
+      return envelope;
     }
 
-    let left = section(-9.8);
+    // Rasterize a strip at a time, reusing the two projected cross-sections.
+    let [left, right] = buffer.sections;
+    let leftEnvelope = section(-9.8, left);
     for (let column = 1; column <= 62; column += 1) {
       const x = -9.8 + column * .316;
-      const right = section(x);
-      const ink = breaker.gain * (.13 + .87 * (left.envelope + right.envelope) / 2);
+      const rightEnvelope = section(x, right);
+      const ink = breaker.gain * (.13 + .87 * (leftEnvelope + rightEnvelope) / 2);
       const nearInk = foreground ? Math.max(ink, .42 + .07 * Math.sin(x * .76 - time * .87)) : ink;
       for (let row = 0; row < crossSection.length - 1; row += 1) {
         const [, , base, whitecap] = crossSection[row];
@@ -160,17 +176,20 @@ function rasterOcean(buffer, columns, rows, aspect, time, bleed = false) {
         const tone = clamp((base + .062 * thread + .032 * grain) * surfaceInk);
         const foam = (whitecap * (.55 + .27 * thread + .17 * grain)
           + (row > 9 ? .14 * Math.max(0, thread + grain * .5) : 0)) * surfaceInk;
-        triangle(buffer, left.points[row], right.points[row], right.points[row + 1], tone, foam);
-        triangle(buffer, left.points[row], right.points[row + 1], left.points[row + 1], tone, foam);
+        triangle(buffer, left[row], right[row], right[row + 1], tone, foam);
+        triangle(buffer, left[row], right[row + 1], left[row + 1], tone, foam);
       }
+      const previous = left;
       left = right;
+      right = previous;
+      leftEnvelope = rightEnvelope;
     }
 
     for (let particle = 0; particle < 28; particle += 1) {
       const seed = particle * 1.618 + breaker.phase;
       const drift = (time * .51 + particle * .373) % 1;
       const x = breaker.x + Math.sin(seed * 3.3) * breaker.breadth * .9 + drift * .49;
-      const { amplitude, z } = swellAt(breaker, x, time, fall);
+      const { amplitude, z } = swellAt(breaker, x, time, fall, swell);
       if (amplitude < .88) continue;
       const leap = Math.sin(drift * Math.PI);
       const driftX = breaker.lean * clamp(amplitude / breaker.height) * (.85 + .42 * drift);

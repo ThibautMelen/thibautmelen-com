@@ -46,7 +46,6 @@
   .spectrum-cursor-shell {
     position: absolute;
     inset: 0;
-    transition: translate 125ms cubic-bezier(.14, .83, .24, 1);
   }
 
   .spectrum-cursor:not([data-link], [data-portrait], [data-pressed]) .spectrum-cursor-shell {
@@ -69,7 +68,7 @@
   }
 
   .spectrum-cursor-lens {
-    --cursor-axis-stretch: clamp(1, var(--cursor-stretch, 1), 1.6);
+    --cursor-axis-stretch: clamp(1, var(--cursor-stretch, 1), 1.74);
     position: absolute;
     inset: -19px auto auto -19px;
     width: 38px;

@@ -39,6 +39,7 @@ if (filter && "animate" in Element.prototype) {
   document.body.append(cursor, ring);
 
   const pointer = { x: 0, y: 0, target: null, pressed: false };
+  const scroll = { offset: 0, velocity: 0, target: 0, sampledAt: 0, paintedAt: 0, frame: 0 };
   const particles = [];
   let candidate = null;
   let etched = null;
@@ -47,6 +48,7 @@ if (filter && "animate" in Element.prototype) {
   let lastBurst;
   let frame = 0;
   let needsHitTest = false;
+  let needsMeasure = false;
   let settle;
   let direction;
   let turnAt = -Infinity;
@@ -55,9 +57,8 @@ if (filter && "animate" in Element.prototype) {
   let reform;
   let shockwave;
 
-  function measure(node) {
+  function measure(node, bounds) {
     // Use the rendered lines so the empty end of a paragraph doesn't trigger the lens.
-    const bounds = node.getBoundingClientRect();
     const range = document.createRange();
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     const lines = [];
@@ -65,7 +66,12 @@ if (filter && "animate" in Element.prototype) {
       if (!text.data.trim()) continue;
       range.selectNodeContents(text);
       for (const line of range.getClientRects()) {
-        if (line.width && line.height) lines.push(line);
+        if (line.width && line.height) lines.push({
+          left: line.left - bounds.left,
+          right: line.right - bounds.left,
+          top: line.top - bounds.top,
+          bottom: line.bottom - bounds.top,
+        });
       }
     }
     return { bounds, lines };
@@ -83,7 +89,7 @@ if (filter && "animate" in Element.prototype) {
     setEtch(null);
     candidate = null;
     geometry = undefined;
-    needsHitTest = false;
+    needsHitTest = needsMeasure = false;
     pointer.target = null;
     cursor.removeAttribute("data-link");
     cursor.removeAttribute("data-portrait");
@@ -93,30 +99,59 @@ if (filter && "animate" in Element.prototype) {
     cursor.style.removeProperty("--cursor-stretch");
     cursor.style.removeProperty("--cursor-split");
     cursor.style.removeProperty("--cursor-split-alpha");
-    cursor.style.removeProperty("--cursor-scroll-drift");
     direction = undefined;
     turnAt = -Infinity;
   }
 
-  function shapeLens(dx, dy, distance, scrollDy, now) {
-    if (distance <= .8 && Math.abs(scrollDy) <= .8) return;
+  function resetScrollDrift() {
+    cancelAnimationFrame(scroll.frame);
+    scroll.frame = scroll.offset = scroll.velocity = 0;
+    cursor.style.removeProperty("--cursor-scroll-drift");
+  }
+
+  function settleScrollDrift(now) {
+    const step = Math.min(24, now - scroll.paintedAt) / 1000;
+    const released = now - scroll.sampledAt >= 84;
+    const target = released ? 0 : scroll.target;
+    scroll.paintedAt = now;
+    // Only animate the glass shell here. Hit-testing stays on real scroll and pointer events.
+    scroll.velocity += ((target - scroll.offset) * 540 - scroll.velocity * 24) * step;
+    scroll.offset = Math.max(-18, Math.min(18, scroll.offset + scroll.velocity * step));
+
+    if (root.matches(transitionSelector) || (released && Math.abs(scroll.offset) < .12 && Math.abs(scroll.velocity) < 2)) {
+      resetScrollDrift();
+      return;
+    }
+    cursor.style.setProperty("--cursor-scroll-drift", `${scroll.offset.toFixed(2)}px`);
+    scroll.frame = requestAnimationFrame(settleScrollDrift);
+  }
+
+  function shapeLens(dx, dy, distance, scrollDy, pinned, now) {
+    if (pinned && scroll.frame) resetScrollDrift();
     const elapsed = Math.max(8, Math.min(40, now - previous.time));
+    if (!pinned && scrollDy) {
+      scroll.target = Math.max(-17, Math.min(17, scrollDy * 20 / elapsed));
+      scroll.sampledAt = now;
+      if (!scroll.frame) {
+        scroll.velocity = scroll.target * 6;
+        scroll.paintedAt = now;
+        scroll.frame = requestAnimationFrame(settleScrollDrift);
+      }
+    }
+    if (distance <= .8 && Math.abs(scrollDy) <= .8) return;
     const power = Math.max(0, Math.min(1, distance / elapsed - .06));
+    const scrollPower = Math.min(1, Math.abs(scrollDy) / elapsed);
     const nextAngle = Math.atan2(distance > .8 ? dy : scrollDy, dx);
     if (direction !== undefined && power > .22 && Math.cos(nextAngle - direction) < .55) turnAt = now;
     direction = nextAngle;
     const kick = Math.max(0, 1 - (now - turnAt) / 115);
-    const stretch = Math.min(.60, power * .56 + kick * .09);
-    const split = Math.min(9.5, power * 5.9 + kick * 4.2);
+    const stretch = Math.min(.74, power * .56 + kick * .09 + scrollPower * .16);
+    const split = Math.min(12, power * 5.9 + kick * 4.2 + scrollPower * 2.8);
 
     cursor.style.setProperty("--cursor-angle", `${direction}rad`);
     cursor.style.setProperty("--cursor-stretch", 1 + stretch);
     cursor.style.setProperty("--cursor-split", `${split}px`);
-    cursor.style.setProperty("--cursor-split-alpha", Math.min(.96, power * .75 + kick * .44));
-    if (scrollDy) {
-      const drift = Math.max(-7, Math.min(7, scrollDy * .32));
-      cursor.style.setProperty("--cursor-scroll-drift", `${drift}px`);
-    }
+    cursor.style.setProperty("--cursor-split-alpha", Math.min(.96, power * .75 + kick * .44 + scrollPower * .16));
     clearTimeout(settle);
     settle = setTimeout(() => {
       resetOptics();
@@ -132,6 +167,7 @@ if (filter && "animate" in Element.prototype) {
     frame = 0;
     clearTimeout(settle);
     resetOptics();
+    resetScrollDrift();
     root.removeAttribute("data-spectrum-cursor");
     cursor.removeAttribute("data-pressed");
     lens.classList.remove("is-glitch");
@@ -201,13 +237,22 @@ if (filter && "animate" in Element.prototype) {
     if (!target) return;
     let text = pressed || target.closest(".studio-link") ? null : target.closest(textSelector);
     if (text?.closest(".arrival-inked, .arrival-trace, .arrival-released")) text = null;
-    const remeasure = retarget || text !== candidate;
-    if (remeasure) {
-      candidate = text;
-      geometry = text ? measure(text) : undefined;
+    let remeasure = needsMeasure || text !== candidate;
+    needsMeasure = false;
+    candidate = text;
+    if (!text) {
+      geometry = undefined;
+    } else if (retarget || remeasure) {
+      // Scrolling moves the box, but its line breaks are reusable at the same size.
+      const bounds = text.getBoundingClientRect();
+      remeasure ||= bounds.width !== geometry.bounds.width || bounds.height !== geometry.bounds.height;
+      if (remeasure) geometry = measure(text, bounds);
+      else geometry.bounds = bounds;
     }
-    const onInk = geometry?.lines.some(line => x >= line.left - 3 && x <= line.right + 3
-      && y >= line.top - 3 && y <= line.bottom + 3);
+    const inkX = x - (geometry?.bounds.left ?? 0);
+    const inkY = y - (geometry?.bounds.top ?? 0);
+    const onInk = geometry?.lines.some(line => inkX >= line.left - 3 && inkX <= line.right + 3
+      && inkY >= line.top - 3 && inkY <= line.bottom + 3);
 
     const viewportX = window.scrollX;
     const viewportY = window.scrollY;
@@ -216,25 +261,29 @@ if (filter && "animate" in Element.prototype) {
     const dx = x - previous.x + (previous.viewportX - viewportX) * .65;
     const dy = y - previous.y + scrollDy;
     const speed = Math.hypot(dx, dy);
-    cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    shapeLens(dx, dy, speed, scrollDy, now);
-    cursor.toggleAttribute("data-portrait", Boolean(target.closest(".portrait-bubble")));
+    if (x !== previous.x || y !== previous.y || !root.hasAttribute("data-spectrum-cursor")) {
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }
+    const portrait = Boolean(target.closest(".portrait-bubble"));
     const control = target.closest("a[href], button");
-    cursor.toggleAttribute("data-link", Boolean(hand?.naturalWidth && control
-      && !control.matches(":disabled") && !control.closest('[aria-disabled="true"], [inert]')));
+    const link = Boolean(hand?.naturalWidth && control
+      && !control.matches(":disabled") && !control.closest('[aria-disabled="true"], [inert]'));
+    cursor.toggleAttribute("data-portrait", portrait);
+    cursor.toggleAttribute("data-link", link);
     cursor.toggleAttribute("data-pressed", pressed);
+    shapeLens(dx, dy, speed, scrollDy, portrait || link || pressed, now);
     root.toggleAttribute("data-spectrum-cursor", true);
 
     const entering = Boolean(onInk && text !== etched);
     if (onInk) {
-      const { left, top, width, height } = geometry.bounds;
+      const { width, height } = geometry.bounds;
       if (entering || remeasure) {
         field.setAttribute("width", 2 * radius / width);
         field.setAttribute("height", 2 * radius / height);
         erode.setAttribute("radius", `${1.32 / width} ${1.32 / height}`);
       }
-      field.setAttribute("x", (x - left - radius) / width);
-      field.setAttribute("y", (y - top - radius) / height);
+      field.setAttribute("x", (inkX - radius) / width);
+      field.setAttribute("y", (inkY - radius) / height);
       const fringe = Math.min(speed * .46, 5.3) / Math.max(speed, 1);
       echo.setAttribute("dx", (.9 - dx * fringe) / width);
       echo.setAttribute("dy", (.45 - dy * fringe) / height);
@@ -262,6 +311,11 @@ if (filter && "animate" in Element.prototype) {
     schedulePaint();
   }
 
+  function refreshGeometry() {
+    needsMeasure = true;
+    refreshTarget();
+  }
+
   function aim({ target, clientX, clientY, buttons }) {
     pointer.x = clientX;
     pointer.y = clientY;
@@ -286,6 +340,7 @@ if (filter && "animate" in Element.prototype) {
     if (!mouse || !event.detail || event.button !== 0 || root.matches(transitionSelector) || !eligible(event.target)) return;
     const { clientX: x, clientY: y } = event;
     aim(event);
+    resetScrollDrift();
     burst(x, y, performance.now(), 0, 0, 0, true);
 
     reform?.cancel();
@@ -320,10 +375,10 @@ if (filter && "animate" in Element.prototype) {
   window.addEventListener("pointerout", event => { if (!event.relatedTarget) hide(); }, passive);
   for (const type of ["pointercancel", "blur", "pagehide", "keydown"]) window.addEventListener(type, hide, passive);
   window.addEventListener("scroll", refreshTarget, { ...passive, capture: true });
-  window.addEventListener("resize", refreshTarget, passive);
+  window.addEventListener("resize", refreshGeometry, passive);
   // Keep the last pointer position while CSS shows the static glass cursor, then hit-test again.
-  new MutationObserver(refreshTarget).observe(root, { attributeFilter: transitionAttributes });
+  new MutationObserver(refreshGeometry).observe(root, { attributeFilter: transitionAttributes });
   document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
-  document.fonts?.ready.then(refreshTarget);
+  document.fonts?.ready.then(refreshGeometry);
   mode.addEventListener("change", hide);
 }

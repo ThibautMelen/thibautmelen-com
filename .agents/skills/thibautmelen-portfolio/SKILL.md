@@ -16,6 +16,7 @@ Start at the Git root. Confirm the checkout and branch against the `ThibautMelen
 ## Stabilization and preview delivery
 
 - Reuse the README checks. Test the exact affected visual states in both themes and at a narrow viewport. Reproduce functional failures before fixing them. Keep temporary harnesses, screenshots, and recordings outside the repository.
+- Compare the same local page and interaction before and after a performance change. Record the viewport, browser, and measured work, such as cold resource bytes, geometry reads, or canvas draws. Verify the visible effect and its reduced-motion fallback alongside the measurement.
 - Report separately what passed in browser, what passed statically, and what remains unverified. A preview on port 8062, a local commit, and a branch on GitHub are three distinct states.
 - When asked to push, confirm the remote and preview branch, stage exact paths, inspect the staged diff, and verify the remote branch points to the intended commit after pushing.
 

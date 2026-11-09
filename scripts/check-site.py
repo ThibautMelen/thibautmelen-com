@@ -1,4 +1,4 @@
-"""Check the static portfolio's local files and production metadata offline."""
+"""Check local files, outbound links, and production metadata offline."""
 
 import json
 import re
@@ -40,10 +40,16 @@ def css_urls(value):
         yield next(part for part in match.groups() if part is not None)
 
 
+def module_urls(value):
+    yield from JS_IMPORT.findall(value)
+    yield from JS_DYNAMIC_IMPORT.findall(value)
+
+
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.references = []
+        self.links = []
         self.ids = Counter()
         self.canonicals = []
         self.meta = defaultdict(list)
@@ -52,6 +58,7 @@ class Page(HTMLParser):
         self.in_head = False
         self.in_h1 = False
         self.in_jsonld = False
+        self.in_module = False
 
     def handle_starttag(self, tag, attributes):
         attrs = {key: value or "" for key, value in attributes}
@@ -62,6 +69,8 @@ class Page(HTMLParser):
         if tag == "h1":
             self.in_h1 = True
             self.headings.append([])
+        if tag == "a" and attrs.get("href"):
+            self.links.append(attrs)
         if self.in_head and tag == "link" and "canonical" in attrs.get("rel", "").lower().split():
             self.canonicals.append(attrs.get("href", ""))
         if self.in_head and tag == "meta":
@@ -70,7 +79,9 @@ class Page(HTMLParser):
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self.in_jsonld = True
             self.jsonld.append([])
-        for key in ("src", "href", "xlink:href", "poster"):
+        if tag == "script" and attrs.get("type") == "module" and not attrs.get("src"):
+            self.in_module = True
+        for key in ("src", "href", "xlink:href", "poster", "data-href"):
             if attrs.get(key):
                 self.references.append((tag, attrs[key]))
         self.references.extend((tag, url) for url in srcset_urls(attrs.get("srcset", "")))
@@ -84,12 +95,15 @@ class Page(HTMLParser):
             self.in_h1 = False
         if tag == "script":
             self.in_jsonld = False
+            self.in_module = False
 
     def handle_data(self, data):
         if self.in_h1:
             self.headings[-1].append(data)
         if self.in_jsonld:
             self.jsonld[-1].append(data)
+        if self.in_module:
+            self.references.extend(("script", url) for url in module_urls(data))
 
 
 def schema_images(node):
@@ -110,8 +124,7 @@ def file_references(path, source):
         yield from css_urls(source)
         yield from CSS_IMPORT.findall(source)
     if path.suffix in (".js", ".mjs"):
-        yield from JS_IMPORT.findall(source)
-        yield from JS_DYNAMIC_IMPORT.findall(source)
+        yield from module_urls(source)
 
 
 def check_site(root):
@@ -190,6 +203,15 @@ def check_site(root):
             errors.append(f"index.html: duplicate ID {identity!r}")
     for tag, url in page.references:
         check_reference(index, url, tag)
+    for attrs in page.links:
+        href = attrs["href"]
+        try:
+            url = urlsplit(urljoin(HOME, href))
+        except ValueError:
+            continue  # The reference check already reports malformed URLs.
+        if url.scheme in ("http", "https") and url.hostname != DOMAIN:
+            if attrs.get("target", "").lower() != "_blank" or "noopener" not in attrs.get("rel", "").lower().split():
+                errors.append(f"index.html → {href}: expected a new tab with noopener")
     for parts in page.jsonld:
         try:
             for url in schema_images(json.loads("".join(parts))):
@@ -241,4 +263,4 @@ if __name__ == "__main__":
     if errors:
         print("\n".join(f"FAIL {error}" for error in errors), file=sys.stderr)
         sys.exit(1)
-    print(f"OK {count} local files, H1 and production metadata")
+    print(f"OK {count} local files, outbound links, H1 and production metadata")

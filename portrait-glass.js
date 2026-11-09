@@ -8,11 +8,22 @@ if (bubble && optics) {
   const field = optics.querySelector("feImage");
   const offset = optics.querySelector("feOffset");
   const displacement = optics.querySelector("feDisplacementMap");
-  const map = new Image();
-  map.src = field.getAttribute("href");
-  map.decode().then(() => { bubble.dataset.avatarOptics = ""; }, () => {});
-  bubble.querySelector(".portrait-surround").decode()
-    .then(() => { bubble.dataset.avatarSurround = ""; }, () => {});
+  const surroundSource = bubble.querySelector(".portrait-surround-source");
+  let opticsRequested = false;
+
+  function prepareOptics() {
+    if (opticsRequested) return;
+    opticsRequested = true;
+    const map = new Image();
+    map.src = field.dataset.href;
+    map.decode().then(() => {
+      field.setAttribute("href", field.dataset.href);
+      bubble.dataset.avatarOptics = "";
+    }, () => {});
+    const surround = surroundSource.content.firstElementChild.cloneNode(true);
+    surroundSource.replaceWith(surround);
+    surround.decode().then(() => { bubble.dataset.avatarSurround = ""; }, () => {});
+  }
 
   const rest = { x: 0, y: 0, level: 0, pressure: 0 };
   const channels = Object.keys(rest);
@@ -86,6 +97,7 @@ if (bubble && optics) {
     if (touch && event.type !== "pointerdown" && pointer !== event.pointerId) return;
     const { left, top, width, height } = bubble.getBoundingClientRect();
     if (!width || !height) return;
+    prepareOptics();
     pointer = event.pointerId;
     releaseAt = undefined;
     aim.x = clamp((event.clientX - left) / width * 2 - 1);
