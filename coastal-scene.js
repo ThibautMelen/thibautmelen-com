@@ -380,13 +380,18 @@ function cacheGlyphs(context, fontSize, scaleX, scaleY, palette) {
   context.font = `500 ${fontSize}px ui-monospace, Menlo, monospace`;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  palette.forEach((color, row) => {
-    context.fillStyle = color;
+  const atlas = { image, cellWidth, cellHeight, glyphWidth, glyphHeight, palette, tinted: false };
+  paintGlyphRows(context, atlas, 0, 2);
+  return atlas;
+}
+
+function paintGlyphRows(context, { palette, glyphWidth, glyphHeight }, first, end) {
+  for (let row = first; row < end; row += 1) {
+    context.fillStyle = palette[row];
     for (let column = 0; column < glyphs.length; column += 1) {
       context.fillText(glyphs[column], (column + .5) * glyphWidth, (row + .5) * glyphHeight);
     }
-  });
-  return { image, cellWidth, cellHeight, glyphWidth, glyphHeight, palette };
+  }
 }
 
 function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, lens, wave) {
@@ -525,10 +530,15 @@ function mount(holding = false) {
       atlas = cacheGlyphs(glyphContext, height / rows * 1.38, canvas.width / width, canvas.height / height, palette);
     }
     const light = !reduced && lens.level > .01 ? lens : null;
+    if ((light || wave) && !atlas.tinted) {
+      paintGlyphRows(glyphContext, atlas, 2, palette.length);
+      atlas.tinted = true;
+    }
     drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, light, wave);
   }
 
   function resize() {
+    if (!visible) return;
     const size = figure.getBoundingClientRect().width || width;
     const ratio = Math.min(devicePixelRatio || 1, 1.75);
     const nextColumns = Math.round(clamp(size / 3.95, 66, 112));
@@ -669,10 +679,12 @@ function mount(holding = false) {
   }
 
   const visibility = new IntersectionObserver((entries) => {
+    const wasVisible = visible;
     for (const entry of entries) {
       if (entry.target === figure) visible = entry.isIntersecting;
       else introVisible = entry.isIntersecting;
     }
+    if (visible && !wasVisible) resize();
     update();
   });
   const sizeObserver = new ResizeObserver(() => {
@@ -798,7 +810,7 @@ function mount(holding = false) {
 
 function mountWithArrival() {
   const entrance = document.querySelector(".arrival-spectrum");
-  const sweep = entrance?.getAnimations?.({ subtree: true })
+  const sweep = entrance?.querySelector(".arrival-curtain")?.getAnimations?.()
     .find(({ animationName }) => animationName === "arrival-sweep");
   if (!sweep || sweep.playState === "finished" || document.hidden
     || window.scrollY > 0 || document.activeElement?.closest(".rail")) {

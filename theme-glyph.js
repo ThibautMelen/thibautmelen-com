@@ -1,6 +1,10 @@
 import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
 
 const shades = " .:-=+*#%@";
+const glyphs = shades.slice(1);
+const pixelRatio = 2;
+const cellSize = 10;
+const spriteSize = cellSize * pixelRatio;
 const fullTurn = Math.PI * 2;
 const craters = [
   [-.85, .34, .964], [.40, -.42, .977], [1.68, .45, .980],
@@ -65,11 +69,15 @@ function draw(dark, angle) {
 export function mountThemeGlyph(button, reduced) {
   const glyph = button.querySelector(".theme-glyph");
   const context = glyph.getContext("2d");
-  if (!context) return;
+  const atlas = document.createElement("canvas");
+  const sprites = atlas.getContext("2d");
+  if (!context || !sprites) return;
 
-  const width = glyph.width / 2;
-  const height = glyph.height / 2;
+  const width = glyph.width / pixelRatio;
+  const height = glyph.height / pixelRatio;
   const refraction = {};
+  let cachedPalette;
+  let cachedRows = 0;
   let angle = 0;
   let frame = 0;
   let previous = 0;
@@ -77,9 +85,31 @@ export function mountThemeGlyph(button, reduced) {
   let arriving = false;
   let lens;
 
+  function cacheGlyphs(palette) {
+    if (cachedPalette !== palette) {
+      atlas.width = spriteSize * glyphs.length;
+      atlas.height = spriteSize * palette.length;
+      sprites.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      sprites.font = '500 6.2px ui-monospace, "SF Mono", Menlo, monospace';
+      sprites.textAlign = "center";
+      sprites.textBaseline = "middle";
+      cachedPalette = palette;
+      cachedRows = 0;
+    }
+    // The initial still needs only the two neutral rows.
+    const rows = lens ? palette.length : 2;
+    for (; cachedRows < rows; cachedRows++) {
+      sprites.fillStyle = palette[cachedRows];
+      for (let column = 0; column < glyphs.length; column++) {
+        sprites.fillText(glyphs[column], (column + .5) * cellSize, (cachedRows + .5) * cellSize);
+      }
+    }
+  }
+
   function paint() {
     if (glyph.hidden) return;
     const palette = currentPalette();
+    cacheGlyphs(palette);
     const lines = draw(document.documentElement.dataset.theme === "dark", reduced.matches ? 0 : angle);
     const radiusX = lens?.touch ? 34 : 26;
     const radiusY = lens?.touch ? 31 : 24;
@@ -104,13 +134,16 @@ export function mountThemeGlyph(button, reduced) {
           }
         }
 
-        context.fillStyle = palette[character === "." || character === ":" ? 1 : 0];
+        const sourceX = glyphs.indexOf(character) * spriteSize;
+        const sourceY = character === "." || character === ":" ? spriteSize : 0;
+        const left = x - cellSize / 2;
+        const top = y - cellSize / 2;
         context.globalAlpha = 1 - chroma;
-        context.fillText(character, x, y);
+        context.drawImage(atlas, sourceX, sourceY, spriteSize, spriteSize, left, top, cellSize, cellSize);
         if (chroma > .015) {
-          context.fillStyle = palette[refraction.row];
           context.globalAlpha = chroma;
-          context.fillText(character, x, y);
+          context.drawImage(atlas, sourceX, refraction.row * spriteSize, spriteSize, spriteSize,
+            left, top, cellSize, cellSize);
         }
       }
     }
@@ -179,10 +212,9 @@ export function mountThemeGlyph(button, reduced) {
   }
 
   function showGlyph() {
-    context.setTransform(2, 0, 0, 2, 0, 0);
-    context.font = '500 6.2px ui-monospace, "SF Mono", Menlo, monospace';
-    context.textAlign = "center";
-    context.textBaseline = "middle";
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.imageSmoothingEnabled = false;
+    cachedPalette = undefined;
     glyph.hidden = false;
     paint();
   }
