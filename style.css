@@ -1005,14 +1005,15 @@ a:focus-visible, button:focus-visible {
 
 /* The last illustration sits outside the reading rail. */
 .coastal-footer {
-  width: min(100%, 84rem);
+  width: min(calc(100% - clamp(1.5rem, 5vw, 6rem)), 76rem);
   margin-inline: auto;
-  padding-block-end: max(clamp(1.25rem, 4vw, 3rem), env(safe-area-inset-bottom));
+  padding-block-end: max(clamp(1.75rem, 4vw, 3.5rem), env(safe-area-inset-bottom));
 }
 
 .storm-ocean {
+  --storm-letter-height: 59%;
   position: relative;
-  height: clamp(17.5rem, 44vw, min(34rem, 76svh));
+  height: clamp(17rem, 40vw, min(31rem, 74svh));
   overflow: hidden;
   pointer-events: none;
 }
@@ -1029,22 +1030,42 @@ a:focus-visible, button:focus-visible {
 .storm-poster { object-fit: cover; }
 .storm-poster[hidden], .storm-canvas[hidden] { display: none; }
 
+/* The surf stays visible through the letters, with less ink near their edges. */
+:is(.storm-poster, .storm-canvas) {
+  mask-image: radial-gradient(ellipse 56% 25% at 50% var(--storm-letter-height),
+    rgb(0 0 0 / 22%) 16%, rgb(0 0 0 / 32%) 53%, rgb(0 0 0 / 70%) 80%, #000);
+}
+
 .footer-wordmark {
+  --storm-ink-edge: #203757;
+  --storm-ink-mid: #43659d;
   position: absolute;
-  inset-block-start: 57%;
+  inset-block-start: var(--storm-letter-height);
   inset-inline-start: 50%;
   display: block;
-  width: min(88%, 62rem);
+  width: min(79%, 53rem);
   height: auto;
   transform: translate(-50%, -50%);
   fill: none;
-  stroke: currentColor;
+  stroke: url(#storm-lettering) currentColor;
   stroke-linejoin: round;
 }
 
+[data-theme="dark"] .footer-wordmark {
+  --storm-ink-edge: #e0eaff;
+  --storm-ink-mid: #a9c3f6;
+}
+
+.storm-ink-edge { stop-color: var(--storm-ink-edge); }
+.storm-ink-mid { stop-color: var(--storm-ink-mid); }
+
 .footer-wordmark > path {
   vector-effect: non-scaling-stroke;
-  stroke-width: clamp(1.1px, .15vw, 2px);
+  stroke-width: clamp(1.25px, .17vw, 2.15px);
+}
+
+@media (forced-colors: active) {
+  .footer-wordmark { stroke: CanvasText; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

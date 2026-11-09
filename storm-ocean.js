@@ -1,8 +1,8 @@
-const ramp = ".:-~=+*x%#@";
+const ramp = ".,:~-+=*x%";
 const foamRamp = ".:~-=+*";
 const colors = {
-  light: ["#142c88", "#2453b8", "#4b79dc", "#0d226c", "#1744c7"],
-  dark: ["#7e9cff", "#8aafff", "#dceaff", "#3d5eaf", "#edf5ff"],
+  light: ["#284a99", "#5a78ad", "#7198cb", "#385788", "#386cb0"],
+  dark: ["#7996e0", "#7696c5", "#b6cdeb", "#465f9a", "#e0edff"],
 };
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
@@ -23,9 +23,9 @@ const profile = [
 
 const curl = [0, 0, .03, .08, .16, .31, .66, 1.11, 1.30, 1.20, .71, .34, .10, 0];
 const breakers = [
-  { z: -3.50, x: 3.2, breadth: 3.65, height: 1.22, spread: .91, phase: 2.40, lean: -.52, gain: .64, travel: .84 },
-  { z: -.90, x: -2.75, breadth: 2.83, height: 2.16, spread: 1.13, phase: .34, lean: .66, gain: .88, travel: 1.04 },
-  { z: 2.36, x: 3.30, breadth: 3.97, height: 1.58, spread: 1.19, phase: 4.80, lean: -.52, gain: .82, travel: 2.12 },
+  { z: -3.00, x: 2.2, breadth: 2.24, height: .61, spread: .76, phase: 2.40, lean: -.42, gain: .46, travel: .73 },
+  { z: -.83, x: -2.75, breadth: 2.89, height: 2.12, spread: 1.10, phase: .34, lean: .63, gain: .83, travel: 1.04 },
+  { z: 2.37, x: 1.68, breadth: 2.57, height: .87, spread: .95, phase: 4.80, lean: -.47, gain: .64, travel: 1.52 },
 ];
 
 // A transverse crest turns into the opening instead of continuing along the swell.
@@ -40,7 +40,7 @@ const lipLayers = [
 
 const edge = (a, b, x, y) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
 
-function triangle(buffer, a, b, c, tone, foam) {
+function triangle(buffer, a, b, c, tone, foam, crest = false) {
   const area = edge(a, b, c[0], c[1]);
   if (Math.abs(area) < .008) return;
   const left = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
@@ -60,6 +60,7 @@ function triangle(buffer, a, b, c, tone, foam) {
       buffer.depth[offset] = depth;
       buffer.tone[offset] = tone;
       buffer.foam[offset] = foam;
+      buffer.crest[offset] = crest;
     }
   }
 }
@@ -73,6 +74,7 @@ function makeBuffer(columns, rows) {
     depth: new Float32Array(width * height),
     tone: new Float32Array(width * height),
     foam: new Float32Array(width * height),
+    crest: new Uint8Array(width * height),
     splash: new Float32Array(columns * rows),
   };
 }
@@ -81,11 +83,12 @@ function swellAt(breaker, x, time, fall) {
   const phase = breaker.phase + x * .61 - time * 1.22;
   const movement = time * .71 + breaker.phase;
   const travel = breaker.travel * Math.sin(movement);
-  const amplitude = .28 + breaker.height * hump((x - breaker.x + travel) / breaker.breadth)
+  const envelope = hump((x - breaker.x + travel) / breaker.breadth);
+  const amplitude = .14 + breaker.height * envelope
     * (.85 + .15 * Math.sin(phase)) * (breaker === breakers[1] ? 1 - fall * .24 : 1);
   const z = breaker.z + .64 * Math.sin(phase) + .23 * Math.sin(x * 1.22 + movement)
     + (.17 + breaker.travel * .30) * Math.sin(movement);
-  return { amplitude, z };
+  return { amplitude, z, envelope };
 }
 
 function rasterOcean(buffer, columns, rows, aspect, time) {
@@ -103,6 +106,7 @@ function rasterOcean(buffer, columns, rows, aspect, time) {
   buffer.depth.fill(-Infinity);
   buffer.tone.fill(0);
   buffer.foam.fill(0);
+  buffer.crest.fill(0);
   const { splash } = buffer;
   splash.fill(0);
 
@@ -117,27 +121,29 @@ function rasterOcean(buffer, columns, rows, aspect, time) {
 
   for (const breaker of breakers) {
     function section(x) {
-      const { amplitude, z } = swellAt(breaker, x, time, fall);
+      const { amplitude, z, envelope } = swellAt(breaker, x, time, fall);
       const lean = breaker.lean * clamp(amplitude / breaker.height);
-      return profile.map(([offset, height], index) => {
+      const points = profile.map(([offset, height], index) => {
         const water = .079 * Math.sin(x * 1.85 + offset * 2.7 - time * 1.47 + breaker.phase);
         return project(x + curl[index] * lean, height * amplitude + water, z + offset * breaker.spread);
       });
+      return { points, envelope };
     }
 
     let left = section(-9.8);
     for (let column = 1; column <= 62; column += 1) {
       const x = -9.8 + column * .316;
       const right = section(x);
+      const ink = breaker.gain * (.13 + .87 * (left.envelope + right.envelope) / 2);
       for (let row = 0; row < profile.length - 1; row += 1) {
         const [, , base, whitecap] = profile[row];
         const thread = Math.sin(x * 2.5 + row * 1.32 - time * 1.77);
         const grain = Math.sin(x * 6.53 - row * 2.21 + time * 1.31);
-        const tone = clamp((base + .077 * thread + .038 * grain) * breaker.gain);
+        const tone = clamp((base + .062 * thread + .032 * grain) * ink);
         const foam = (whitecap * (.55 + .27 * thread + .17 * grain)
-          + (row > 9 ? .16 * Math.max(0, thread + grain * .5) : 0)) * breaker.gain;
-        triangle(buffer, left[row], right[row], right[row + 1], tone, foam);
-        triangle(buffer, left[row], right[row + 1], left[row + 1], tone, foam);
+          + (row > 9 ? .14 * Math.max(0, thread + grain * .5) : 0)) * ink;
+        triangle(buffer, left.points[row], right.points[row], right.points[row + 1], tone, foam);
+        triangle(buffer, left.points[row], right.points[row + 1], left.points[row + 1], tone, foam);
       }
       left = right;
     }
@@ -186,13 +192,13 @@ function rasterOcean(buffer, columns, rows, aspect, time) {
       const texture = Math.sin(section * 1.18 + layer * .81 - time * 1.53);
       const tone = density + .08 * texture;
       const foam = froth * (.92 + .08 * texture + .14 * fall);
-      triangle(buffer, a[layer], b[layer], b[layer + 1], tone, foam);
-      triangle(buffer, a[layer], b[layer + 1], a[layer + 1], tone, foam);
+      triangle(buffer, a[layer], b[layer], b[layer + 1], tone, foam, true);
+      triangle(buffer, a[layer], b[layer + 1], a[layer + 1], tone, foam, true);
     }
   }
 
   // Foam is thrown over the lip, then falls into the advancing foreground wash.
-  for (let particle = 0; particle < 84; particle += 1) {
+  for (let particle = 0; particle < 67; particle += 1) {
     const seed = particle * 1.618;
     const spread = .5 + .5 * Math.sin(seed * 3.81);
     const release = .264 + ((particle * .38197) % 1) * .31;
@@ -202,19 +208,22 @@ function rasterOcean(buffer, columns, rows, aspect, time) {
     const y = 2.76 + heave - .62 * fall + age * (.69 + spread * 1.04) - 2.81 * age * age
       + .29 * Math.sin(seed * 2.73);
     const z = .60 + age * (1.22 + .62 * spread);
-    const brightness = Math.min(1, age * 11) * (1 - age) * (.44 + .57 * spread);
+    const brightness = Math.min(1, age * 11) * (1 - age) * (.37 + .49 * spread);
     sprayAt(x, y, z, brightness);
   }
 
-  for (let trail = 0; trail < 6; trail += 1) {
-    const drift = (time * .36 + trail * .167) % 1;
-    const strength = Math.sin(drift * Math.PI) * (.29 + .43 * fall);
-    for (let point = 0; point < 34; point += 1) {
-      const x = -7.8 + point * .47 + .70 * Math.sin(time * .83 + trail * .81);
+  for (let trail = 0; trail < 5; trail += 1) {
+    const drift = (time * .36 + trail * .20) % 1;
+    const strength = Math.sin(drift * Math.PI) * (.35 + .44 * fall);
+    const center = -.91 + 2.45 * Math.sin(time * .71 + trail * 2.1) + .79 * fall;
+    for (let point = 0; point < 26; point += 1) {
+      const along = (point - 12.5) / 12.5;
+      const taper = (1 - Math.abs(along)) ** .72;
+      const x = center + along * (3.21 + 1.35 * drift);
       const edge = Math.sin(point * .83 - time * 1.28 + trail);
-      if (edge < -.28) continue;
-      const z = .92 + 4.38 * drift + .29 * Math.sin(x * 1.07 - time * 1.55);
-      sprayAt(x, .07 + .12 * edge, z, strength * (.56 + .44 * Math.abs(edge)));
+      if (edge < -.18) continue;
+      const z = 1.28 + 3.90 * drift + .29 * Math.sin(x * 1.07 - time * 1.55) + along * .38;
+      sprayAt(x, .05 + .10 * edge, z, strength * (.57 + .43 * Math.abs(edge)) * taper);
     }
   }
   const [x, y] = project(-1.48 + shift + 1.32 * fall,
@@ -228,7 +237,9 @@ function rasterOcean(buffer, columns, rows, aspect, time) {
 function oceanCells(buffer, columns, rows, aspect, time, paint) {
   const { splash, barrel } = rasterOcean(buffer, columns, rows, aspect, time);
   for (let row = 0; row < rows; row += 1) {
-    const floor = clamp((rows - row - .5) / 5.5);
+    const y = (row + .5) / rows;
+    const floor = smooth((.995 - y) / .19);
+    const sky = smooth((y - .045) / .14);
     const barrelY = (row + .5 - barrel.y) / barrel.ry;
     for (let column = 0; column < columns; column += 1) {
       const offset = row * 2 * buffer.width + column * 2;
@@ -237,11 +248,19 @@ function oceanCells(buffer, columns, rows, aspect, time, paint) {
       const spray = splash[row * columns + column];
       const foam = (buffer.foam[offset] + buffer.foam[offset + 1] + buffer.foam[below] + buffer.foam[below + 1]) / 4;
       if (tone < .085 && spray < .18 && foam < .22) continue;
-      const edgeFade = clamp((Math.min(column, columns - column - 1) + .6) / 6) * floor;
+      const crest = (buffer.crest[offset] + buffer.crest[offset + 1] + buffer.crest[below] + buffer.crest[below + 1]) / 4;
+      const x = (column + .5) / columns;
+      const edgeFade = smooth(x / .19) * smooth((1 - x) / .24) * floor * (.55 + .45 * sky);
+      const current = .5 + .5 * Math.sin(6.8 * x + 7.3 * y - time * .81 + 1.8 * Math.sin(24 * x - 17 * y));
+      const ribbon = .5 + .5 * Math.sin(55 * y + 18 * x + time * .94 + 1.6 * Math.sin(20 * x - 6 * y));
+      const body = tone * (.49 + .51 * ribbon) * (.63 + .37 * current);
+      const breaking = Math.max(foam, spray);
+      if (crest < .25 && breaking < .38 && (body < .105 || (ribbon < .29 && tone < .49))) continue;
       const glint = .5 + .5 * Math.sin(column * .64 + row * 1.39 - time * .61);
-      let glyph = ramp[Math.min(ramp.length - 1, Math.floor(tone * 11.8))];
-      let color = tone > .57 ? 0 : 1;
-      let opacity = clamp((.17 + tone * 1.02) * edgeFade);
+      const shade = body * (1 - crest) + tone * crest;
+      let glyph = ramp[Math.min(ramp.length - 1, Math.floor(shade * 10.3))];
+      let color = crest > .29 || shade > .55 ? 0 : 1;
+      let opacity = clamp((.11 + shade * .83 + crest * .14) * edgeFade);
       let hollow = 0;
       if (barrelY > -1.22 && barrelY < 1.08) {
         const u = (column + .5 - barrel.x) / barrel.rx;
@@ -251,15 +270,16 @@ function oceanCells(buffer, columns, rows, aspect, time, paint) {
           if (radius < 1.03 && barrelY < .92) hollow = clamp((1.03 - radius) * 3.9);
         }
       }
-      if (foam > .22 || spray > .31 || (spray > .18 && tone < .17)) {
+      if (crest > .40 && foam < .33 && glint > .70) glyph = column < barrel.x ? "/" : "\\";
+      if (foam > .25 || spray > .35 || (spray > .18 && tone < .17)) {
         glyph = foamRamp[Math.floor(clamp(foam * .75 + spray * .60 + glint * .17) * (foamRamp.length - 1))];
-        color = Math.max(foam, spray) > .70 ? 4 : 2;
-        opacity = clamp((.26 + Math.max(foam, spray) * .83) * edgeFade);
+        color = crest > .27 && breaking > .63 ? 4 : 2;
+        opacity = clamp((.17 + breaking * .72 + crest * .13) * edgeFade);
       }
       if (hollow > .13 && tone > .15 && foam < .65 && spray < .37) {
         color = 3;
         glyph = ramp[Math.floor(2 + glint * 3 + hollow)];
-        opacity = (.27 + .38 * hollow) * edgeFade;
+        opacity = (.20 + .35 * hollow) * edgeFade;
       }
       if (opacity > .035) paint(glyph, color, opacity, column, row);
     }
@@ -271,7 +291,7 @@ export function stillOcean(columns, rows, aspect, paint) {
 }
 
 function cacheGlyphs(context, palette, stepY) {
-  const letters = [...new Set(ramp + foamRamp)];
+  const letters = [...new Set(ramp + foamRamp + "/\\")];
   const size = Math.ceil(stepY * 1.75);
   context.canvas.width = size * letters.length;
   context.canvas.height = size * palette.length;
