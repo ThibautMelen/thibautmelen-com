@@ -15,6 +15,7 @@
 :root {
   color-scheme: light;
   --supernovae-blue: #0400ff;
+  --coastal-blue: #2b36af;
   --ink: #161a23;
   --muted: #50596b;
   --white: #fff;
@@ -81,7 +82,7 @@ a:focus-visible, button:focus-visible {
   display: flex;
   align-items: center;
   gap: clamp(.7rem, 2vw, 1rem);
-  margin-block-end: .8rem;
+  margin-block-end: 1rem;
 }
 
 .portrait {
@@ -105,23 +106,28 @@ h1 {
 }
 
 .pitch {
-  max-width: 28rem;
   margin: 0;
-  font-size: clamp(1.55rem, 4.6vw, 2.25rem);
-  line-height: 1.13;
+  font-size: clamp(1.7rem, 5vw, 2.625rem);
+  line-height: 1.1;
   font-weight: 600;
   letter-spacing: -.037em;
   text-wrap: balance;
   text-shadow: 0 0 .36em #fff, 0 0 .14em #fff;
 }
 
+.pitch span {
+  display: block;
+  color: var(--coastal-blue);
+}
+
 .background {
   position: relative;
-  max-width: 30rem;
-  margin: 1.25rem 0 0;
+  max-width: 32rem;
+  margin: 1.35rem 0 0;
   color: var(--muted);
-  font-size: 1.0625rem;
-  line-height: 1.57;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .background a {
@@ -192,9 +198,33 @@ h1 {
   }
 }
 
+.work {
+  display: grid;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: clamp(2.5rem, 6vh, 3.75rem);
+  padding-top: clamp(1.25rem, 4vw, 1.65rem);
+  border-top: 1px solid #dfe5f3;
+}
+
+.work h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.work-copy p {
+  max-width: 36ch;
+  margin: .5rem 0 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+
 .dock {
-  width: min(100%, 24rem);
-  margin: clamp(2.5rem, 6vh, 3.75rem) auto 0;
+  width: min(100%, 21rem);
   padding: clamp(.5rem, 1.6vw, .75rem);
   border: 1px solid #dce1eb;
   border-radius: clamp(1rem, 4vw, 1.5rem);
@@ -250,6 +280,10 @@ h1 {
   .dock-link:hover .dock-label { display: block; }
 }
 
+@media (min-width: 39rem) {
+  .work { grid-template-columns: minmax(0, 1fr) minmax(0, 19.5rem); }
+}
+
 @media (max-width: 31rem) {
   .rail { padding-top: 4rem; }
   .coastal-scene {
@@ -257,6 +291,7 @@ h1 {
     right: -.75rem;
     width: 98%;
     opacity: .53;
+    mask-image: linear-gradient(108deg, transparent 5%, rgb(0 0 0 / 24%) 28%, #000 62%, #000 93%, transparent);
   }
   .portrait { width: 2.75rem; height: 2.75rem; }
 }
