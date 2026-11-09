@@ -39,7 +39,7 @@ a:focus-visible, button:focus-visible {
 .rail {
   width: min(calc(100% - 3rem), 37.5rem);
   margin-inline: auto;
-  padding-block: clamp(4.75rem, 11vh, 7.5rem) max(3rem, env(safe-area-inset-bottom));
+  padding-block: clamp(5.5rem, 13vh, 8.5rem) max(3.75rem, env(safe-area-inset-bottom));
 }
 
 .hero-headline {
@@ -75,14 +75,14 @@ a:focus-visible, button:focus-visible {
 .hero-copy {
   position: relative;
   z-index: 1;
-  padding-block-start: clamp(4.75rem, 10vw + 2.5rem, 6.5rem);
+  padding-block-start: clamp(5.75rem, 10vw + 3.75rem, 8rem);
 }
 
 .identity {
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 3vw, 1.4rem);
-  margin-block-end: clamp(1.4rem, 3.5vw, 2rem);
+  gap: clamp(1.125rem, 3vw + .125rem, 1.5rem);
+  margin-block-end: clamp(1.75rem, 3.5vw + .375rem, 2.5rem);
 }
 
 .portrait {
@@ -108,7 +108,7 @@ a:focus-visible, button:focus-visible {
 
 .positioning {
   font-size: clamp(1.3rem, 6.65vw, 2.75rem);
-  line-height: 1.2;
+  line-height: 1.24;
   font-weight: 300;
   letter-spacing: -.027em;
   text-wrap: balance;
@@ -125,12 +125,12 @@ a:focus-visible, button:focus-visible {
 .background {
   position: relative;
   display: grid;
-  gap: .8rem;
+  gap: 1rem;
   max-width: 32rem;
-  margin: clamp(1.55rem, 3vw, 1.875rem) 0 0;
+  margin: clamp(1.875rem, 3.5vw, 2.25rem) 0 0;
   color: var(--muted);
   font-size: 1.125rem;
-  line-height: 1.65;
+  line-height: 1.7;
   text-wrap: pretty;
 }
 
@@ -147,8 +147,8 @@ a:focus-visible, button:focus-visible {
 .social-links {
   display: flex;
   flex-wrap: wrap;
-  gap: .75rem;
-  margin-top: clamp(1.6rem, 3vw, 2rem);
+  gap: .875rem;
+  margin-top: clamp(1.9rem, 3.5vw, 2.375rem);
 }
 
 .social-link {
@@ -208,8 +208,8 @@ a:focus-visible, button:focus-visible {
 }
 
 .expertise, .work {
-  margin-top: clamp(2.75rem, 6vh, 3.75rem);
-  padding-top: 1.5rem;
+  margin-top: clamp(3.25rem, 7.25vh, 4.75rem);
+  padding-top: 1.875rem;
   border-top: 1px solid #dfe5f3;
 }
 
@@ -223,33 +223,33 @@ a:focus-visible, button:focus-visible {
 
 .expertise-list {
   display: grid;
-  gap: 1.25rem 2rem;
-  margin: 1.25rem 0 0;
+  gap: 1.5rem 2.25rem;
+  margin: 1.5rem 0 0;
   font-size: 1.125rem;
 }
 
 .expertise-list dt { font-weight: 600; }
 
 .expertise-list dd {
-  margin: .25rem 0 0;
+  margin: .35rem 0 0;
   color: var(--muted);
-  line-height: 1.55;
+  line-height: 1.62;
   text-wrap: pretty;
 }
 
 .work-description {
   max-width: 32rem;
-  margin: .75rem 0 0;
+  margin: .95rem 0 0;
   color: var(--muted);
   font-size: 1.125rem;
-  line-height: 1.65;
+  line-height: 1.7;
   text-wrap: pretty;
 }
 
 .dock {
-  width: min(100%, 16rem);
-  margin-top: 1.25rem;
-  padding: .5rem;
+  width: min(100%, 16.5rem);
+  margin-top: 1.5rem;
+  padding: .625rem;
   border: 1px solid #e0e5ef;
   border-radius: 1.125rem;
   background: #f3f5f9;
@@ -259,7 +259,7 @@ a:focus-visible, button:focus-visible {
 .dock-apps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .5rem;
+  gap: .625rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -326,8 +326,8 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (max-width: 31rem) {
-  .rail { padding-top: 4rem; }
-  .expertise, .work { margin-top: 2.5rem; }
+  .rail { padding-top: 4.75rem; }
+  .expertise, .work { margin-top: 3.25rem; }
   .coastal-scene {
     top: -2.15rem;
     right: -.75rem;
