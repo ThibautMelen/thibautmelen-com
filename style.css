@@ -201,14 +201,14 @@ a:focus-visible, button:focus-visible {
 .identity-name {
   margin: 0;
   font-size: 1.0625rem;
-  font-weight: 800;
-  letter-spacing: -.026em;
+  font-weight: 300;
+  letter-spacing: -.012em;
   overflow-wrap: anywhere;
 }
 
 .identity-name span {
-  font-weight: 300;
-  letter-spacing: -.012em;
+  letter-spacing: calc(var(--stroke, 0em) * .25 - .012em);
+  -webkit-text-stroke: var(--stroke, 0) currentColor;
 }
 
 .pitch {
