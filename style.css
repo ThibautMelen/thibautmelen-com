@@ -136,19 +136,6 @@ a:focus-visible, button:focus-visible {
 .scene-poster[hidden], .scene-canvas[hidden] { display: none; }
 [data-theme="dark"] .scene-poster { filter: brightness(0) invert(73%) sepia(28%) saturate(980%) hue-rotate(190deg); }
 
-.scene-toggle {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: .75rem;
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y pinch-zoom;
-}
-
 .identity {
   display: flex;
   align-items: center;
@@ -427,6 +414,11 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .scene-canvas {
+    pointer-events: auto;
+    touch-action: pan-y pinch-zoom;
+  }
+
   .arrival-spectrum {
     --spectrum-duration: 1080ms;
     --spectrum-texture: url("./assets/arrival-spectrum.webp");
@@ -566,7 +558,6 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-toggle { display: none; }
   .social-link, .social-arrow { transition: none; }
   .social-link:hover .social-arrow { transform: none; }
 }

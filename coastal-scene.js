@@ -1,7 +1,6 @@
 const figure = document.querySelector(".coastal-scene");
 const canvas = figure?.querySelector(".scene-canvas");
 const poster = figure?.querySelector(".scene-poster");
-const toggle = document.querySelector(".scene-toggle");
 
 const width = 440;
 const height = 250;
@@ -425,7 +424,7 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
 }
 
 function mount(holding = false) {
-  if (!canvas || !poster || !toggle) return;
+  if (!canvas || !poster) return;
   if (!("IntersectionObserver" in window) || !("ResizeObserver" in window)) return;
   const context = canvas.getContext("2d");
   const raster = document.createElement("canvas");
@@ -451,7 +450,6 @@ function mount(holding = false) {
   let samples;
   let sampledTime;
   let visible = false;
-  let paused = false;
   let reduced = motion.matches;
   let dirty = true;
   let angle = stillAngle;
@@ -460,7 +458,6 @@ function mount(holding = false) {
   let frame = 0;
   let wake;
   let touch;
-  let suppressClickUntil = 0;
 
   function render() {
     const time = reduced ? 0 : elapsed;
@@ -563,7 +560,7 @@ function mount(holding = false) {
     frame = 0;
     if (!visible || document.hidden || !atlas) return;
     const coloring = lensActive();
-    if (holding || reduced || (paused && !coloring)) {
+    if (holding || reduced) {
       if (dirty) safeRender();
       return;
     }
@@ -576,7 +573,7 @@ function mount(holding = false) {
       previous = now;
       const delta = Math.min(gap / 1000, .08);
       if (coloring) advanceLens(now, delta);
-      if (!paused) advanceScene(delta);
+      advanceScene(delta);
       safeRender();
     }
     schedule();
@@ -584,7 +581,7 @@ function mount(holding = false) {
 
   function schedule() {
     if (frame || !atlas || !visible || document.hidden || events.signal.aborted) return;
-    if (dirty || (!holding && !reduced && (!paused || lensActive()))) frame = requestAnimationFrame(tick);
+    if (dirty || (!holding && !reduced)) frame = requestAnimationFrame(tick);
   }
 
   function update() {
@@ -592,8 +589,6 @@ function mount(holding = false) {
     frame = 0;
     previous = null;
     if (events.signal.aborted) return;
-    toggle.hidden = reduced;
-    toggle.setAttribute("aria-label", paused ? "Resume windmill animation" : "Pause windmill animation");
     if (!visible || document.hidden || reduced) {
       breeze.target = 0;
       breeze.level = 0;
@@ -634,7 +629,6 @@ function mount(holding = false) {
     sizeObserver.disconnect();
     canvas.hidden = true;
     poster.hidden = false;
-    toggle.hidden = true;
   }
 
   function clearLens() {
@@ -653,8 +647,8 @@ function mount(holding = false) {
 
   function aimAt(event, strength) {
     const finger = event.pointerType === "touch";
-    if (holding || reduced || !visible || document.hidden || (paused && !finger)) return;
-    const bounds = toggle.getBoundingClientRect();
+    if (holding || reduced || !visible || document.hidden) return;
+    const bounds = canvas.getBoundingClientRect();
     const x = clamp((event.clientX - bounds.left) / bounds.width);
     const y = clamp((event.clientY - bounds.top) / bounds.height);
     lens.aimX = x * width;
@@ -667,7 +661,7 @@ function mount(holding = false) {
       lens.y = lens.aimY;
       if (finger) lens.level = lens.target;
     }
-    if (!paused && strength) {
+    if (strength) {
       breeze.aimX = (x - .5) * 5.8;
       breeze.aimZ = .13 + 1.4 * y;
       if (breeze.level < .008) {
@@ -692,29 +686,23 @@ function mount(holding = false) {
     aimAt(event, touch.swipe ? clamp(Math.abs(dx) / 70, .32) : 0);
   }
 
-  toggle.addEventListener("pointerenter", pointerMove, listener);
-  toggle.addEventListener("pointermove", pointerMove, listener);
-  toggle.addEventListener("pointerleave", (event) => {
+  canvas.addEventListener("pointerenter", pointerMove, listener);
+  canvas.addEventListener("pointermove", pointerMove, listener);
+  canvas.addEventListener("pointerleave", (event) => {
     if (event.pointerType === "touch") return;
     breeze.target = 0;
     lens.target = 0;
   }, listener);
-  toggle.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary) return;
-    suppressClickUntil = 0;
-    if (event.pointerType !== "touch") return;
-    touch = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, swipe: false };
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.pointerType !== "touch") return;
+    touch = { id: event.pointerId, x: event.clientX, y: event.clientY, swipe: false };
     aimAt(event, 0);
   }, listener);
-  toggle.addEventListener("pointerup", (event) => {
+  canvas.addEventListener("pointerup", (event) => {
     if (touch?.id !== event.pointerId) return;
     pointerMove(event);
     const dx = event.clientX - touch.x;
-    const dy = event.clientY - touch.y;
-    if (touch.swipe || Math.hypot(dx, dy) > 12 || event.timeStamp - touch.time > 450) {
-      suppressClickUntil = performance.now() + 450;
-    }
-    if (touch.swipe && !paused && !reduced && visible && !document.hidden) {
+    if (touch.swipe && !reduced && visible && !document.hidden) {
       wake = { x: breeze.aimX * .76, z: breeze.aimZ, direction: Math.sign(dx), start: elapsed };
     }
     releaseLens(touch.swipe ? 480 : 320, touch.swipe ? 29 * Math.sign(dx) : 0);
@@ -722,22 +710,13 @@ function mount(holding = false) {
     breeze.target = 0;
   }, listener);
   for (const type of ["pointercancel", "lostpointercapture"]) {
-    toggle.addEventListener(type, (event) => {
+    canvas.addEventListener(type, (event) => {
       if (touch?.id !== event.pointerId) return;
       touch = null;
       breeze.target = 0;
       releaseLens(145);
-      suppressClickUntil = performance.now() + 450;
     }, listener);
   }
-  toggle.addEventListener("click", (event) => {
-    if (event.detail && performance.now() < suppressClickUntil) return;
-    paused = !paused;
-    breeze.target = 0;
-    const tap = event.detail && (event.pointerType === "touch" || (!event.pointerType && lens.touch));
-    if (!tap) clearLens();
-    update();
-  }, listener);
   document.addEventListener("visibilitychange", update, listener);
   document.addEventListener("portfolio-theme-change", updateTheme, listener);
   motion.addEventListener("change", updateMotion);
