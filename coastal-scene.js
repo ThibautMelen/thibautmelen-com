@@ -1,4 +1,5 @@
 import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
+import { traceArrival } from "./arrival-ink.js";
 
 const figure = document.querySelector(".coastal-scene");
 const canvas = figure?.querySelector(".scene-canvas");
@@ -788,26 +789,38 @@ function mountWithArrival() {
     .find(({ animationName }) => animationName === "arrival-sweep");
   if (!sweep || sweep.playState === "finished" || document.hidden
     || window.scrollY > 0 || document.activeElement?.closest(".rail")) {
+    delete document.documentElement.dataset.arrival;
     entrance?.remove();
     mount();
     return;
   }
 
   const release = mount(true);
+  const settleInk = traceArrival(entrance);
   const events = new AbortController();
   const listener = { signal: events.signal, passive: true, capture: true };
-  const finish = () => {
+  const { innerWidth: width, innerHeight: height } = window;
+  const finish = (complete) => {
     if (events.signal.aborted) return;
     events.abort();
+    delete document.documentElement.dataset.arrival;
     entrance.remove();
+    settleInk(complete);
     release?.();
   };
-  sweep.finished.then(finish, finish);
-  for (const type of ["focusin", "keydown", "pointerdown", "scroll"]) {
-    window.addEventListener(type, finish, listener);
+  const interrupt = () => finish(false);
+  sweep.finished.then(() => finish(true), interrupt);
+  for (const type of ["focusin", "keydown", "pointerdown", "pagehide"]) {
+    window.addEventListener(type, interrupt, listener);
   }
+  window.addEventListener("scroll", () => {
+    if (window.scrollY || window.scrollX) interrupt();
+  }, listener);
+  window.addEventListener("resize", () => {
+    if (window.innerWidth !== width || window.innerHeight !== height) interrupt();
+  }, listener);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) finish();
+    if (document.hidden) interrupt();
   }, listener);
 }
 

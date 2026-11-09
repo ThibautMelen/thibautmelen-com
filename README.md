@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio follows an interactive ASCII coast. The opening sweep reveals a windmill, a sun or moon switches the theme, and a Gilroy outline is traced across breaking surf in the footer. The app dock and profile links use the same glass treatment.
+Thibaut Mélen’s one-page portfolio follows an interactive ASCII coast. The opening sweep reveals the copy, controls, and illustrations as blue outlines before their colors return. A sun or moon switches the theme, and a Gilroy outline is traced across breaking surf in the footer.
 
 ## Preview
 
@@ -18,6 +18,7 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | --- | --- |
 | Copy, semantic headings, profile links, wordmark paths, and search metadata | [index.html](index.html) |
 | Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
+| Opening outlines and one-time traces below the fold | [arrival-ink.js](arrival-ink.js) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
 | Stars, clouds, supernova, and sailboat motion | [margin-sky.svg](assets/margin-sky.svg), [supernova-ascii.svg](assets/supernova-ascii.svg), [sailboat-motion.js](sailboat-motion.js) |
 | Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |

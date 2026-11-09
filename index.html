@@ -14,8 +14,13 @@
       if (theme !== "light" && theme !== "dark") {
         theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
-      document.documentElement.dataset.theme = theme;
+      const root = document.documentElement;
+      root.dataset.theme = theme;
       if (theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#0b1020";
+      if (!location.hash && !document.hidden
+        && matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) {
+        root.dataset.arrival = "";
+      }
     })();
   </script>
   <link rel="canonical" href="https://thibautmelen.com/">
@@ -403,8 +408,10 @@
   </main>
   <footer class="coastal-footer" id="footer">
     <div class="storm-ocean" aria-hidden="true">
-      <img class="storm-poster" src="./assets/storm-ocean.svg" width="1000" height="405" alt="" loading="lazy" decoding="async">
-      <canvas class="storm-canvas" width="1000" height="405" hidden></canvas>
+      <div class="storm-image">
+        <img class="storm-poster" src="./assets/storm-ocean.svg" width="1000" height="405" alt="" loading="lazy" decoding="async">
+        <canvas class="storm-canvas" width="1000" height="405" hidden></canvas>
+      </div>
       <svg class="footer-wordmark" width="6673" height="790" viewBox="0 0 6673 790" aria-hidden="true" focusable="false">
         <path pathLength="1" style="--step: 0" d="M530 56H10V210H190V756H350V210H530Z"/>
         <path pathLength="1" style="--step: 1" d="M888 242C822 242 772 266 745 303V56H595V756H745V483C745 412 783 380 838 380C886 380 925 409 925 471V756H1075V449C1075 314 989 242 888 242Z"/>
@@ -422,6 +429,24 @@
     </div>
     <script type="module" src="./storm-ocean.js"></script>
   </footer>
+  <svg class="arrival-definitions" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="arrival-etch" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feMorphology in="SourceAlpha" operator="erode" radius="1" result="interior"/>
+        <feComposite in="SourceAlpha" in2="interior" operator="out" result="outline"/>
+        <feColorMatrix in="SourceGraphic" type="saturate" values="0" result="grayscale"/>
+        <feConvolveMatrix in="grayscale" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" divisor="2" preserveAlpha="true" result="detail"/>
+        <feColorMatrix in="detail" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 0" result="lines"/>
+        <feComposite in="lines" in2="SourceAlpha" operator="in" result="texture"/>
+        <feMerge result="etching">
+          <feMergeNode in="outline"/>
+          <feMergeNode in="texture"/>
+        </feMerge>
+        <feFlood class="arrival-etch-ink" flood-color="#2953be"/>
+        <feComposite in2="etching" operator="in"/>
+      </filter>
+    </defs>
+  </svg>
   <div class="arrival-spectrum" aria-hidden="true">
     <div class="arrival-front">
       <div class="arrival-pencil"></div>

@@ -108,6 +108,8 @@ a:focus-visible, button:focus-visible {
 }
 
 .arrival-spectrum { display: none; }
+.arrival-definitions { position: absolute; }
+[data-theme="dark"] .arrival-etch-ink { flood-color: #a5baff; }
 
 .rail {
   --rail-top: clamp(3rem, 35vw - 3rem, min(30vh, 12.5rem));
@@ -727,8 +729,8 @@ a:focus-visible, button:focus-visible {
     touch-action: pan-y pinch-zoom;
   }
 
-  .arrival-spectrum {
-    --spectrum-duration: 1080ms;
+  [data-arrival] .arrival-spectrum {
+    --spectrum-duration: 1440ms;
     --spectrum-texture: url("./assets/arrival-spectrum.webp");
     --spectrum-opacity: 1;
     display: block;
@@ -847,6 +849,26 @@ a:focus-visible, button:focus-visible {
   ::view-transition-new(theme-burst) {
     animation: none;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .arrival-inked { filter: url(#arrival-etch); }
+
+  .arrival-trace {
+    mask-image: linear-gradient(#000, #000);
+    mask-repeat: no-repeat;
+    animation: arrival-local-trace 520ms cubic-bezier(.22, .66, .36, 1) both;
+  }
+
+  @keyframes arrival-local-trace {
+    0% { mask-size: 100% 0; filter: url(#arrival-etch); }
+    60% { mask-size: 100% 100%; filter: url(#arrival-etch); }
+    84%, 100% { mask-size: 100% 100%; filter: none; }
+  }
+}
+
+@media (forced-colors: active) {
+  [data-arrival] .arrival-spectrum { display: none; }
 }
 
 @keyframes theme-reveal {
@@ -995,6 +1017,7 @@ a:focus-visible, button:focus-visible {
   pointer-events: none;
 }
 
+.storm-image,
 .storm-poster,
 .storm-canvas {
   position: absolute;
