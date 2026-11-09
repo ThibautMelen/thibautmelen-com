@@ -19,7 +19,39 @@
       if (theme === "dark") document.querySelector('meta[name="theme-color"]').content = "#0b1020";
       if (!location.hash && !document.hidden
         && matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) {
-        root.dataset.arrival = "";
+        root.dataset.arrival = "pending";
+        const events = new AbortController();
+        const listener = { signal: events.signal };
+        const dismissLoader = () => {
+          if (root.dataset.arrival === "pending") root.dataset.arrival = "";
+        };
+        const stopWatching = () => {
+          clearTimeout(watchdog);
+          events.abort();
+        };
+        const interrupt = () => {
+          delete root.dataset.arrival;
+          stopWatching();
+        };
+        const watchdog = setTimeout(dismissLoader, 2400);
+        document.addEventListener("animationstart", (event) => {
+          if (event.animationName === "arrival-sweep") dismissLoader();
+        }, listener);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) interrupt();
+        }, listener);
+        document.addEventListener("DOMContentLoaded", () => {
+          dismissLoader();
+          stopWatching();
+        }, listener);
+        const inputListener = { ...listener, capture: true, passive: true };
+        for (const type of ["focusin", "keydown", "pointerdown", "pagehide"]) {
+          window.addEventListener(type, interrupt, inputListener);
+        }
+        window.addEventListener("scroll", () => {
+          if (window.scrollY || window.scrollX) interrupt();
+        }, inputListener);
+
         const wash = document.createElement("link");
         wash.rel = "preload";
         wash.as = "image";
@@ -93,7 +125,7 @@
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./cursor-effects.css" media="(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)">
+  <link rel="stylesheet" href="./cursor-effects.css" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
   <link rel="preload" href="./assets/arrival-prism.svg" as="image" type="image/svg+xml" media="(prefers-reduced-motion: no-preference) and (forced-colors: none)">
   <link rel="modulepreload" href="./theme-glyph.js">
   <link rel="modulepreload" href="./theme-burst.js">
@@ -103,6 +135,7 @@
   <script type="module" src="./theme.js"></script>
   <script type="module" src="./coastal-scene.js"></script>
   <script type="module" src="./ascii-hover.js"></script>
+  <script type="module" src="./stellar-motion.js"></script>
   <script type="module" src="./spectrum-cursor.js"></script>
   <script type="module" src="./coastal-motion.js"></script>
   <script type="module" src="./press-feedback.js"></script>
@@ -111,6 +144,7 @@
   <script type="module" src="./footer-wordmark.js"></script>
 </head>
 <body>
+  <pre class="arrival-loader" aria-hidden="true" hidden>~ [<span style="--beat: 0">.</span><span style="--beat: 1">:</span><span style="--beat: 2">*</span><span style="--beat: 3">:</span><span style="--beat: 4">.</span>] ~</pre>
   <main class="rail">
     <div class="margin-sky" aria-hidden="true">
       <svg class="margin-sky-art margin-sky-east" width="200" height="96" viewBox="0 0 200 96" focusable="false">
@@ -152,54 +186,101 @@
         <span class="portrait-bubble">
           <span class="portrait-lens">
             <span class="portrait-photo">
-              <img class="portrait" src="./assets/thibaut-avatar-small.webp" srcset="./assets/thibaut-avatar-small.webp 2x, ./assets/thibaut-avatar.webp 4x" width="44" height="44" alt="">
+              <span class="portrait-sample">
+                <img class="portrait-surround" src="./assets/thibaut-avatar-surround.webp" width="176" height="176" alt="" loading="lazy" decoding="async">
+                <img class="portrait" src="./assets/thibaut-avatar-small.webp" srcset="./assets/thibaut-avatar-small.webp 2x, ./assets/thibaut-avatar.webp 4x" width="44" height="44" alt="">
+              </span>
             </span>
           </span>
+          <span class="portrait-pop" aria-hidden="true"></span>
         </span>
-        <h1 class="identity-name"><span style="--stroke: .104em">T</span><span style="--stroke: .094em">h</span><span style="--stroke: .085em">i</span><span style="--stroke: .075em">b</span><span style="--stroke: .066em">a</span><span style="--stroke: .057em">u</span><span style="--stroke: .047em">t</span>
-          <span style="--stroke: .044em">M</span><span style="--stroke: .041em">é</span><span style="--stroke: .037em">l</span><span style="--stroke: .033em">e</span><span style="--stroke: .029em">n</span></h1>
+        <h1 class="identity-name"><span style="--stroke: .104em; --letter: 0">T</span><span style="--stroke: .094em; --letter: 1">h</span><span style="--stroke: .085em; --letter: 2">i</span><span style="--stroke: .075em; --letter: 3">b</span><span style="--stroke: .066em; --letter: 4">a</span><span style="--stroke: .057em; --letter: 5">u</span><span style="--stroke: .047em; --letter: 6">t</span>
+          <span style="--stroke: .044em; --letter: 7">M</span><span style="--stroke: .041em; --letter: 8">é</span><span style="--stroke: .037em; --letter: 9">l</span><span style="--stroke: .033em; --letter: 10">e</span><span style="--stroke: .029em; --letter: 11">n</span></h1>
       </div>
       <p class="pitch"><span>I build apps worth</span> <span>coming back to.</span></p>
       <div class="background">
         <p>I’m a product engineer and app designer. I turn early ideas into consumer apps, then use real feedback to improve what I ship.</p>
-        <p>I co-founded <a class="studio-link" href="https://supernovae.studio/"><span class="studio-label">SuperNovae Studio</span><span class="studio-sparks" aria-hidden="true"><span data-spark="+"></span><span data-spark="*"></span><span data-spark="."></span><span data-spark=":"></span></span></a>, where my work ranges from Chill, a music-sharing app for friends, to Nika, an open-source AI workflow engine.</p>
-        <svg class="margin-sea" width="240" height="164" viewBox="0 0 240 164" aria-hidden="true" focusable="false">
-          <use href="./assets/margin-sailboat.svg#water"></use>
-          <use class="sailboat-reflection" href="./assets/margin-sailboat.svg#reflection"></use>
-          <use class="sailboat-wake sailboat-wake-rear" href="./assets/margin-sailboat.svg#wake-rear"></use>
-          <g class="sailboat-vessel">
-            <use class="sailboat-sails" href="./assets/margin-sailboat.svg#sails"></use>
-            <use href="./assets/margin-sailboat.svg#vessel"></use>
-            <use class="sailboat-pennant" href="./assets/margin-sailboat.svg#pennant"></use>
-          </g>
-          <use class="sailboat-wake sailboat-wake-front" href="./assets/margin-sailboat.svg#wake-front"></use>
-          <use class="sailboat-spray" href="./assets/margin-sailboat.svg#spray"></use>
-        </svg>
+        <p>I co-founded <a class="studio-link" href="https://supernovae.studio/" target="_blank" rel="noopener"><span class="studio-label">SuperNovae Studio</span></a>, where my work ranges from Chill, a music-sharing app for friends, to Nika, an open-source AI workflow engine.</p>
+        <div class="margin-sea">
+          <div class="sailboat-window">
+            <svg class="sailboat-art" width="240" height="164" viewBox="0 0 240 164" aria-hidden="true" focusable="false">
+              <defs>
+                <g id="sailboat-swell" fill="var(--boat-water)">
+                  <text x="88" y="106" opacity=".56">.~~-~~..</text>
+                  <text x="151" y="108" opacity=".6">..~~~~-~.</text>
+                  <text x="52" y="115">.~~-~=--~~.</text>
+                  <text x="194" y="118">.~--~~~=-~.</text>
+                  <text x="47" y="125">..~~==~~.</text>
+                  <text x="196" y="129">..~-=~~-~.</text>
+                  <text x="59" y="135">.~~=-~~..</text>
+                  <text x="177" y="137">..~~==~~-.</text>
+                  <text x="114" y="143">..~~~-~=~~==~--~~..</text>
+                  <text x="125" y="148" opacity=".58">...-~~.~~~--~..</text>
+                </g>
+              </defs>
+              <use href="./assets/margin-sailboat.svg#water"></use>
+              <use class="sailboat-swell sailboat-swell-rear" href="#sailboat-swell"></use>
+              <g class="sailboat-still-wake">
+                <use class="sailboat-reflection" href="./assets/margin-sailboat.svg#reflection"></use>
+                <use class="sailboat-wake sailboat-wake-rear" href="./assets/margin-sailboat.svg#wake-rear"></use>
+              </g>
+              <g class="sailboat-route">
+                <g class="sailboat-running-foam" fill="var(--boat-water)">
+                  <text x="79" y="122" opacity=".65">..~--~~~---.</text>
+                  <text x="69" y="129" opacity=".55">.~--~~====~-~..</text>
+                  <text x="92" y="139" opacity=".72">.~~--~==~==--~~.</text>
+                  <text x="110" y="146" opacity=".42">..~---~~~~...~~.</text>
+                </g>
+                <g class="sailboat-profile">
+                  <g class="sailboat-vessel">
+                    <use class="sailboat-sails" href="./assets/margin-sailboat.svg#sails"></use>
+                    <use href="./assets/margin-sailboat.svg#vessel"></use>
+                    <use class="sailboat-pennant" href="./assets/margin-sailboat.svg#pennant"></use>
+                  </g>
+                </g>
+                <use class="sailboat-quarter" href="./assets/margin-sailboat.svg#vessel-quarter"></use>
+                <g class="sailboat-running-foam sailboat-bow-foam" fill="var(--boat-glint)">
+                  <text x="174" y="119" opacity=".74">.+:*:. +.</text>
+                  <text x="178" y="125">.~*+~==~~.</text>
+                  <text x="159" y="130">..~==+~=~~-~.</text>
+                  <text x="177" y="136" opacity=".59">..~~-~~..</text>
+                </g>
+              </g>
+              <g class="sailboat-still-wake">
+                <use class="sailboat-wake sailboat-wake-front" href="./assets/margin-sailboat.svg#wake-front"></use>
+                <use class="sailboat-spray" href="./assets/margin-sailboat.svg#spray"></use>
+              </g>
+              <use class="sailboat-swell sailboat-swell-front" href="#sailboat-swell"></use>
+              <use class="sailboat-swell sailboat-swell-outer" href="#sailboat-swell"></use>
+            </svg>
+          </div>
+          <button class="sailboat-launch" type="button" aria-label="Set sail" hidden></button>
+        </div>
         <img class="margin-supernova" src="./assets/supernova-ascii.svg" width="240" height="192" alt="" decoding="async" loading="lazy">
       </div>
       <p class="dock-title">Product engineer <span>Consumer app dealer</span></p>
       <nav class="dock" aria-label="Selected apps and tools">
         <ul class="dock-apps" role="list">
           <li>
-            <a class="dock-link" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" aria-label="Visit Chill on the App Store">
+            <a class="dock-link" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" target="_blank" rel="noopener" aria-label="Visit Chill on the App Store">
               <span class="dock-tile"><img src="./assets/chill.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Chill</span>
             </a>
           </li>
           <li>
-            <a class="dock-link" href="https://qrcode-ai.com/" aria-label="Visit QR Code AI">
+            <a class="dock-link" href="https://qrcode-ai.com/" target="_blank" rel="noopener" aria-label="Visit QR Code AI">
               <span class="dock-tile"><img class="dock-icon-qr" src="./assets/qr-code-ai.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">QR Code AI</span>
             </a>
           </li>
           <li>
-            <a class="dock-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" aria-label="Visit Gepeto on the App Store">
+            <a class="dock-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" target="_blank" rel="noopener" aria-label="Visit Gepeto on the App Store">
               <span class="dock-tile"><img src="./assets/gepeto-small.webp" srcset="./assets/gepeto-small.webp 2x, ./assets/gepeto.webp 3x" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Gepeto</span>
             </a>
           </li>
           <li>
-            <a class="dock-link" href="https://nika.sh/" aria-label="Visit Nika">
+            <a class="dock-link" href="https://nika.sh/" target="_blank" rel="noopener" aria-label="Visit Nika">
               <span class="dock-tile"><img src="./assets/nika.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Nika</span>
             </a>
@@ -208,7 +289,7 @@
       </nav>
       <nav class="social-links" aria-label="Profiles">
         <div class="social-primary">
-          <a class="social-link" href="https://x.com/ThibautMelen" aria-label="Follow on X">
+          <a class="social-link" href="https://x.com/ThibautMelen" target="_blank" rel="noopener" aria-label="Follow on X">
             <img class="social-mark" src="./assets/social-x-3d-small.webp" srcset="./assets/social-x-3d-small.webp 2x, ./assets/social-x-3d.webp 4x" width="23" height="23" alt="">
             <span class="social-label social-x-full">Follow on X</span>
             <span class="social-label social-x-short">X</span>
@@ -216,14 +297,14 @@
               <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
-          <a class="social-link" href="https://www.linkedin.com/in/thibaut-melen/">
+          <a class="social-link" href="https://www.linkedin.com/in/thibaut-melen/" target="_blank" rel="noopener">
             <img class="social-mark" src="./assets/social-linkedin-3d.webp" width="23" height="23" alt="">
             <span class="social-label">LinkedIn</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
               <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
-          <a class="social-link" href="https://github.com/ThibautMelen">
+          <a class="social-link" href="https://github.com/ThibautMelen" target="_blank" rel="noopener">
             <img class="social-mark" src="./assets/social-github-3d.webp" width="23" height="23" alt="">
             <span class="social-label">GitHub</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
@@ -232,8 +313,8 @@
           </a>
         </div>
         <div class="social-secondary">
-          <a href="https://dribbble.com/thibautmelen">Dribbble <span aria-hidden="true">↗</span></a>
-          <a href="https://www.malt.fr/profile/thibautmelen">Malt <span aria-hidden="true">↗</span></a>
+          <a href="https://dribbble.com/thibautmelen" target="_blank" rel="noopener">Dribbble <span aria-hidden="true">↗</span></a>
+          <a href="https://www.malt.fr/profile/thibautmelen" target="_blank" rel="noopener">Malt <span aria-hidden="true">↗</span></a>
         </div>
       </nav>
     </header>
@@ -254,7 +335,7 @@
             </div>
             <div class="skill">
               <dt>Web &amp; mobile apps</dt>
-              <dd>I take web and mobile products from prototype to launch. I co-founded and designed <a href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029">Chill</a>, a music-sharing app for friends.</dd>
+              <dd>I take web and mobile products from prototype to launch. I co-founded and designed <a href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" target="_blank" rel="noopener">Chill</a>, a music-sharing app for friends.</dd>
             </div>
             <div class="skill">
               <dt>Product growth</dt>
@@ -267,7 +348,7 @@
           <dl class="expertise-list">
             <div class="skill">
               <dt>Rust engineering</dt>
-              <dd>I build native engines and command-line tools, including the open-source <a href="https://github.com/qrcode-ai-com/qrcode-barcode-scanner">QR Code &amp; Barcode Scanner</a> behind QR Code AI.</dd>
+              <dd>I build native engines and command-line tools, including the open-source <a href="https://github.com/qrcode-ai-com/qrcode-barcode-scanner" target="_blank" rel="noopener">QR Code &amp; Barcode Scanner</a> behind QR Code AI.</dd>
             </div>
             <div class="skill">
               <dt>TypeScript &amp; SDKs</dt>
@@ -275,7 +356,7 @@
             </div>
             <div class="skill">
               <dt>AI workflows</dt>
-              <dd>I build the <a href="https://github.com/supernovae-st/nika">Nika workflow engine</a> in Rust to check and run repeatable AI tasks with local or cloud models.</dd>
+              <dd>I build the <a href="https://github.com/supernovae-st/nika" target="_blank" rel="noopener">Nika workflow engine</a> in Rust to check and run repeatable AI tasks with local or cloud models.</dd>
             </div>
             <div class="skill">
               <dt>Developer distribution</dt>
@@ -339,6 +420,9 @@
       </svg>
     </div>
   </footer>
+  <template id="cursor-hand">
+    <img class="spectrum-cursor-hand" src="./assets/cursor-hand.svg" width="42" height="48" alt="" draggable="false">
+  </template>
   <svg class="visual-definitions" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <filter id="arrival-etch" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -402,12 +486,15 @@
       <svg class="arrival-cover" width="1440" height="220" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
         <!-- The lower edge follows the same curve as the colored crest. -->
         <path fill="currentColor" d="M-70 138C131 148 230 58 399 77S660 137 819 104 1081 44 1253 82 1436 104 1510 53V-1800H-70Z"/>
-        <use class="arrival-cover-feather" href="#arrival-ribbon-line" fill="none" stroke="currentColor" stroke-width="23"/>
+        <use class="arrival-cover-feather" href="#arrival-ribbon-line" fill="none" stroke="currentColor" stroke-width="38"/>
       </svg>
       <div class="arrival-front">
         <div class="arrival-colors"><span></span></div>
         <svg class="arrival-ribbon" width="1440" height="220" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
           <defs>
+            <filter id="arrival-ribbon-haze" filterUnits="userSpaceOnUse" x="-230" y="-115" width="1900" height="440" color-interpolation-filters="sRGB">
+              <feGaussianBlur stdDeviation="24"/>
+            </filter>
             <linearGradient id="arrival-ribbon-ink">
               <stop class="arrival-ribbon-cyan" stop-opacity="0"/>
               <stop class="arrival-ribbon-cyan" offset=".18"/>
@@ -429,10 +516,12 @@
             <path id="arrival-ribbon-line" d="M-70 138C131 148 230 58 399 77S660 137 819 104 1081 44 1253 82 1436 104 1510 53"/>
           </defs>
           <g fill="none" stroke="url(#arrival-ribbon-ink)" stroke-linecap="round">
-            <use href="#arrival-ribbon-line" stroke-width="54" opacity=".1"/>
-            <use href="#arrival-ribbon-line" stroke-width="21" opacity=".18"/>
-            <use href="#arrival-ribbon-line" stroke-width="6" opacity=".43"/>
-            <use href="#arrival-ribbon-line" stroke-width="2.6"/>
+            <g class="arrival-ribbon-aura" filter="url(#arrival-ribbon-haze)">
+              <use href="#arrival-ribbon-line" stroke-width="146" opacity=".21"/>
+              <use href="#arrival-ribbon-line" stroke-width="69" opacity=".28"/>
+            </g>
+            <use href="#arrival-ribbon-line" stroke-width="6" opacity=".36"/>
+            <use href="#arrival-ribbon-line" stroke-width="2.6" opacity=".73"/>
             <use href="#arrival-ribbon-line" transform="translate(0 -14)" stroke-width="1.2" opacity=".48"/>
             <use href="#arrival-ribbon-line" transform="translate(0 19)" stroke-width="1.1" stroke-dasharray="22 7 2 9" opacity=".49"/>
           </g>
@@ -442,11 +531,23 @@
             <path d="M118 120Q166 106 206 89M251 77Q316 61 365 66M474 87Q545 105 610 109M753 111Q794 109 841 96M959 70Q1010 57 1065 58M1198 73Q1240 79 1289 89M1330 96Q1378 101 1420 91" stroke="#f4fbff" stroke-width=".78" vector-effect="non-scaling-stroke" opacity=".73"/>
           </g>
           <g fill="url(#arrival-ribbon-refract)" font-family="ui-monospace, Menlo, monospace" text-anchor="middle" dominant-baseline="central">
-            <g class="arrival-ribbon-motes" font-size="9.5" opacity=".48">
-              <text x="86 151 234 286 307 366 420 485 542 580 659 686 746 774 828 891 944 996 1075 1100 1163 1214 1279 1350" y="107 85 70 57 41 51 68 59 83 85 93 85 98 88 85 73 53 49 31 46 43 51 72 77">.:...:..:....:..:...:...</text>
+            <g class="arrival-ribbon-motes" font-size="9.5" opacity=".54">
+              <text x="61 86 108 153 177 201 219 266 287 313 338 366 404 423 470 486 513 553 569 605 639 659" y="108 110 104 100 81 63 71 58 59 50 49 64 45 48 72 57 67 73 81 91 88 98">.....:.:.;.;:::..,:...</text>
+              <text x="694 729 744 781 814 839 890 915 954 974 997 1042 1069 1091 1127 1160 1196 1224 1260 1279 1322 1346 1373" y="92 88 92 90 71 68 67 62 43 49 54 37 29 23 36 55 56 47 50 47 57 69 74">;.::....:.;.::....:..,:</text>
+              <text x="116 196 254 307 361 448 501 609 676" y="67 39 37 19 16 28 41 57 82">........:</text>
+              <text x="751 829 928 1024 1100 1158 1228 1315 1378" y="67 44 38 27 16 16 36 46 30">.........</text>
             </g>
             <g class="arrival-ribbon-foam" font-size="13" font-weight="600" opacity=".78">
-              <text x="114 172 218 273 317 348 394 476 526 589 635 698 759 815 862 920 978 1030 1086 1142 1199 1260 1322 1384" y="114 93 95 74 55 64 78 75 89 111 99 106 110 95 99 71 64 46 57 68 59 88 85 95">.:/+*.=.:~/+.*-.:x*.+:/.</text>
+              <text x="78 113 146 170 198 216 243 276 299 326 347 375 393 438 462 487 524 555 588 626 648 682 711 737" y="135 119 124 113 82 98 80 96 75 90 90 94 73 79 97 93 102 116 122 115 124 125 114 102">*=./x-~.*/...+.*-;=xx:=/</text>
+              <text x="760 800 825 859 883 917 950 978 1008 1031 1060 1084 1117 1140 1163 1193 1215 1248 1273 1297 1323 1349 1378 1400" y="99 123 98 94 105 86 81 72 74 72 56 61 72 69 89 81 90 81 74 85 103 104 102 112">/.x=-x.+:;/./:+:.*-;=;-=</text>
+              <text x="139 227 308 356 474 531 618 719" y="134 119 97 101 104 123 127 129">:~~+.=++</text>
+              <text x="788 851 941 1015 1094 1175 1236 1308 1383" y="127 114 93 81 95 84 93 112 139">.:-:-/:.:</text>
+            </g>
+            <g class="arrival-ribbon-spray" font-size="11" opacity=".56">
+              <text x="102 147 183 231 263 289 331 371 408 489 517 561 592 643 679 717" y="161 138 136 134 160 147 134 104 131 133 135 175 158 148 151 156">+::/~.+~~.+:.~:.</text>
+              <text x="752 797 834 871 934 972 1009 1057 1092 1129 1168 1208 1246 1285 1335 1370" y="139 170 155 141 111 109 131 117 123 111 131 116 137 134 171 172">::/++:~......~/=</text>
+              <text font-size="8.5" opacity=".68" x="123 168 242 287 346 423 501 570 623 680" y="215 226 190 165 162 171 204 206 202 219">...:.:..,.</text>
+              <text font-size="8.5" opacity=".68" x="753 793 870 947 1018 1088 1170 1221 1305 1359" y="224 205 199 160 188 150 160 162 206 220">.,;::,:...</text>
             </g>
           </g>
         </svg>

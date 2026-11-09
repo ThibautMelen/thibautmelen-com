@@ -11,12 +11,15 @@ if (bubble && optics) {
   const map = new Image();
   map.src = field.getAttribute("href");
   map.decode().then(() => { bubble.dataset.avatarOptics = ""; }, () => {});
+  bubble.querySelector(".portrait-surround").decode()
+    .then(() => { bubble.dataset.avatarSurround = ""; }, () => {});
 
   const rest = { x: 0, y: 0, level: 0, pressure: 0 };
   const channels = Object.keys(rest);
   const properties = [
     "--avatar-x", "--avatar-y", "--avatar-scale", "--avatar-zoom",
     "--avatar-light-x", "--avatar-light-y", "--avatar-rim-angle",
+    "--avatar-level", "--avatar-focus-x", "--avatar-focus-y",
   ];
   const current = { ...rest };
   const aim = { ...rest };
@@ -61,13 +64,14 @@ if (bubble && optics) {
 
     const { x, y, level, pressure } = current;
     const values = [
-      `${x * 2.9}px`, `${y * 2.7}px`, 1 + level * .083 - pressure * .105, 1 + level * .10 + pressure * .05,
+      `${x * 2.9}px`, `${y * 2.7}px`, 1 + level * .083 - pressure * .105, 1 + level * .21 + pressure * .065,
       `${34 + x * 31}%`, `${17 + y * 19}%`, `${-48 + x * 31 + y * 15}deg`,
+      level, `${50 + x * 29}%`, `${50 + y * 29}%`,
     ];
     properties.forEach((property, index) => bubble.style.setProperty(property, values[index]));
     offset.setAttribute("dx", x * .145);
     offset.setAttribute("dy", y * .145);
-    displacement.setAttribute("scale", level * .27 + pressure * .115);
+    displacement.setAttribute("scale", level * .24 + pressure * .10);
     bubble.dataset.avatarActive = "";
 
     previous = now;
@@ -76,7 +80,8 @@ if (bubble && optics) {
   }
 
   function track(event) {
-    if (!event.isPrimary || !motion.matches || contrast.matches || document.hidden) return;
+    if (!event.isPrimary || !motion.matches || contrast.matches || document.hidden
+      || document.documentElement.hasAttribute("data-arrival")) return;
     const touch = event.pointerType === "touch";
     if (touch && event.type !== "pointerdown" && pointer !== event.pointerId) return;
     const { left, top, width, height } = bubble.getBoundingClientRect();

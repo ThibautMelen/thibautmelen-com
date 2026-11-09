@@ -1,4 +1,68 @@
 const scenes = document.querySelectorAll(".margin-sky-art, .margin-sea");
+const sea = document.querySelector(".margin-sea");
+const launch = sea?.querySelector(".sailboat-launch");
+let voyageWidth = 0;
+
+function clearRoute() {
+  sea.removeAttribute("data-sailing");
+  sea.style.removeProperty("--sailboat-available-width");
+  sea.style.removeProperty("--sailboat-exit-x");
+}
+
+function resetVoyage() {
+  if (!sea?.matches("[data-sailing], [data-sailboat-away]")) return;
+  voyageWidth = 0;
+  clearRoute();
+  sea.removeAttribute("data-sailboat-away");
+  launch.removeAttribute("aria-disabled");
+  launch.removeAttribute("tabindex");
+}
+
+if (sea) {
+  const route = sea.querySelector(".sailboat-route");
+  const artWidth = sea.querySelector(".sailboat-art").viewBox.baseVal.width;
+  const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+
+  launch.hidden = false;
+  launch.addEventListener("click", () => {
+    if (document.hidden || sea.matches("[data-sailing], [data-sailboat-away]")) return;
+    if (!motion.matches) {
+      sea.toggleAttribute("data-waves");
+      return;
+    }
+
+    const { left, width } = sea.getBoundingClientRect();
+    if (!width) return;
+    voyageWidth = document.documentElement.clientWidth;
+    const available = voyageWidth - left;
+    const scale = Number(getComputedStyle(sea).getPropertyValue("--sailboat-exit-scale"));
+    const pivot = artWidth * .53;
+    const leftAtExit = pivot + (route.getBBox().x - pivot) * scale;
+    // Clear the trailing wake as well as the hull. The margin covers the slight roll and wake drift.
+    const exit = available * artWidth / width - leftAtExit + 24;
+    sea.style.setProperty("--sailboat-available-width", `${available}px`);
+    sea.style.setProperty("--sailboat-exit-x", `${exit}px`);
+    sea.setAttribute("data-sailing", "");
+  });
+
+  route.addEventListener("animationend", (event) => {
+    if (event.target !== route || event.animationName !== "sailboat-route"
+      || !sea.hasAttribute("data-sailing")) return;
+    sea.setAttribute("data-sailboat-away", "");
+    launch.setAttribute("aria-disabled", "true");
+    launch.tabIndex = -1;
+    clearRoute();
+  });
+  window.addEventListener("resize", () => {
+    // The horizontal clip stays valid when browser chrome changes only the height.
+    if (voyageWidth && voyageWidth !== document.documentElement.clientWidth) resetVoyage();
+  }, { passive: true });
+  window.addEventListener("pagehide", resetVoyage);
+  motion.addEventListener("change", () => {
+    sea.removeAttribute("data-waves");
+    resetVoyage();
+  });
+}
 
 if (scenes.length && "IntersectionObserver" in window) {
   const visible = new Set();
@@ -8,6 +72,7 @@ if (scenes.length && "IntersectionObserver" in window) {
     const running = visible.has(scene) && !document.hidden;
     if (running) scene.setAttribute("data-motion-ready", "");
     scene.toggleAttribute("data-motion-running", running);
+    if (!running && scene === sea) resetVoyage();
   }
 
   const observer = new IntersectionObserver((entries) => {
