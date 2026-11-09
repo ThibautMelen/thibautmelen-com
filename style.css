@@ -1076,10 +1076,12 @@ a:focus-visible, button:focus-visible {
 .margin-sea {
   --boat-rig: #30459c;
   --boat-hull: #233883;
-  --boat-sail: #546bc1;
-  --boat-glint: #3b80b8;
+  --boat-sail: #465fae;
+  --boat-glint: #347fae;
   --boat-water: #5874c2;
-  font: 500 6.2px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  --boat-cycle: 8.8s;
+  color: var(--boat-rig);
+  font: 500 5.7px/1 ui-monospace, "SF Mono", Menlo, monospace;
   text-anchor: middle;
   dominant-baseline: central;
 }
@@ -1092,39 +1094,105 @@ a:focus-visible, button:focus-visible {
   --boat-water: #819cf2;
 }
 
-.boat-rig { fill: var(--boat-rig); }
-.boat-hull { fill: var(--boat-hull); }
-.boat-sail { fill: var(--boat-sail); }
-.boat-glint { fill: var(--boat-glint); }
-.boat-water { fill: var(--boat-water); }
+.sailboat-spray { opacity: .57; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .margin-sea[data-boat-ready] .sailboat-vessel {
+  .margin-sea[data-boat-ready] :is(.sailboat-vessel, .sailboat-sails, .sailboat-pennant, .sailboat-reflection,
+    .sailboat-wake, .sailboat-spray) {
     transform-box: view-box;
-    transform-origin: 53% 69%;
-    animation: sailboat-roll 7.6s ease-in-out infinite paused;
+    animation-duration: var(--boat-cycle);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-play-state: var(--boat-play, paused);
   }
 
-  .margin-sea[data-boat-ready] .sailboat-wake {
-    animation: sailboat-wake 5.4s ease-in-out infinite paused;
+  :root:not([data-arrival]) .margin-sea[data-boat-running] { --boat-play: running; }
+
+  .margin-sea[data-boat-ready] .sailboat-vessel {
+    transform-origin: 53% 72%;
+    animation-name: sailboat-roll;
   }
 
-  .margin-sea[data-boat-running] :is(.sailboat-vessel, .sailboat-wake) {
-    animation-play-state: running;
+  .margin-sea[data-boat-ready] .sailboat-sails {
+    transform-origin: 51% 59%;
+    animation-name: sailboat-cloth;
+  }
+
+  .margin-sea[data-boat-ready] .sailboat-pennant {
+    transform-origin: 50% 10%;
+    animation-name: sailboat-pennant;
+    animation-duration: 2.2s;
+  }
+
+  .margin-sea[data-boat-ready] .sailboat-reflection {
+    transform-origin: 53% 79%;
+    animation-name: sailboat-reflection;
+  }
+
+  .margin-sea[data-boat-ready] .sailboat-wake-rear {
+    animation-name: sailboat-wake;
+  }
+
+  .margin-sea[data-boat-ready] .sailboat-wake-front {
+    transform-origin: 71% 78%;
+    animation-name: sailboat-bow-wake;
+  }
+
+  .margin-sea[data-boat-ready] .sailboat-spray {
+    animation-name: sailboat-spray;
   }
 }
 
 @keyframes sailboat-roll {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(-1px, -2.4px) rotate(-2.6deg); }
-  54% { transform: translate(1.4px, 2px) rotate(2.8deg); }
-  79% { transform: translate(.5px, -.9px) rotate(-1.1deg); }
+  18% { transform: translate(-2.4px, -3.1px) rotate(-3.8deg); }
+  34% { transform: translate(1.7px, -7px) rotate(-2.2deg); }
+  52% { transform: translate(5px, 3.4px) rotate(4.1deg); }
+  67% { transform: translate(2px, -.8px) rotate(-1.8deg); }
+  82% { transform: translate(-.8px, 1.1px) rotate(.9deg); }
+}
+
+@keyframes sailboat-cloth {
+  0%, 100% { transform: scaleX(1) skewX(0deg); }
+  24% { transform: scaleX(1.045) skewX(-1.25deg); }
+  52% { transform: scaleX(.958) skewX(1.35deg); }
+  73% { transform: scaleX(1.023) skewX(-.6deg); }
+}
+
+@keyframes sailboat-pennant {
+  0%, 100% { transform: scaleX(1) skewY(0deg); }
+  28% { transform: scaleX(.77) skewY(-9deg); }
+  57% { transform: scaleX(1.1) skewY(7deg); }
+  77% { transform: scaleX(.88) skewY(-5deg); }
+}
+
+@keyframes sailboat-reflection {
+  0%, 100% { transform: translate(0, 0) scaleY(1); opacity: .9; }
+  34% { transform: translate(1.5px, 1px) scaleY(1.13); opacity: .61; }
+  55% { transform: translate(4px, -1.6px) scaleY(.77); opacity: .98; }
+  78% { transform: translate(.2px, .8px) scaleY(1.04); opacity: .78; }
 }
 
 @keyframes sailboat-wake {
-  0%, 100% { transform: translate(0, 0); opacity: 1; }
-  46% { transform: translate(-3px, 1.1px); opacity: .77; }
-  73% { transform: translate(1.1px, -.9px); opacity: .90; }
+  0%, 100% { transform: translate(0, 0); opacity: .8; }
+  35% { transform: translate(-3px, -1px); opacity: .63; }
+  67% { transform: translate(-8.5px, 2px); opacity: .35; }
+  82% { transform: translate(-3px, 1px); opacity: .57; }
+}
+
+@keyframes sailboat-bow-wake {
+  0%, 100% { transform: translate(0, 0) scaleX(1); opacity: .77; }
+  31% { transform: translate(1.5px, -2.4px) scaleX(.96); opacity: .53; }
+  55% { transform: translate(5.2px, 2.1px) scaleX(1.035); opacity: 1; }
+  76% { transform: translate(3px, 1.8px) scaleX(1.06); opacity: .61; }
+}
+
+@keyframes sailboat-spray {
+  0%, 100% { transform: translate(0, 2px); opacity: .18; }
+  35% { transform: translate(1px, 0); opacity: .24; }
+  49% { transform: translate(4px, -4px); opacity: .98; }
+  64% { transform: translate(9px, -7px); opacity: .57; }
+  81% { transform: translate(12px, 2px); opacity: .12; }
 }
 
 /* The last illustration sits outside the reading rail. */
@@ -1135,11 +1203,15 @@ a:focus-visible, button:focus-visible {
 }
 
 .storm-ocean {
-  --storm-letter-height: 59%;
+  --storm-letter-height: 56%;
   position: relative;
   height: clamp(17rem, 40vw, min(31rem, 74svh));
   overflow: hidden;
   pointer-events: none;
+}
+
+@media (max-width: 34rem) {
+  .storm-ocean { --storm-letter-height: 51%; }
 }
 
 .storm-image,
@@ -1153,15 +1225,10 @@ a:focus-visible, button:focus-visible {
 
 .storm-poster { object-fit: cover; }
 .storm-poster[hidden], .storm-canvas[hidden] { display: none; }
+.storm-image { z-index: 1; }
 
 .ascii-lensed:not(.arrival-inked, .arrival-trace) {
   filter: var(--ascii-base-filter, ) url(#ascii-prism);
-}
-
-/* The surf stays visible through the letters, with less ink near their edges. */
-:is(.storm-poster, .storm-canvas) {
-  mask-image: radial-gradient(ellipse 56% 25% at 50% var(--storm-letter-height),
-    rgb(0 0 0 / 22%) 16%, rgb(0 0 0 / 32%) 53%, rgb(0 0 0 / 70%) 80%, #000);
 }
 
 .footer-wordmark {
@@ -1185,19 +1252,21 @@ a:focus-visible, button:focus-visible {
 }
 
 .storm-ink-edge { stop-color: var(--storm-ink-edge); }
-.storm-ink-mid { stop-color: var(--storm-ink-mid); }
+.storm-ink-mid { stop-color: var(--storm-ink-mid); stop-opacity: .77; }
 
-.footer-wordmark > path {
+.storm-contours > path {
   vector-effect: non-scaling-stroke;
   stroke-width: clamp(1.25px, .17vw, 2.15px);
 }
 
 @media (forced-colors: active) {
   .footer-wordmark { stroke: CanvasText; }
+  .storm-contours { filter: none; }
+  .storm-letters { mask: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .footer-wordmark.is-scanning > path {
+  .footer-wordmark.is-scanning .storm-contours > path {
     stroke-dasharray: 1;
     animation: wordmark-trace 760ms ease-out calc(var(--step) * 44ms) backwards;
   }

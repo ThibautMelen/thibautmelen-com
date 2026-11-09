@@ -21,7 +21,7 @@ function mountWordmark(wordmark) {
     }
   });
 
-  wordmark.lastElementChild?.addEventListener("animationend", settle, listener);
+  wordmark.querySelector(".storm-contours > path:last-child")?.addEventListener("animationend", settle, listener);
   motion.addEventListener("change", ({ matches }) => {
     if (started && matches) settle();
   }, listener);

@@ -27,7 +27,7 @@ const curl = [0, 0, .03, .08, .16, .31, .66, 1.11, 1.30, 1.20, .71, .34, .10, 0]
 const breakers = [
   { z: -3.00, x: 2.2, breadth: 2.24, height: .61, spread: .76, phase: 2.40, lean: -.42, gain: .46, travel: .73 },
   { z: -.83, x: -2.75, breadth: 2.89, height: 2.12, spread: 1.10, phase: .34, lean: .63, gain: .83, travel: 1.04 },
-  { z: 2.37, x: 1.68, breadth: 2.57, height: .87, spread: .95, phase: 4.80, lean: -.47, gain: .64, travel: 1.52 },
+  { z: 1.72, x: 1.68, breadth: 2.89, height: 1.04, spread: .95, phase: 4.80, lean: -.47, gain: .75, travel: 1.52 },
 ];
 
 // A transverse crest turns into the opening instead of continuing along the swell.
@@ -275,7 +275,7 @@ function oceanCells(buffer, columns, rows, aspect, time, paint, field = rasterOc
       if (crest > .40 && foam < .33 && glint > .70) glyph = column < barrel.x ? "/" : "\\";
       if (foam > .25 || spray > .35 || (spray > .18 && tone < .17)) {
         glyph = foamRamp[Math.floor(clamp(foam * .75 + spray * .60 + glint * .17) * (foamRamp.length - 1))];
-        color = crest > .27 && breaking > .63 ? 4 : 2;
+        color = breaking > .52 && (crest > .27 || y > .45) ? 4 : 2;
         opacity = clamp((.17 + breaking * .72 + crest * .13) * edgeFade);
       }
       if (hollow > .13 && tone > .15 && foam < .65 && spray < .37) {
@@ -283,7 +283,10 @@ function oceanCells(buffer, columns, rows, aspect, time, paint, field = rasterOc
         glyph = ramp[Math.floor(2 + glint * 3 + hollow)];
         opacity = (.20 + .35 * hollow) * edgeFade;
       }
-      if (opacity > .035) paint(glyph, color, opacity, column, row);
+      if (opacity > .035) {
+        const wash = Math.max(breaking, crest * shade * .66) * edgeFade;
+        paint(glyph, color, opacity, column, row, wash);
+      }
     }
   }
 }
@@ -311,7 +314,9 @@ function mountOcean() {
   const footer = document.querySelector(".storm-ocean");
   const canvas = footer?.querySelector(".storm-canvas");
   const poster = footer?.querySelector(".storm-poster");
-  if (!canvas || !poster || !("IntersectionObserver" in window) || !("ResizeObserver" in window)) return;
+  const wordmark = footer?.querySelector(".footer-wordmark");
+  const foamCuts = wordmark?.querySelector(".storm-foam-cuts");
+  if (!canvas || !poster || !foamCuts || !("IntersectionObserver" in window) || !("ResizeObserver" in window)) return;
   const context = canvas.getContext("2d");
   const sprites = document.createElement("canvas").getContext("2d");
   if (!context || !sprites) return;
@@ -326,6 +331,7 @@ function mountOcean() {
   let previous = null;
   let frame = 0;
   let columns, rows, aspect, viewWidth, viewHeight, buffer, atlas;
+  let lettering;
   let field, sampledTime, tintContext, tintAtlas, lens, touchPointer;
 
   function paint() {
@@ -356,7 +362,8 @@ function mountOcean() {
       const warp = reduced ? 0 : activeLens?.touch ? .62 : .90;
       const scaleX = width / viewWidth;
       const scaleY = height / viewHeight;
-      oceanCells(buffer, columns, rows, aspect, sceneTime, (glyph, color, opacity, column, row) => {
+      let cuts = "";
+      oceanCells(buffer, columns, rows, aspect, sceneTime, (glyph, color, opacity, column, row, wash) => {
         const slot = slots.get(glyph) * size;
         let x = (column + .5) * stepX - size / 2;
         let y = (row + .5) * stepY - size / 2;
@@ -380,7 +387,24 @@ function mountOcean() {
           context.globalAlpha = clamp(opacity * chroma * (1 + .24 * chroma));
           context.drawImage(tintContext.canvas, slot, (refraction.row - 2) * size, size, size, x, y, size, size);
         }
+        if (wash > .24) {
+          const centerX = x + size / 2;
+          const centerY = y + size / 2;
+          if (centerX > lettering.left && centerX < lettering.right
+            && centerY > lettering.top && centerY < lettering.bottom) {
+            const cutX = (centerX - lettering.left) * lettering.scaleX;
+            const cutY = (centerY - lettering.top) * lettering.scaleY;
+            const spread = .27 + wash * .50;
+            const halfX = stepX * lettering.scaleX * spread;
+            const halfY = stepY * lettering.scaleY * spread;
+            // Cut the ink where the same projected foam glyph passes in front.
+            const left = Math.round(cutX - halfX);
+            const right = Math.round(cutX + halfX);
+            cuts += `M${left} ${Math.round(cutY - halfY * .65)} ${right} ${Math.round(cutY - halfY)}V${Math.round(cutY + halfY * .65)}L${left} ${Math.round(cutY + halfY)}Z`;
+          }
+        }
       }, field);
+      if (foamCuts.getAttribute("d") !== cuts) foamCuts.setAttribute("d", cuts);
       context.globalAlpha = 1;
       dirty = false;
       if (canvas.hidden) {
@@ -419,7 +443,19 @@ function mountOcean() {
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
     const width = Math.round(rect.width * dpr);
     const height = Math.round(rect.height * dpr);
-    if (buffer && width === canvas.width && height === canvas.height) return;
+    if (buffer && width === canvas.width && height === canvas.height && rect.width === viewWidth && rect.height === viewHeight) return;
+    const ink = wordmark.getBoundingClientRect();
+    const { width: inkWidth, height: inkHeight } = wordmark.viewBox.baseVal;
+    const scaleX = width / rect.width;
+    const scaleY = height / rect.height;
+    lettering = {
+      left: (ink.left - rect.left) * scaleX,
+      right: (ink.right - rect.left) * scaleX,
+      top: (ink.top - rect.top) * scaleY,
+      bottom: (ink.bottom - rect.top) * scaleY,
+      scaleX: inkWidth / (ink.width * scaleX),
+      scaleY: inkHeight / (ink.height * scaleY),
+    };
     canvas.width = width;
     canvas.height = height;
     viewWidth = rect.width;
@@ -510,6 +546,7 @@ function mountOcean() {
     motion.removeEventListener("change", onMotion);
     visibility.disconnect();
     size.disconnect();
+    foamCuts.removeAttribute("d");
     canvas.hidden = true;
     poster.hidden = false;
   }
