@@ -982,11 +982,15 @@ a:focus-visible, button:focus-visible {
 }
 
 /* The last illustration sits outside the reading rail. */
+.coastal-footer {
+  width: min(100%, 84rem);
+  margin-inline: auto;
+  padding-block-end: max(clamp(1.25rem, 4vw, 3rem), env(safe-area-inset-bottom));
+}
+
 .storm-ocean {
   position: relative;
-  width: min(100%, 72rem);
-  height: clamp(12.5rem, 31vw, 23rem);
-  margin: 0 auto;
+  height: clamp(17.5rem, 44vw, min(34rem, 76svh));
   overflow: hidden;
   pointer-events: none;
 }
@@ -1002,31 +1006,32 @@ a:focus-visible, button:focus-visible {
 .storm-poster { object-fit: cover; }
 .storm-poster[hidden], .storm-canvas[hidden] { display: none; }
 
-.coastal-footer {
-  padding-block-end: max(clamp(3rem, 8vw, 5.5rem), env(safe-area-inset-bottom));
+.footer-wordmark {
+  position: absolute;
+  inset-block-start: 57%;
+  inset-inline-start: 50%;
+  display: block;
+  width: min(88%, 62rem);
+  height: auto;
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
 }
 
-.footer-wordmark {
-  display: block;
-  width: min(74%, 26.25rem);
-  height: auto;
-  margin: clamp(1.5rem, 4vw, 3rem) auto 0;
-  fill: currentColor;
+.footer-wordmark > path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: clamp(1.1px, .15vw, 2px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .footer-wordmark.is-scanning > path {
-    stroke: var(--ascii-ink);
-    stroke-width: 17;
-    stroke-opacity: 0;
     stroke-dasharray: 1;
     animation: wordmark-trace 760ms ease-out calc(var(--step) * 44ms) backwards;
   }
 
   @keyframes wordmark-trace {
-    0%, 64% { fill-opacity: 0; stroke-opacity: 1; }
-    0% { stroke-dashoffset: 1; }
-    64%, 100% { stroke-dashoffset: 0; }
-    100% { fill-opacity: 1; stroke-opacity: 0; }
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
   }
 }

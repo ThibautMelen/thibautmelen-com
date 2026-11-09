@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio follows an interactive ASCII coast. The opening sweep reveals a windmill, a sun or moon switches the theme, and a breaking wave leads into a traced Gilroy wordmark in the footer. The app dock and profile links use the same glass treatment.
+Thibaut Mélen’s one-page portfolio follows an interactive ASCII coast. The opening sweep reveals a windmill, a sun or moon switches the theme, and a Gilroy outline is traced across breaking surf in the footer. The app dock and profile links use the same glass treatment.
 
 ## Preview
 
