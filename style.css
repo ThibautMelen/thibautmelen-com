@@ -74,10 +74,19 @@ a:focus-visible, button:focus-visible {
 .hero-copy {
   position: relative;
   z-index: 1;
+  padding-block-start: clamp(4.75rem, 10vw + 2.5rem, 6.5rem);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(.7rem, 2vw, 1rem);
+  margin-block-end: .8rem;
 }
 
 .portrait {
   display: block;
+  flex-shrink: 0;
   width: 3.25rem;
   height: 3.25rem;
   border-radius: 50%;
@@ -86,8 +95,8 @@ a:focus-visible, button:focus-visible {
 }
 
 h1 {
-  margin: .7rem 0 .55rem;
-  font-size: clamp(2.45rem, 13vw, 5.6rem);
+  margin: 0;
+  font-size: clamp(1.85rem, 9vw, 3.5rem);
   line-height: .99;
   font-weight: 600;
   letter-spacing: -.058em;
@@ -357,7 +366,6 @@ h1 {
     opacity: .53;
   }
   .portrait { width: 2.75rem; height: 2.75rem; }
-  h1 { margin-top: .78rem; }
 }
 
 @media (max-width: 22rem) {
