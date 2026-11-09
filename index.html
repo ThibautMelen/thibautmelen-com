@@ -3,19 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thibaut Mélen — I build apps worth coming back to</title>
-  <meta name="description" content="Thibaut Mélen, product engineer and co-founder of SuperNovae. I build consumer apps, Rust tools, TypeScript SDKs and open-source AI workflows.">
+  <title>Thibaut Mélen | Product Engineer &amp; App Designer</title>
+  <meta name="description" content="Thibaut Mélen co-founded SuperNovae Studio. He designs and builds consumer apps and open-source tools in Rust and TypeScript.">
+  <meta name="robots" content="max-image-preview:large">
   <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://thibautmelen.com/">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="profile">
+  <meta property="og:site_name" content="Thibaut Mélen">
   <meta property="og:url" content="https://thibautmelen.com/">
-  <meta property="og:title" content="Thibaut Mélen — I build apps worth coming back to">
-  <meta property="og:description" content="I build apps worth coming back to. Explore my apps and work at SuperNovae.">
+  <meta property="og:title" content="Thibaut Mélen | Product Engineer &amp; App Designer">
+  <meta property="og:description" content="Thibaut Mélen co-founded SuperNovae Studio. He designs and builds consumer apps and open-source tools in Rust and TypeScript.">
   <meta property="og:image" content="https://thibautmelen.com/assets/og-portfolio.jpg">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Thibaut Mélen’s portrait and a blue ASCII windmill above ocean waves.">
-  <link rel="icon" href="./assets/avatar-icon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
+  <meta property="profile:first_name" content="Thibaut">
+  <meta property="profile:last_name" content="Mélen">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@ThibautMelen">
+  <link rel="icon" href="./assets/avatar-icon.ico" type="image/x-icon" sizes="16x16 32x32 48x48 96x96">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://thibautmelen.com/#website",
+          "url": "https://thibautmelen.com/",
+          "name": "Thibaut Mélen",
+          "inLanguage": "en"
+        },
+        {
+          "@type": "ProfilePage",
+          "@id": "https://thibautmelen.com/#profile",
+          "url": "https://thibautmelen.com/",
+          "name": "Thibaut Mélen | Product Engineer & App Designer",
+          "inLanguage": "en",
+          "isPartOf": { "@id": "https://thibautmelen.com/#website" },
+          "mainEntity": {
+            "@type": "Person",
+            "@id": "https://thibautmelen.com/#thibaut-melen",
+            "url": "https://thibautmelen.com/",
+            "name": "Thibaut Mélen",
+            "alternateName": "Thibaut Melen",
+            "jobTitle": "Product Engineer and App Designer",
+            "description": "Thibaut Mélen co-founded SuperNovae Studio. He designs and builds consumer apps and open-source tools in Rust and TypeScript.",
+            "image": "https://thibautmelen.com/assets/profile-portrait.webp",
+            "affiliation": {
+              "@type": "Organization",
+              "name": "SuperNovae Studio",
+              "url": "https://supernovae.studio/"
+            },
+            "sameAs": [
+              "https://x.com/ThibautMelen",
+              "https://www.linkedin.com/in/thibaut-melen/",
+              "https://github.com/ThibautMelen",
+              "https://dribbble.com/thibautmelen",
+              "https://www.malt.fr/profile/thibautmelen"
+            ]
+          }
+        }
+      ]
+    }
+  </script>
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
@@ -35,38 +86,38 @@
 
     <header class="introduction">
       <div class="identity">
-        <img class="portrait" src="./assets/thibaut-avatar.webp" width="44" height="44" alt="">
+        <img class="portrait" src="./assets/thibaut-avatar-small.webp" srcset="./assets/thibaut-avatar-small.webp 2x, ./assets/thibaut-avatar.webp 4x" width="44" height="44" alt="">
         <p class="identity-name">Thibaut Mélen</p>
       </div>
       <h1 class="pitch"><span>I build apps worth</span> <span>coming back to.</span></h1>
       <div class="background">
-        <p>I take consumer apps from a rough idea to release. I shape what to build, design how it feels and write the code that ships.</p>
-        <p>I co-founded <a href="https://supernovae.studio/">SuperNovae</a>, a French app studio, and worked with Revyze as a product designer on its social learning app.</p>
+        <p>I’m a product engineer and app designer. I take consumer apps from first prototype to release, shaping what to build, how it feels and the code that ships.</p>
+        <p>I co-founded <a href="https://supernovae.studio/">SuperNovae Studio</a> and worked as a product designer on <a href="https://revyze.fr/">Revyze’s social learning app</a>.</p>
       </div>
-      <h2 class="dock-title">Product engineer <span>Consumer app dealer</span></h2>
-      <nav class="dock" aria-label="App links">
+      <p class="dock-title">Product engineer <span>Consumer app dealer</span></p>
+      <nav class="dock" aria-label="Selected apps and tools">
         <ul class="dock-apps" role="list">
           <li>
             <a class="dock-link" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" aria-label="Visit Chill on the App Store">
-              <img src="./assets/chill.webp" width="132" height="132" alt="">
+              <img src="./assets/chill.webp" width="132" height="132" alt="" loading="lazy" decoding="async">
               <span class="dock-label" aria-hidden="true">Chill</span>
             </a>
           </li>
           <li>
             <a class="dock-link" href="https://qrcode-ai.com/" aria-label="Visit QR Code AI">
-              <img class="dock-icon-qr" src="./assets/qr-code-ai.webp" width="132" height="132" alt="">
+              <img class="dock-icon-qr" src="./assets/qr-code-ai.webp" width="132" height="132" alt="" loading="lazy" decoding="async">
               <span class="dock-label" aria-hidden="true">QR Code AI</span>
             </a>
           </li>
           <li>
             <a class="dock-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" aria-label="Visit Gepeto on the App Store">
-              <img src="./assets/gepeto.webp" width="160" height="160" alt="">
+              <img src="./assets/gepeto.webp" width="160" height="160" alt="" loading="lazy" decoding="async">
               <span class="dock-label" aria-hidden="true">Gepeto</span>
             </a>
           </li>
           <li>
             <a class="dock-link" href="https://nika.sh/" aria-label="Visit Nika">
-              <img src="./assets/nika.webp" width="132" height="132" alt="">
+              <img src="./assets/nika.webp" width="132" height="132" alt="" loading="lazy" decoding="async">
               <span class="dock-label" aria-hidden="true">Nika</span>
             </a>
           </li>
@@ -138,7 +189,7 @@
  | :: | | .|
  |____| |__|
  '----' '--'</pre></dt>
-            <dd>I take web and mobile products from working prototype to launch, then improve them with real feedback.</dd>
+            <dd>I take web and mobile products from prototype to launch. I co-founded and designed <a href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029">Chill</a>, a music-sharing app for friends.</dd>
           </div>
           <div class="skill">
             <dt>Product growth<pre class="skill-ascii" data-sweep="diagonal" aria-hidden="true">
@@ -159,7 +210,7 @@
  |##| |##|
  +==+=+==+=&gt;
  '--' '--'</pre></dt>
-            <dd>I build native engines and command-line tools, including a Rust scanner for QR codes and barcodes.</dd>
+            <dd>I build native engines and command-line tools, including the open-source <a href="https://github.com/qrcode-ai-com/qrcode-barcode-scanner">QR Code &amp; Barcode Scanner</a> behind QR Code AI.</dd>
           </div>
           <div class="skill">
             <dt>TypeScript &amp; SDKs<pre class="skill-ascii" data-sweep="diagonal" aria-hidden="true">
@@ -175,7 +226,7 @@
      / \
    (o) (o)
      \-/</pre></dt>
-            <dd>I build Nika’s open-source engine to check, run and verify repeatable AI tasks with local or cloud models.</dd>
+            <dd>I build the <a href="https://github.com/supernovae-st/nika">Nika workflow engine</a> in Rust to check and run repeatable AI tasks with local or cloud models.</dd>
           </div>
           <div class="skill">
             <dt>Developer distribution<pre class="skill-ascii" data-sweep="diagonal" aria-hidden="true">

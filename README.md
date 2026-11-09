@@ -27,3 +27,9 @@ The site serves both faces directly, with Light for body text and ExtraBold for 
 GitHub Pages publishes the root of `main` on [thibautmelen.com](https://thibautmelen.com/). The `CNAME` file records the custom domain, and Scaleway manages its DNS. HTTPS is enforced and `www` redirects to the apex domain.
 
 Preview and verify changes before pushing to `main`. After the Pages deployment succeeds, check the live page and tag the deployed commit for release.
+
+## Search and sharing
+
+The canonical homepage is `https://thibautmelen.com/`. Keep that URL consistent in the HTML head, structured data, and `sitemap.xml`. Keep the `ProfilePage` data and personal profile links in sync with the visible page. The `robots.txt` file announces the sitemap and allows crawlers to fetch the page and its assets.
+
+After publishing SEO changes, verify the live URL, sitemap, favicon, and share image. In the verified [Google Search Console](https://search.google.com/search-console/) property, submit `sitemap.xml` and use URL Inspection to check the live homepage and request indexing.

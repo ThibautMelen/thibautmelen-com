@@ -133,13 +133,13 @@ a:focus-visible, button:focus-visible {
 
 .background p { margin: 0; }
 
-.background a {
+:is(.background, .expertise-list) a {
   color: var(--ink);
   text-decoration-color: #a4b1ea;
   text-underline-offset: .16em;
 }
 
-.background a:hover { color: var(--supernovae-blue); }
+:is(.background, .expertise-list) a:hover { color: var(--supernovae-blue); }
 
 .dock-title, .section-title {
   margin: 0;

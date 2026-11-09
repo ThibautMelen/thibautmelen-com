@@ -274,7 +274,28 @@ function sampleWater(data, reflection, offset, opacity) {
   return wave + reflection.density[offset] * opacity * (1 - wave);
 }
 
-function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline) {
+function cacheGlyphs(context, fontSize, scaleX, scaleY) {
+  const image = context.canvas;
+  const cellWidth = Math.ceil(fontSize * scaleX * 1.5);
+  const cellHeight = Math.ceil(fontSize * scaleY * 1.5);
+  image.width = cellWidth * glyphs.length;
+  image.height = cellHeight * 2;
+  const glyphWidth = cellWidth / scaleX;
+  const glyphHeight = cellHeight / scaleY;
+  context.scale(scaleX, scaleY);
+  context.font = `500 ${fontSize}px ui-monospace, Menlo, monospace`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  [ink, waterInk].forEach((color, row) => {
+    context.fillStyle = color;
+    for (let column = 0; column < glyphs.length; column += 1) {
+      context.fillText(glyphs[column], (column + .5) * glyphWidth, (row + .5) * glyphHeight);
+    }
+  });
+  return { image, cellWidth, cellHeight, glyphWidth, glyphHeight };
+}
+
+function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, waterline) {
   const columns = solid.columns / 2;
   const rows = solid.rows / 2;
   const stepX = width / columns;
@@ -283,10 +304,8 @@ function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline
   const data = samples.data;
   const revealing = reveal < 1;
   const density = (offset, opacity) => solid.density[offset] || sampleWater(data, reflection, offset, opacity);
+  const { image, cellWidth, cellHeight, glyphWidth, glyphHeight } = atlas;
   context.clearRect(0, 0, width, height);
-  context.font = `500 ${stepY * 1.35}px ui-monospace, Menlo, monospace`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
 
   for (let row = 0; row < rows; row += 1) {
     const y = (row + .5) * stepY;
@@ -312,10 +331,10 @@ function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline
         arrive = progress * progress * (3 - 2 * progress);
         sheen = .28 * arrive * (1 - arrive);
       }
-      context.fillStyle = hasSolid ? ink : waterInk;
       context.globalAlpha = clamp(.16 + tone * 1.49 + sheen, 0, .99)
         * (.32 + .68 * arrive) * edgeFade;
-      context.fillText(glyphs[index], x, y);
+      context.drawImage(image, index * cellWidth, hasSolid ? 0 : cellHeight, cellWidth, cellHeight,
+        x - glyphWidth / 2, y - glyphHeight / 2, glyphWidth, glyphHeight);
     }
   }
   context.globalAlpha = 1;
@@ -327,7 +346,8 @@ function mount() {
   const context = canvas.getContext("2d");
   const raster = document.createElement("canvas");
   const sampler = raster.getContext("2d", { willReadFrequently: true });
-  if (!context || !sampler) return;
+  const glyphContext = document.createElement("canvas").getContext("2d");
+  if (!context || !sampler || !glyphContext) return;
 
   const windmill = buildWindmill().map((face) => ({ ...face, density: shade(face) }));
   const view = createCamera(.41, .45);
@@ -338,6 +358,7 @@ function mount() {
   let rows = 48;
   let solid;
   let reflection;
+  let atlas;
   let visible = true;
   let paused = false;
   let elapsed = 0;
@@ -357,7 +378,7 @@ function mount() {
     sampleMesh(solid, model, view);
     sampleMesh(reflection, model, reflect);
     const reveal = motion.matches ? 1 : clamp(time / revealDuration);
-    drawGlyphs(context, sampler.getImageData(0, 0, raster.width, raster.height),
+    drawGlyphs(context, atlas, sampler.getImageData(0, 0, raster.width, raster.height),
       solid, reflection, reveal, time, view([0, 0, 0])[1]);
   }
 
@@ -373,7 +394,11 @@ function mount() {
     sampler.setTransform(raster.width / width, 0, 0, raster.height / height, 0, 0);
     canvas.width = Math.round(size * ratio);
     canvas.height = Math.round(size * height / width * ratio);
-    context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    const scaleX = canvas.width / width;
+    const scaleY = canvas.height / height;
+    atlas = cacheGlyphs(glyphContext, height / rows * 1.35, scaleX, scaleY);
+    context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    context.imageSmoothingEnabled = false;
     if (visible && !document.hidden) safeRender();
   }
 
