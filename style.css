@@ -342,41 +342,47 @@ a:focus-visible, button:focus-visible {
 
 @media (prefers-reduced-motion: no-preference) {
   .arrival-spectrum {
-    --spectrum-duration: 1320ms;
+    --spectrum-duration: 1080ms;
     display: block;
+  }
+
+  /* The color and cover travel together on opposite sides of the page. */
+  .arrival-front, .arrival-curtain {
     position: fixed;
-    z-index: 2;
     inset: 0;
     pointer-events: none;
     animation: arrival-sweep var(--spectrum-duration) linear both;
   }
 
-  .rail:focus-within + .arrival-spectrum { clip-path: inset(50%); }
+  .arrival-front { z-index: -1; }
+  .arrival-curtain { z-index: 2; }
+
+  .rail:focus-within + .arrival-spectrum > div { clip-path: inset(50%); }
 
   /* Keep the blue vector drawing visible above the opening curtain. */
   .scene { z-index: 3; }
 
-  .arrival-curtain, .arrival-pencil, .arrival-colors {
+  .arrival-curtain::before, .arrival-pencil, .arrival-colors {
     position: absolute;
     inset-inline: 0;
   }
 
-  .arrival-curtain {
+  .arrival-curtain::before {
+    content: "";
     inset-block: -120% 100%;
-    background: linear-gradient(to bottom, #fff 0 96%, rgb(255 255 255 / 88%) 97.5%, transparent);
+    background: linear-gradient(to bottom, #fff 0 97%, transparent);
   }
 
   .arrival-pencil {
-    inset-block-start: -3%;
+    inset-block-start: 0;
     height: 20%;
     background: url("./assets/arrival-pencil.svg") center / 100% 100% no-repeat;
     animation: arrival-pencil var(--spectrum-duration) both;
   }
 
   .arrival-colors {
-    inset-block-start: -27%;
-    height: 61%;
-    animation: arrival-rebound var(--spectrum-duration) both;
+    inset-block-start: -12%;
+    height: 54%;
   }
 
   /* Each color samples a different row of the same shader texture. */
@@ -403,11 +409,10 @@ a:focus-visible, button:focus-visible {
 
 @keyframes arrival-sweep {
   0% { transform: translate3d(0, 110%, 0); }
-  18% { transform: translate3d(0, 92%, 0); }
-  44% { transform: translate3d(0, 48%, 0); }
-  68% { transform: translate3d(0, -8%, 0); }
-  75%, 100% { transform: translate3d(0, -17%, 0); }
-  100% { visibility: hidden; }
+  21% { transform: translate3d(0, 86%, 0); }
+  56% { transform: translate3d(0, 24%, 0); }
+  78% { transform: translate3d(0, -12%, 0); }
+  100% { visibility: hidden; transform: translate3d(0, -47%, 0); }
 }
 
 @keyframes arrival-pencil {
@@ -415,16 +420,9 @@ a:focus-visible, button:focus-visible {
   45%, 100% { opacity: 0; }
 }
 
-@keyframes arrival-rebound {
-  0%, 15% { opacity: 0; transform: translate3d(0, 0, 0); }
-  31%, 68% { opacity: 1; transform: translate3d(0, 0, 0); }
-  75% { transform: translate3d(0, -4%, 0); }
-  84% { opacity: .94; transform: translate3d(0, 38%, 0); }
-  100% { opacity: 0; transform: translate3d(0, -15%, 0); }
-}
-
 @keyframes spectrum-cool {
-  0%, 26% { opacity: 1; }
+  0%, 12% { opacity: 0; }
+  24%, 30% { opacity: 1; }
   54%, 100% { opacity: 0; }
 }
 
