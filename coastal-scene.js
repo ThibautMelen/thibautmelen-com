@@ -10,6 +10,9 @@ const turn = Math.PI * 2;
 const glyphs = ".:~-=+*x%#@";
 const stillAngle = .70;
 const wakeDuration = 1.25;
+const glintDelay = 5.5;
+const glintInterval = 14;
+const glintDuration = 1.55;
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const smooth = (value) => {
@@ -57,6 +60,28 @@ function prism(faces, front, thickness, material) {
   });
 }
 
+function addStonework(faces, courses) {
+  const wall = (angle, y) => {
+    const next = courses.findIndex(([, level]) => level >= y);
+    const [lower, floor] = courses[next - 1];
+    const [upper, ceiling] = courses[next];
+    const radius = lower + (upper - lower) * (y - floor) / (ceiling - floor) + .014;
+    return [radius * Math.sin(angle), y, radius * Math.cos(angle)];
+  };
+  [.53, .75, 1.15, 1.38, 1.73, 1.95].forEach((y, row) => {
+    for (let stone = 0; stone < 6; stone += 1) {
+      const a = -1.08 + stone * .43 + (row % 2) * .18;
+      const b = a + .35;
+      const top = y + .14;
+      faces.push({
+        points: [wall(a, y), wall(b, y), wall(b, top), wall(a, top)],
+        material: .45 + .16 * (.5 + .5 * Math.sin(stone * 4.6 + row * 2.8)),
+        detail: true,
+      });
+    }
+  });
+}
+
 function buildWindmill() {
   const faces = [];
   const shore = (radius, level, phase) => ring(14, radius, level, .13)
@@ -92,13 +117,16 @@ function buildWindmill() {
     [.68, .30, .70], [.65, .41, .58], [.62, .49, .43],
     [.56, 1.01, .55], [.57, 1.07, .48], [.55, 1.11, .43],
     [.51, 1.58, .52], [.52, 1.64, .47], [.50, 1.68, .43],
-    [.46, 2.15, .69], [.55, 2.17, .92], [.56, 2.24, .87],
-    [.45, 2.40, .67], [.27, 2.71, .74], [.035, 3.03, .83],
+    [.46, 2.12, .69], [.59, 2.16, .96], [.58, 2.26, .82],
+    [.49, 2.39, .70], [.40, 2.53, .87], [.31, 2.65, .66],
+    [.21, 2.79, .86], [.035, 3.05, .81],
   ];
   const rings = courses.map(([radius, y]) => ring(16, radius, y));
   for (let index = 1; index < rings.length; index += 1) {
-    joinRings(faces, rings[index - 1], rings[index], courses[index - 1][2], .056);
+    const grain = index > 11 ? .12 : .056;
+    joinRings(faces, rings[index - 1], rings[index], courses[index - 1][2], grain);
   }
+  addStonework(faces, courses);
 
   // The doorway sits on the front of the taper, so it follows the wall.
   const arch = [
@@ -109,10 +137,20 @@ function buildWindmill() {
     points: arch.map(([u, v]) => [x + u * size, y + v * rise, depth - v * rise * .095]),
     material,
   });
-  faces.push(cutout(-.07, .40, .205, .66, .654, .30));
-  faces.push(cutout(-.07, .40, .147, .54, .674, .99));
-  faces.push(cutout(.025, 1.36, .105, .28, .553, .84));
-  faces.push(cutout(-.21, 1.81, .079, .20, .485, .66));
+  faces.push(cutout(-.08, .39, .244, .73, .662, .27));
+  faces.push(cutout(-.08, .39, .168, .58, .683, .99));
+  faces.push(cutout(.07, 1.29, .164, .42, .571, .29));
+  faces.push(cutout(.07, 1.32, .111, .34, .587, .96));
+  faces.push(cutout(-.23, 1.79, .092, .23, .492, .77));
+  for (let step = 0; step < 3; step += 1) {
+    const half = .33 - step * .04;
+    const depth = 1.04 - step * .13;
+    const top = .25 + step * .08;
+    prism(faces, [
+      [-.08 - half, .13, depth], [-.08 + half, .13, depth],
+      [-.08 + half, top, depth], [-.08 - half, top, depth],
+    ], .35, .55 + step * .09);
+  }
   return faces;
 }
 
@@ -128,23 +166,25 @@ function buildSails(angle) {
       .69 + radius * .026 - tangent * .17 + depth,
     ];
 
+    const edge = (radius) => -.25 - (radius - .43) * .30;
+    const strip = (start, end, outside, inside, depth, material) => faces.push({
+      points: [
+        plane(start, outside(start), depth), plane(end, outside(end), depth),
+        plane(end, inside(end), depth), plane(start, inside(start), depth),
+      ],
+      material,
+    });
     prism(faces, [
-      plane(.04, -.073, 0), plane(1.70, -.057, 0),
-      plane(1.70, .073, 0), plane(.04, .079, 0),
+      plane(.04, -.078, 0), plane(1.75, -.078, 0),
+      plane(1.75, .072, 0), plane(.04, .08, 0),
     ], .085, .94);
-    prism(faces, [
-      plane(.43, -.25, .014), plane(1.66, -.49, .014),
-      plane(1.66, -.40, .014), plane(.43, -.18, .014),
-    ], .055, .82);
-
-    for (let panel = 0; panel < 4; panel += 1) {
-      const start = .43 + panel * .305;
-      const end = start + .260;
-      prism(faces, [
-        plane(start, -.21 - panel * .056, .031), plane(end, -.28 - panel * .053, .031),
-        plane(end, -.042, .023), plane(start, -.042, .023),
-      ], .041, .49 + panel * .069);
+    strip(.43, 1.75, edge, (radius) => edge(radius) + .088, .027, .86);
+    for (let panel = 0; panel < 3; panel += 1) {
+      const start = .50 + panel * .40;
+      strip(start, start + .235, (radius) => edge(radius) + .075, () => -.052, .016, .27 + panel * .065);
+      strip(start + .235, start + .313, edge, () => .028, .045, .90);
     }
+    strip(1.68, 1.75, edge, () => .063, .041, .89);
   }
   const hub = (radius, depth) => Array.from({ length: 12 }, (_, index) => {
     const theta = index * turn / 12;
@@ -153,6 +193,19 @@ function buildSails(angle) {
   prism(faces, hub(.179, .88), .26, .96);
   prism(faces, hub(.087, .924), .048, .42);
   return faces;
+}
+
+function passingGlint(time) {
+  const age = (time - glintDelay) % glintInterval;
+  if (age <= 0 || age >= glintDuration) return null;
+  const progress = age / glintDuration;
+  return {
+    x: 127 + 200 * progress,
+    y: 72 + 73 * progress,
+    level: .38 * Math.sin(Math.PI * progress) ** 2,
+    phase: progress * 1.4,
+    ambient: true,
+  };
 }
 
 function createCamera(yaw, pitch) {
@@ -358,8 +411,8 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
   const density = (offset, opacity) => solid.density[offset] || sampleWater(data, reflection, offset, opacity);
   const { image, cellWidth, cellHeight, glyphWidth, glyphHeight } = atlas;
   const refraction = {};
-  const radiusX = lens?.touch ? 96 : 84;
-  const radiusY = lens?.touch ? 82 : 72;
+  const radiusX = lens?.ambient ? 59 : lens?.touch ? 96 : 84;
+  const radiusY = lens?.ambient ? 76 : lens?.touch ? 82 : 72;
   context.clearRect(0, 0, width, height);
 
   for (let row = 0; row < rows; row += 1) {
@@ -386,7 +439,7 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
       let glyphY = y - glyphHeight / 2;
       let chroma = 0;
       let colorRow;
-      if (lensYSquared < 1) {
+      if (lensYSquared < 1 && (!lens.ambient || hasSolid)) {
         const lensX = (x - lens.x) / radiusX;
         const distance = lensX * lensX + lensYSquared;
         if (distance < 1) {
@@ -423,6 +476,7 @@ function mount(holding = false) {
   if (!context || !sampler || !glyphContext) return;
 
   const windmill = buildWindmill().map((face) => ({ ...face, density: shade(face) }));
+  const reflectedWindmill = windmill.filter(({ detail }) => !detail);
   const view = createCamera(.41, .45);
   const waterline = view([0, 0, 0])[1];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -430,8 +484,8 @@ function mount(holding = false) {
   const listener = { signal: events.signal };
   const breeze = { x: 0, z: 0, aimX: 0, aimZ: 0, level: 0, target: 0 };
   const lens = { x: 0, y: 0, aimX: 0, aimY: 0, level: 0, target: 0, touch: false, phase: 0, release: null };
-  let columns = 94;
-  let rows = 48;
+  let columns = 112;
+  let rows = 57;
   let solid;
   let fixedSolid;
   let reflection;
@@ -464,21 +518,25 @@ function mount(holding = false) {
       const activeBreeze = !reduced && breeze.level > .008 ? breeze : null;
       drawSea(sampler, view, time, activeBreeze, reduced ? null : wake);
       sampleMesh(solid, sails, view, fixedSolid);
-      sampleMesh(reflection, [...windmill, ...sails], reflect);
+      sampleMesh(reflection, [...reflectedWindmill, ...sails], reflect);
       samples = sampler.getImageData(0, 0, raster.width, raster.height);
       sampledTime = time;
     }
     if (atlas.palette !== palette) {
-      atlas = cacheGlyphs(glyphContext, height / rows * 1.35, canvas.width / width, canvas.height / height, palette);
+      atlas = cacheGlyphs(glyphContext, height / rows * 1.38, canvas.width / width, canvas.height / height, palette);
     }
-    drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
-      !reduced && lens.level > .01 ? lens : null);
+    let light = null;
+    if (!reduced) {
+      if (lens.level > .01) light = lens;
+      else if (!lensActive() && !touch && !wake) light = passingGlint(time);
+    }
+    drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, light);
   }
 
   function resize() {
     const size = figure.getBoundingClientRect().width || width;
     const ratio = Math.min(devicePixelRatio || 1, 1.75);
-    const nextColumns = Math.round(clamp(size / 4.65, 58, 94));
+    const nextColumns = Math.round(clamp(size / 3.95, 66, 112));
     const nextWidth = Math.round(size * ratio);
     const nextHeight = Math.round(size * height / width * ratio);
     if (atlas && canvas.width === nextWidth && canvas.height === nextHeight && columns === nextColumns) return;
@@ -496,7 +554,7 @@ function mount(holding = false) {
     canvas.height = nextHeight;
     const scaleX = canvas.width / width;
     const scaleY = canvas.height / height;
-    atlas = cacheGlyphs(glyphContext, height / rows * 1.35, scaleX, scaleY, palette);
+    atlas = cacheGlyphs(glyphContext, height / rows * 1.38, scaleX, scaleY, palette);
     context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     context.imageSmoothingEnabled = false;
     dirty = true;
@@ -558,7 +616,7 @@ function mount(holding = false) {
     const gap = firstFrame ? 0 : now - previous;
     if (firstFrame) previous = now;
     const interacting = breeze.target || breeze.level > .01 || wake || coloring;
-    const interval = columns < 74 || !interacting ? 31 : 16;
+    const interval = columns < 87 || !interacting ? 31 : 16;
     if (dirty || (firstFrame && coloring) || gap >= interval) {
       previous = now;
       const delta = Math.min(gap / 1000, .08);
