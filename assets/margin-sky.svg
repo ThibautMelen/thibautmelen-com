@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="stars-west" viewBox="0 0 200 96">
+    <g fill="currentColor" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" dominant-baseline="central">
+      <g font-size="9" opacity="0.50"><text x="32.0" y="73.3">*</text><text x="147.7" y="47.2">+</text><text x="186.6" y="46.7">*</text><text x="82.3" y="10.4">*</text><text x="186.1" y="42.2">+</text></g>
+      <g font-size="6" opacity="0.20"><text x="78.9" y="30.1">.</text><text x="22.9" y="25.2">.</text><text x="165.1" y="23.3">.</text><text x="178.7" y="81.4">.</text><text x="190.0" y="83.4">.</text><text x="79.5" y="22.8">.</text><text x="170.4" y="16.9">.</text><text x="77.1" y="33.9">.</text></g>
+      <g font-size="6" opacity="0.30"><text x="67.4" y="87.1">.</text><text x="170.8" y="16.9">.</text><text x="182.2" y="26.8">.</text><text x="33.9" y="67.1">.</text><text x="97.2" y="31.4">.</text><text x="27.4" y="13.3">.</text></g>
+      <g font-size="6" opacity="0.40"><text x="123.5" y="63.3">.</text><text x="90.4" y="35.7">:</text><text x="35.7" y="66.7">.</text><text x="21.2" y="82.1">.</text><text x="82.0" y="70.6">:</text><text x="66.4" y="31.6">.</text></g>
+      <g font-size="9" opacity="0.45"><text x="18.2" y="65.8">:</text></g>
+      <g font-size="6" opacity="0.45"><text x="123.7" y="36.2">:</text><text x="13.0" y="71.3">:</text></g>
+      <g font-size="6" opacity="0.35"><text x="41.6" y="55.8">.</text><text x="164.8" y="23.3">.</text><text x="111.0" y="85.7">.</text><text x="47.8" y="87.6">.</text><text x="26.8" y="60.0">.</text></g>
+      <g font-size="6" opacity="0.25"><text x="172.0" y="18.9">.</text></g>
+      <g font-size="7.15" opacity="0.20"><text x="53.8" y="47.8">.</text><text x="62.1" y="56.7">.</text></g>
+      <g font-size="7.15" opacity="0.15"><text x="62.3" y="47.6">.</text><text x="53.4" y="56.6">.</text><text x="42.0 74.2" y="52.0">..</text><text x="58.0" y="35.3">.</text></g>
+      <g font-size="7.15" opacity="0.30"><text x="48.4" y="52.0">-</text><text x="58.0" y="62.1">|</text></g>
+      <g font-size="7.15" opacity="0.35"><text x="67.6" y="52.0">-</text><text x="58.0" y="41.9">|</text></g>
+      <g font-size="7.15" opacity="0.10"><text x="58.0" y="68.3">.</text></g>
+      <g font-size="13.42" opacity="0.80"><text x="58.0" y="52.0">+</text></g>
+      <g font-size="4.55" opacity="0.20"><text x="105.3" y="27.3">.</text><text x="110.6" y="33.0">.</text></g>
+      <g font-size="4.55" opacity="0.15"><text x="110.7" y="27.2">.</text><text x="105.1" y="32.9">.</text><text x="97.8 118.3" y="30.0">..</text><text x="108.0" y="19.4">.</text></g>
+      <g font-size="4.55" opacity="0.30"><text x="101.9" y="30.0">-</text><text x="108.0" y="36.4">|</text></g>
+      <g font-size="4.55" opacity="0.35"><text x="114.1" y="30.0">-</text><text x="108.0" y="23.6">|</text></g>
+      <g font-size="4.55" opacity="0.10"><text x="108.0" y="40.4">.</text></g>
+      <g font-size="8.54" opacity="0.65"><text x="108.0" y="30.0">*</text></g>
+      <g font-size="5.2" opacity="0.20"><text x="150.0" y="60.0">.</text><text x="156.0" y="66.4">.</text></g>
+      <g font-size="5.2" opacity="0.15"><text x="156.1" y="59.8">.</text><text x="149.6" y="66.4">.</text><text x="141.4 164.8" y="63.0">..</text><text x="153.0" y="50.8">.</text></g>
+      <g font-size="5.2" opacity="0.30"><text x="146.0" y="63.0">-</text><text x="153.0" y="70.4">|</text></g>
+      <g font-size="5.2" opacity="0.35"><text x="160.0" y="63.0">-</text><text x="153.0" y="55.6">|</text></g>
+      <g font-size="5.2" opacity="0.10"><text x="153.0" y="74.8">.</text></g>
+      <g font-size="9.76" opacity="0.65"><text x="153.0" y="63.0">*</text></g>
+    </g>
+  </symbol>
+  <symbol id="stars-east" viewBox="0 0 200 96">
+    <g fill="currentColor" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" dominant-baseline="central">
+      <g font-size="6" opacity="0.20"><text x="126.7" y="68.4">.</text><text x="131.5" y="70.6">.</text><text x="42.6" y="88.0">.</text><text x="169.7" y="9.4">.</text><text x="160.5" y="28.8">.</text></g>
+      <g font-size="6" opacity="0.15"><text x="72.5" y="19.6">.</text><text x="41.5" y="11.4">.</text><text x="62.5" y="16.5">.</text></g>
+      <g font-size="6" opacity="0.40"><text x="20.2" y="51.7">.</text><text x="160.3" y="35.6">:</text><text x="86.1" y="66.9">.</text><text x="37.6" y="23.8">.</text><text x="34.0" y="22.9">.</text><text x="101.8" y="16.9">.</text><text x="109.6" y="12.7">.</text><text x="135.2" y="23.7">:</text><text x="147.8" y="12.2">.</text></g>
+      <g font-size="6" opacity="0.45"><text x="24.0" y="69.3">:</text><text x="82.0" y="38.4">:</text></g>
+      <g font-size="6" opacity="0.30"><text x="158.4" y="28.0">.</text><text x="153.6" y="57.7">.</text><text x="91.5" y="67.4">.</text><text x="141.5" y="73.2">.</text><text x="112.8" y="8.6">.</text></g>
+      <g font-size="6" opacity="0.35"><text x="171.6" y="30.9">.</text><text x="14.8" y="33.3">.</text><text x="189.6" y="32.1">.</text></g>
+      <g font-size="9" opacity="0.50"><text x="143.2" y="13.1">+</text><text x="116.0" y="47.3">+</text></g>
+      <g font-size="6" opacity="0.25"><text x="31.3" y="22.3">.</text></g>
+      <g font-size="9" opacity="0.45"><text x="24.3" y="51.0">:</text><text x="45.4" y="40.2">:</text></g>
+      <g font-size="7.8" opacity="0.20"><text x="118.4" y="28.4">.</text><text x="127.4" y="38.2">.</text></g>
+      <g font-size="7.8" opacity="0.15"><text x="127.7" y="28.2">.</text><text x="118.0" y="38.0">.</text><text x="105.6 140.6" y="33.0">..</text><text x="123.0" y="14.8">.</text></g>
+      <g font-size="7.8" opacity="0.30"><text x="112.6" y="33.0">-</text><text x="123.0" y="44.0">|</text></g>
+      <g font-size="7.8" opacity="0.35"><text x="133.4" y="33.0">-</text><text x="123.0" y="22.0">|</text></g>
+      <g font-size="7.8" opacity="0.10"><text x="123.0" y="50.8">.</text></g>
+      <g font-size="14.64" opacity="0.80"><text x="123.0" y="33.0">+</text></g>
+      <g font-size="5.2" opacity="0.20"><text x="45.0" y="58.0">.</text><text x="51.0" y="64.4">.</text></g>
+      <g font-size="5.2" opacity="0.15"><text x="51.1" y="57.8">.</text><text x="44.6" y="64.4">.</text><text x="36.4 59.8" y="61.0">..</text><text x="48.0" y="48.8">.</text></g>
+      <g font-size="5.2" opacity="0.30"><text x="41.0" y="61.0">-</text><text x="48.0" y="68.4">|</text></g>
+      <g font-size="5.2" opacity="0.35"><text x="55.0" y="61.0">-</text><text x="48.0" y="53.6">|</text></g>
+      <g font-size="5.2" opacity="0.10"><text x="48.0" y="72.8">.</text></g>
+      <g font-size="9.76" opacity="0.65"><text x="48.0" y="61.0">*</text></g>
+      <g font-size="3.9" opacity="0.20"><text x="160.7" y="62.7">.</text><text x="165.2" y="67.6">.</text></g>
+      <g font-size="3.9" opacity="0.15"><text x="165.3" y="62.6">.</text><text x="160.5" y="67.5">.</text><text x="154.3 171.8" y="65.0">..</text><text x="163.0" y="55.9">.</text></g>
+      <g font-size="3.9" opacity="0.30"><text x="157.8" y="65.0">-</text><text x="163.0" y="70.5">|</text></g>
+      <g font-size="3.9" opacity="0.35"><text x="168.2" y="65.0">-</text><text x="163.0" y="59.5">|</text></g>
+      <g font-size="3.9" opacity="0.10"><text x="163.0" y="73.9">.</text></g>
+      <g font-size="7.32" opacity="0.65"><text x="163.0" y="65.0">*</text></g>
+    </g>
+  </symbol>
+  <symbol id="clouds-west" viewBox="0 0 200 96">
+    <g fill="currentColor" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" dominant-baseline="central">
+      <g font-size="6.4" opacity="0.25"><text x="26.0 30.0 42.0" y="22.0">:~~</text><text x="14.0 22.0 78.0 86.0" y="26.0">:~~~</text><text x="58.0 70.0 86.0 94.0 98.0" y="30.0">~~:~~</text><text x="66.0 110.0" y="34.0">~~</text><text x="98.0 126.0" y="38.0">::</text><text x="62.0 126.0 130.0" y="42.0">~~~</text><text x="50.0 130.0 142.0 146.0" y="46.0">~~~:</text><text x="154.0 158.0" y="50.0">~~</text><text x="22.0 162.0 170.0" y="54.0">~~~</text><text x="94.0" y="58.0">~</text><text x="30.0 58.0 66.0" y="66.0">:~~</text></g>
+      <g font-size="6.4" opacity="0.35"><text x="34.0" y="22.0">-</text><text x="26.0 42.0" y="26.0">~~</text><text x="42.0 74.0" y="30.0">-~</text><text x="50.0 78.0 94.0" y="34.0">-~-</text><text x="70.0 94.0 110.0" y="38.0">-~-</text><text x="70.0 114.0 122.0" y="42.0">~-~</text><text x="54.0" y="46.0">~</text><text x="130.0 146.0 150.0" y="50.0">~~-</text><text x="30.0" y="54.0">~</text><text x="26.0 74.0 90.0" y="58.0">---</text><text x="50.0 174.0" y="62.0">-~</text><text x="78.0 86.0 142.0 158.0" y="66.0">--~-</text></g>
+      <g font-size="6.4" opacity="0.30"><text x="38.0" y="22.0">~</text><text x="82.0" y="26.0">~</text><text x="78.0 82.0 90.0" y="30.0">~~~</text><text x="66.0 102.0 106.0 114.0 118.0" y="38.0">~~~~~</text><text x="66.0 98.0" y="42.0">~~</text><text x="66.0 126.0 138.0" y="46.0">~~~</text><text x="46.0 126.0" y="50.0">~-</text><text x="158.0 166.0" y="54.0">~~</text><text x="18.0 22.0 174.0" y="58.0">~~~</text><text x="70.0" y="62.0">~</text><text x="70.0 146.0" y="66.0">~~</text></g>
+      <g font-size="6.4" opacity="0.05"><text x="70.0" y="22.0">.</text><text x="94.0" y="26.0">:</text><text x="66.0" y="30.0">:</text><text x="62.0" y="34.0">.</text><text x="58.0" y="38.0">:</text><text x="138.0" y="42.0">.</text><text x="42.0" y="46.0">.</text></g>
+      <g font-size="6.4" opacity="0.10"><text x="78.0 90.0" y="22.0">..</text><text x="98.0" y="26.0">.</text><text x="102.0 118.0" y="30.0">:.</text><text x="42.0 106.0" y="34.0">.:</text><text x="50.0 54.0" y="42.0">..</text><text x="158.0" y="46.0">.</text><text x="162.0" y="50.0">.</text><text x="182.0" y="62.0">.</text><text x="150.0" y="66.0">.</text></g>
+      <g font-size="6.4" opacity="0.15"><text x="82.0 86.0" y="22.0">:.</text><text x="10.0 90.0" y="26.0">::</text><text x="54.0" y="34.0">:</text><text x="62.0" y="38.0">.</text><text x="26.0 38.0" y="50.0">:.</text><text x="18.0" y="54.0">.</text><text x="22.0 178.0" y="62.0">:.</text><text x="34.0 38.0 46.0 50.0" y="66.0">...:</text><text x="110.0 114.0" y="70.0">..</text></g>
+      <g font-size="6.4" opacity="0.45"><text x="30.0" y="26.0">=</text><text x="38.0" y="30.0">=</text><text x="90.0" y="38.0">=</text><text x="90.0 94.0 102.0" y="42.0">===</text><text x="90.0 98.0 110.0 122.0" y="46.0">====</text><text x="54.0 66.0 70.0 74.0 122.0 134.0 142.0" y="50.0">=======</text><text x="38.0 74.0 78.0 98.0 118.0" y="54.0">=====</text><text x="30.0 86.0 98.0 102.0 114.0 118.0 150.0 170.0" y="58.0">========</text><text x="34.0 46.0 54.0 58.0 86.0 90.0 130.0 134.0 142.0 154.0 170.0" y="62.0">===========</text><text x="94.0 98.0 102.0 110.0 114.0" y="66.0">=====</text></g>
+      <g font-size="6.4" opacity="0.55"><text x="34.0 38.0" y="26.0">++</text><text x="22.0 46.0" y="30.0">++</text><text x="78.0 82.0 86.0" y="42.0">=++</text><text x="78.0 82.0 86.0 106.0" y="46.0">==+=</text><text x="78.0 82.0 86.0 106.0 110.0 114.0" y="50.0">++=+++</text><text x="58.0 62.0 66.0 106.0 110.0 114.0 134.0 138.0 142.0" y="54.0">++++++++=</text><text x="34.0 38.0 42.0 46.0 58.0 62.0 106.0 134.0 138.0 142.0 162.0" y="58.0">+++=++=++=+</text><text x="94.0 98.0 102.0 106.0 110.0 114.0 118.0 122.0 126.0 162.0" y="62.0">+==+++=++=</text></g>
+      <g font-size="6.4" opacity="0.20"><text x="54.0 74.0" y="26.0">~:</text><text x="22.0 102.0 114.0 118.0" y="34.0">.~:~</text><text x="122.0 130.0" y="38.0">::</text><text x="134.0 150.0" y="46.0">:~</text><text x="30.0 34.0 42.0" y="50.0">:~~</text><text x="174.0" y="54.0">:</text><text x="178.0" y="58.0">:</text><text x="26.0" y="62.0">.</text><text x="54.0 154.0 166.0" y="66.0">..:</text></g>
+      <g font-size="6.4" opacity="0.40"><text x="26.0" y="30.0">-</text><text x="46.0 74.0 82.0 90.0" y="34.0">-==-</text><text x="74.0 78.0" y="38.0">=-</text><text x="74.0 106.0 110.0" y="42.0">==-</text><text x="58.0 62.0 70.0" y="46.0">--=</text><text x="50.0 94.0" y="50.0">-=</text><text x="34.0 94.0 122.0 126.0" y="54.0">-=--</text><text x="50.0 70.0 78.0 122.0" y="58.0">=--=</text><text x="30.0 42.0 62.0 66.0 74.0 138.0 146.0 150.0" y="62.0">--=-===-</text><text x="74.0 106.0 122.0 130.0 134.0 138.0" y="66.0">==--==</text></g>
+      <g font-size="6.4" opacity="0.50"><text x="30.0 34.0 54.0" y="30.0">===</text><text x="82.0 86.0" y="38.0">==</text><text x="74.0 94.0 102.0" y="46.0">===</text><text x="58.0 62.0 98.0 118.0" y="50.0">====</text><text x="46.0 70.0 82.0 86.0 90.0 102.0 130.0 146.0" y="54.0">========</text><text x="54.0 66.0 82.0 130.0 146.0 154.0 158.0 166.0" y="58.0">=======+</text><text x="38.0 82.0 166.0" y="62.0">===</text><text x="118.0" y="66.0">+</text></g>
+    </g>
+  </symbol>
+  <symbol id="clouds-east" viewBox="0 0 200 96">
+    <g fill="currentColor" font-family="ui-monospace,Menlo,monospace" text-anchor="middle" dominant-baseline="central">
+      <g font-size="6.4" opacity="0.10"><text x="122.0" y="14.0">.</text><text x="126.0" y="18.0">:</text><text x="138.0 142.0" y="22.0">..</text><text x="158.0" y="26.0">.</text><text x="86.0 166.0" y="30.0">..</text><text x="70.0 166.0 170.0 174.0 178.0 182.0" y="34.0">..:...</text><text x="190.0" y="38.0">:</text><text x="102.0 178.0" y="54.0">..</text><text x="62.0 78.0" y="66.0">..</text></g>
+      <g font-size="6.4" opacity="0.05"><text x="110.0 138.0" y="18.0">..</text><text x="82.0 86.0 162.0" y="26.0">...</text><text x="50.0" y="42.0">:</text><text x="38.0 46.0" y="58.0">..</text></g>
+      <g font-size="6.4" opacity="0.25"><text x="114.0 122.0 130.0" y="18.0">~~:</text><text x="110.0 118.0" y="22.0">~~</text><text x="98.0 102.0 110.0 142.0 150.0" y="26.0">~:~~~</text><text x="106.0 158.0" y="30.0">~~</text><text x="62.0" y="38.0">~</text><text x="66.0 86.0" y="50.0">~~</text><text x="110.0 138.0 150.0" y="54.0">~~~</text><text x="42.0 50.0" y="62.0">~~</text><text x="34.0" y="66.0">:</text><text x="82.0" y="74.0">~</text><text x="30.0" y="78.0">~</text></g>
+      <g font-size="6.4" opacity="0.15"><text x="118.0" y="18.0">:</text><text x="90.0 94.0 154.0" y="26.0">:::</text><text x="82.0" y="30.0">.</text><text x="74.0" y="34.0">:</text><text x="186.0" y="38.0">.</text><text x="54.0" y="42.0">~</text><text x="190.0" y="46.0">.</text><text x="186.0" y="50.0">.</text><text x="90.0 94.0 118.0" y="54.0">..:</text><text x="34.0" y="62.0">:</text><text x="30.0" y="66.0">:</text><text x="18.0 86.0" y="70.0">.:</text><text x="14.0 86.0" y="74.0">..</text><text x="74.0 78.0" y="78.0">:.</text></g>
+      <g font-size="6.4" opacity="0.20"><text x="134.0" y="18.0">~</text><text x="106.0" y="22.0">:</text><text x="138.0 146.0" y="26.0">:~</text><text x="82.0" y="34.0">:</text><text x="58.0" y="38.0">:</text><text x="98.0 122.0 142.0 146.0 154.0" y="54.0">....:</text><text x="58.0" y="62.0">:</text><text x="82.0" y="70.0">~</text><text x="26.0" y="78.0">.</text></g>
+      <g font-size="6.4" opacity="0.30"><text x="114.0 122.0 134.0" y="22.0">~~~</text><text x="114.0 134.0" y="26.0">~-</text><text x="90.0 102.0 138.0 146.0 150.0 154.0 162.0" y="30.0">~~~~~~~</text><text x="86.0 162.0" y="34.0">~~</text><text x="74.0 78.0 162.0 182.0" y="38.0">~~~~</text><text x="186.0 190.0" y="42.0">~~</text><text x="54.0" y="46.0">~</text><text x="182.0" y="50.0">~</text><text x="106.0" y="54.0">~</text><text x="38.0 46.0 54.0" y="62.0">~~~</text><text x="70.0 74.0" y="66.0">~~</text><text x="38.0" y="70.0">~</text><text x="18.0" y="74.0">~</text><text x="70.0" y="78.0">~</text></g>
+      <g font-size="6.4" opacity="0.35"><text x="126.0 130.0" y="22.0">-~</text><text x="130.0" y="26.0">-</text><text x="94.0 110.0 142.0" y="30.0">--~</text><text x="106.0 142.0 158.0" y="34.0">-~-</text><text x="70.0 82.0 166.0 178.0" y="38.0">~~~-</text><text x="58.0 134.0" y="42.0">--</text><text x="58.0 62.0 106.0 110.0 158.0 186.0" y="46.0">------</text><text x="74.0 90.0 166.0 170.0" y="50.0">----</text><text x="114.0 126.0 130.0 134.0" y="54.0">----</text><text x="38.0 58.0" y="66.0">~-</text><text x="22.0 58.0 78.0" y="70.0">~-~</text><text x="46.0 50.0 54.0 58.0" y="74.0">~~~-</text><text x="66.0" y="78.0">~</text></g>
+      <g font-size="6.4" opacity="0.40"><text x="118.0" y="26.0">-</text><text x="98.0 130.0 134.0" y="30.0">--=</text><text x="90.0 102.0 138.0 150.0" y="34.0">-===</text><text x="134.0 138.0 142.0 170.0" y="38.0">--=-</text><text x="62.0 90.0 110.0 182.0" y="42.0">-==-</text><text x="66.0 90.0 146.0 154.0" y="46.0">=-=-</text><text x="78.0 94.0 102.0 154.0 162.0 174.0 178.0" y="50.0">-=-==--</text><text x="54.0" y="66.0">-</text><text x="34.0 54.0" y="70.0">--</text><text x="38.0 74.0" y="74.0">==</text><text x="46.0 62.0" y="78.0">=-</text></g>
+      <g font-size="6.4" opacity="0.45"><text x="126.0" y="26.0">=</text><text x="114.0" y="30.0">=</text><text x="94.0 98.0 110.0 134.0 146.0" y="34.0">=====</text><text x="86.0 90.0 106.0 114.0 158.0 174.0" y="38.0">-=====</text><text x="66.0 70.0 114.0 118.0 138.0 142.0 158.0 162.0 178.0" y="42.0">=========</text><text x="86.0 114.0 126.0 134.0 138.0 178.0 182.0" y="46.0">=======</text><text x="98.0 106.0 146.0 158.0" y="50.0">====</text><text x="42.0" y="66.0">=</text><text x="26.0 30.0 62.0 74.0" y="70.0">====</text><text x="22.0 26.0" y="74.0">==</text><text x="34.0 38.0 42.0 50.0" y="78.0">====</text></g>
+      <g font-size="6.4" opacity="0.55"><text x="118.0" y="30.0">=</text><text x="118.0 122.0 126.0" y="34.0">=++</text><text x="98.0 102.0 122.0 126.0 130.0 146.0 150.0 154.0" y="38.0">+=+++++=</text><text x="74.0 78.0 82.0 94.0 98.0 102.0 122.0 126.0 146.0 150.0 166.0 170.0 174.0" y="42.0">=++=====+==++</text><text x="74.0 78.0 94.0 98.0 166.0" y="46.0">++=++</text><text x="114.0 118.0 122.0 126.0 130.0 134.0 138.0 142.0" y="50.0">++=++++=</text><text x="46.0 50.0" y="66.0">++</text><text x="42.0 46.0 50.0 70.0" y="70.0">=+++</text><text x="34.0 66.0" y="74.0">=+</text></g>
+      <g font-size="6.4" opacity="0.50"><text x="122.0" y="30.0">=</text><text x="114.0 130.0 154.0" y="34.0">===</text><text x="110.0 118.0" y="38.0">==</text><text x="86.0 106.0 130.0 154.0" y="42.0">====</text><text x="70.0 82.0 102.0 118.0 122.0 130.0 142.0 150.0 162.0 170.0 174.0" y="46.0">======+====</text><text x="110.0 150.0" y="50.0">==</text><text x="70.0" y="74.0">=</text><text x="58.0" y="78.0">=</text></g>
+    </g>
+  </symbol>
+</svg>

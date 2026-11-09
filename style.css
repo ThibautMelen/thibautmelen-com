@@ -125,22 +125,21 @@ a:focus-visible, button:focus-visible {
   user-select: none;
 }
 
-.margin-art {
+.margin-sky-art {
   position: absolute;
-  margin: 0;
+  width: clamp(5rem, 18vw, 7rem);
+  height: auto;
   color: var(--ascii-ink);
-  font: 500 .34rem/1.1 ui-monospace, "SF Mono", Menlo, monospace;
-  white-space: pre;
 }
 
-.margin-stars {
+.margin-sky-east {
   inset-block-start: .5rem;
   inset-inline-end: .5rem;
-  opacity: .43;
 }
 
-[data-theme="dark"] :is(.margin-stars, .margin-stars-west) { opacity: .68; }
-.margin-stars-west, .margin-sea, .margin-supernova { display: none; }
+.sky-stars, .margin-sky-west, .margin-sea, .margin-supernova { display: none; }
+[data-theme="dark"] .sky-clouds { display: none; }
+[data-theme="dark"] .sky-stars { display: inline; }
 
 .margin-sea, .margin-supernova {
   pointer-events: none;
@@ -148,26 +147,28 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (min-width: 56rem) {
-  .margin-art { font-size: clamp(.375rem, .6vw, .46875rem); }
+  .margin-sky-art { width: clamp(8rem, 13vw, 11rem); }
 
-  .margin-stars {
+  .margin-sky-east {
     inset-block-start: max(.75rem, var(--rail-top) - 4.5rem);
     inset-inline-start: calc(100% + 3rem);
     inset-inline-end: auto;
   }
 
-  .margin-stars-west {
+  .margin-sky-west {
     display: block;
     inset-block-start: max(.75rem, var(--rail-top) - 6rem);
     inset-inline-end: calc(100% + clamp(2rem, 36vw - 17rem, 15rem));
-    opacity: .43;
   }
 
   .margin-sea {
+    position: absolute;
     display: block;
     inset-block-start: -2.5rem;
     inset-inline-start: calc(var(--rail-width) + clamp(1.75rem, 5vw, 3.25rem));
-    opacity: .57;
+    width: clamp(8rem, calc((100vw - var(--rail-width)) / 2 - 3.75rem), 12.5rem);
+    height: auto;
+    overflow: visible;
   }
 
   .margin-supernova {
@@ -924,6 +925,60 @@ a:focus-visible, button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .social-link, .social-arrow { transition: none; }
   .social-link:hover .social-arrow { transform: none; }
+}
+
+.margin-sea {
+  --boat-rig: #30459c;
+  --boat-hull: #233883;
+  --boat-sail: #546bc1;
+  --boat-glint: #3b80b8;
+  --boat-water: #5874c2;
+  font: 500 6.2px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+[data-theme="dark"] .margin-sea {
+  --boat-rig: #afbdff;
+  --boat-hull: #829cff;
+  --boat-sail: #a1afe8;
+  --boat-glint: #90d1f3;
+  --boat-water: #819cf2;
+}
+
+.boat-rig { fill: var(--boat-rig); }
+.boat-hull { fill: var(--boat-hull); }
+.boat-sail { fill: var(--boat-sail); }
+.boat-glint { fill: var(--boat-glint); }
+.boat-water { fill: var(--boat-water); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .margin-sea[data-boat-ready] .sailboat-vessel {
+    transform-box: view-box;
+    transform-origin: 53% 69%;
+    animation: sailboat-roll 7.6s ease-in-out infinite paused;
+  }
+
+  .margin-sea[data-boat-ready] .sailboat-wake {
+    animation: sailboat-wake 5.4s ease-in-out infinite paused;
+  }
+
+  .margin-sea[data-boat-running] :is(.sailboat-vessel, .sailboat-wake) {
+    animation-play-state: running;
+  }
+}
+
+@keyframes sailboat-roll {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-1px, -2.4px) rotate(-2.6deg); }
+  54% { transform: translate(1.4px, 2px) rotate(2.8deg); }
+  79% { transform: translate(.5px, -.9px) rotate(-1.1deg); }
+}
+
+@keyframes sailboat-wake {
+  0%, 100% { transform: translate(0, 0); opacity: 1; }
+  46% { transform: translate(-3px, 1.1px); opacity: .77; }
+  73% { transform: translate(1.1px, -.9px); opacity: .90; }
 }
 
 /* The last illustration sits outside the reading rail. */
