@@ -409,7 +409,14 @@ a:focus-visible, button:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   .arrival-spectrum {
     --spectrum-duration: 1080ms;
+    --spectrum-texture: url("./assets/arrival-spectrum.webp");
+    --spectrum-opacity: 1;
     display: block;
+  }
+
+  [data-theme="dark"] .arrival-spectrum {
+    --spectrum-texture: url("./assets/arrival-spectrum-night.webp");
+    --spectrum-opacity: .54;
   }
 
   /* The color and cover travel together on opposite sides of the page. */
@@ -420,9 +427,11 @@ a:focus-visible, button:focus-visible {
     animation: arrival-sweep var(--spectrum-duration) linear both;
   }
 
-  .arrival-front { z-index: -1; }
+  .arrival-front {
+    z-index: -1;
+    opacity: var(--spectrum-opacity);
+  }
   .arrival-curtain { z-index: 2; }
-  [data-theme="dark"] .arrival-front { opacity: .32; }
 
   .rail:focus-within + .arrival-spectrum > div { clip-path: inset(50%); }
 
@@ -456,7 +465,7 @@ a:focus-visible, button:focus-visible {
   .arrival-colors::before, .arrival-colors > span, .arrival-colors::after {
     position: absolute;
     inset: 0;
-    background: url("./assets/arrival-spectrum.webp") center top / 100% 300% no-repeat;
+    background: var(--spectrum-texture) center top / 100% 300% no-repeat;
     animation-duration: var(--spectrum-duration);
     animation-fill-mode: both;
   }
