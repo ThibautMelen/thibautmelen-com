@@ -66,39 +66,53 @@ function traceOnEntry(nodes) {
   for (const node of nodes) observer.observe(node);
 }
 
-export function traceArrival(entrance) {
+export function traceArrival(entrance, sweep) {
   const curtain = entrance.querySelector(".arrival-curtain");
+  const front = entrance.querySelector(".arrival-front");
   const below = [];
   const visible = new Map();
   const viewportHeight = innerHeight;
   const openingEdge = curtain.getBoundingClientRect().top;
-  const hold = Math.min(118, viewportHeight * .14);
+  const duration = sweep.effect.getComputedTiming().endTime;
+  // Match the travel window of arrival-wash, then keep the whole drawing in color.
+  const washStart = .33;
+  const washEnd = .76;
 
   for (const node of document.querySelectorAll(traceTargets)) {
     const { width, height, top, bottom } = node.getBoundingClientRect();
     if (!width || !height || bottom <= 0) continue;
     if (top >= viewportHeight) below.push(node);
     else if (openingEdge >= Math.min(bottom, viewportHeight)) {
-      visible.set(node, Math.max(0, top) - hold);
+      const center = (Math.max(0, top) + Math.min(bottom, viewportHeight)) / 2;
+      visible.set(node, {
+        colorEdge: center + viewportHeight * .08,
+        restoreAt: .84 + .12 * (1 - center / viewportHeight),
+        colored: false,
+      });
     }
   }
   for (const node of visible.keys()) node.classList.add("arrival-inked");
 
   let frame;
-  function reveal() {
-    const edge = curtain.getBoundingClientRect().top;
-    for (const [node, boundary] of visible) {
-      if (edge > boundary) continue;
-      node.classList.remove("arrival-inked");
-      visible.delete(node);
+  function paint() {
+    const progress = sweep.currentTime / duration;
+    const edge = progress >= washStart && progress < washEnd ? front.getBoundingClientRect().top : Infinity;
+    for (const [node, ink] of visible) {
+      if (progress >= ink.restoreAt) {
+        node.classList.remove("arrival-inked", "arrival-colored");
+        visible.delete(node);
+      } else if (!ink.colored && (progress >= washEnd || edge <= ink.colorEdge)) {
+        node.classList.add("arrival-colored");
+        ink.colored = true;
+      }
     }
-    if (visible.size) frame = requestAnimationFrame(reveal);
+    if (visible.size) frame = requestAnimationFrame(paint);
   }
 
-  if (visible.size) frame = requestAnimationFrame(reveal);
+  if (visible.size) frame = requestAnimationFrame(paint);
   return (complete) => {
     cancelAnimationFrame(frame);
-    for (const node of visible.keys()) node.classList.remove("arrival-inked");
+    for (const node of visible.keys()) node.classList.remove("arrival-inked", "arrival-colored");
     if (complete) traceOnEntry(below);
   };
 }

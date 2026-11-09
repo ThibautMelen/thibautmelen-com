@@ -469,6 +469,12 @@
         <feFlood class="arrival-etch-ink" flood-color="#2953be"/>
         <feComposite in2="etching" operator="in"/>
       </filter>
+      <filter id="arrival-prism" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+        <feFlood flood-color="#5663d8" result="base-ink"/>
+        <feImage href="./assets/arrival-prism.svg" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="spectrum"/>
+        <feMerge result="ink"><feMergeNode in="base-ink"/><feMergeNode in="spectrum"/></feMerge>
+        <feComposite in="ink" in2="SourceAlpha" operator="in"/>
+      </filter>
       <filter id="ascii-prism" x="-8%" y="-10%" width="116%" height="120%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
         <feFlood result="blue"/>
         <feFlood result="green"/>
@@ -498,10 +504,9 @@
   </svg>
   <div class="arrival-spectrum" aria-hidden="true">
     <div class="arrival-front">
-      <div class="arrival-pencil"></div>
       <div class="arrival-colors"><span></span></div>
     </div>
-    <div class="arrival-curtain"></div>
+    <div class="arrival-curtain"><div class="arrival-pencil"></div></div>
   </div>
 </body>
 </html>

@@ -821,7 +821,7 @@ function mountWithArrival() {
   }
 
   const release = mount(true);
-  const settleInk = traceArrival(entrance);
+  const settleInk = traceArrival(entrance, sweep);
   const events = new AbortController();
   const listener = { signal: events.signal, passive: true, capture: true };
   const { innerWidth: width, innerHeight: height } = window;
