@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. The HTML and CSS render the introduction and five app links. The scripts enhance the page with an ASCII windmill and an orbiting set of app icons.
+Thibaut Mélen’s one-page portfolio. The HTML and CSS render the introduction and five app links. The scripts enhance the page with an ASCII windmill and an interactive app orbit.
 
 ## Preview
 
@@ -9,7 +9,8 @@ From this checkout, run `python3 -m http.server 8062 --bind 127.0.0.1` and open 
 - Edit the English copy and app destinations in `index.html`.
 - Edit the palette, layout, typography, and orbit styling in `style.css`.
 - Edit the coastal model and motion in `coastal-scene.js`. The matching scene poster is `assets/coastal-still.svg`.
-- Edit the orbit and motion toggle in `app-orbits.js`.
+- Edit drag, release, selection, and the motion toggle in `app-orbits.js`.
+- Edit the glass, cursor reticle, and selector finish in `orbit-effects.css`.
 
 ## Assets
 

@@ -8,6 +8,7 @@ const turn = Math.PI * 2;
 const ink = "#091887";
 const waterInk = "#2249cf";
 const glyphs = ".:~-=+*x%#@";
+const wakeDuration = .96;
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 
@@ -272,7 +273,18 @@ function sampleWater(data, reflection, offset, opacity) {
   return wave + reflection.density[offset] * opacity * (1 - wave);
 }
 
-function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline) {
+function wakeSheen(wake, x, y) {
+  const across = (x - wake.x) * wake.direction;
+  if (across < -18) return 0;
+  // Foreshorten the wavefront to sit on the same plane as the shore.
+  const depth = (y - wake.y - across * .105) * 2.65;
+  const distance = Math.hypot(across, depth) - wake.radius;
+  const crest = clamp(1 - Math.abs(distance) / wake.band);
+  const trail = clamp(1 - Math.abs(distance + 14) / (wake.band * 1.4));
+  return (crest ** 2 + .23 * trail ** 2) * wake.energy * clamp((across + 18) / 35);
+}
+
+function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline, wake) {
   const columns = solid.columns / 2;
   const rows = solid.rows / 2;
   const stepX = width / columns;
@@ -300,12 +312,15 @@ function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline
       const hasSolid = solid.density[offset] + solid.density[offset + 1]
         + solid.density[offset + stride] + solid.density[offset + stride + 1] > .16;
       const x = (column + .5) * stepX;
-      const index = Math.min(glyphs.length - 1, Math.floor(tone * (hasSolid ? 13.1 : 12.1)));
+      const glint = wake && !hasSolid ? wakeSheen(wake, x, y) : 0;
+      const luminousTone = tone + .115 * glint;
+      const index = Math.min(glyphs.length - 1, Math.floor(luminousTone * (hasSolid ? 13.1 : 12.1)));
       const wave = .67 - y / height * .59 + x / width * .28;
       const arrive = clamp((reveal - wave) * 3.5);
       const sheen = reveal < 1 ? .09 * clamp(1 - Math.abs(reveal - wave - .18) * 6) : 0;
       context.fillStyle = hasSolid ? ink : waterInk;
-      context.globalAlpha = clamp(.16 + tone * 1.49 + sheen, 0, .99) * (.32 + .68 * arrive) * edgeFade;
+      context.globalAlpha = clamp(.16 + luminousTone * 1.49 + sheen + .12 * glint, 0, .99)
+        * (.32 + .68 * arrive) * edgeFade;
       context.fillText(glyphs[index], x, y);
     }
   }
@@ -337,6 +352,7 @@ function mount() {
   let pitch = 0;
   let targetYaw = 0;
   let targetPitch = 0;
+  let settling = null;
 
   function render() {
     const time = motion.matches ? 0 : elapsed;
@@ -352,8 +368,25 @@ function mount() {
     sampleMesh(solid, model, view);
     sampleMesh(reflection, model, reflect);
     const reveal = motion.matches || (paused && elapsed === 0) ? 1 : clamp(time / 1.13);
+    let wake = null;
+    if (settling) {
+      const phase = (time - settling.started) / wakeDuration;
+      if (phase >= 1) {
+        settling = null;
+      } else {
+        const [x, y] = view([0, 0, .56]);
+        wake = {
+          x,
+          y,
+          direction: settling.direction,
+          radius: 10 + 170 * (1 - (1 - phase) ** 1.4),
+          band: 10 + phase * 5,
+          energy: clamp(phase * 11) * (1 - phase) ** 1.28,
+        };
+      }
+    }
     drawGlyphs(context, sampler.getImageData(0, 0, raster.width, raster.height),
-      solid, reflection, reveal, time, view([0, 0, 0])[1]);
+      solid, reflection, reveal, time, view([0, 0, 0])[1], wake);
   }
 
   function resize() {
@@ -404,8 +437,12 @@ function mount() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     previous = null;
-    if (!visible || document.hidden || events.signal.aborted) return;
+    if (!visible || document.hidden || events.signal.aborted) {
+      settling = null;
+      return;
+    }
     if (motion.matches) {
+      settling = null;
       yaw = 0;
       pitch = 0;
       safeRender();
@@ -443,6 +480,11 @@ function mount() {
   document.addEventListener("portfolio-motion", (event) => {
     paused = event.detail?.paused === true;
     update();
+  }, listener);
+  document.addEventListener("portfolio-orbit-settle", (event) => {
+    if (!visible || document.hidden || paused || motion.matches) return;
+    const direction = event.detail?.direction;
+    if (direction === 1 || direction === -1) settling = { direction, started: elapsed };
   }, listener);
   motion.addEventListener("change", update, listener);
   canvas.addEventListener("contextlost", dispose, listener);
