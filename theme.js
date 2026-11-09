@@ -1,4 +1,5 @@
 import { mountThemeGlyph } from "./theme-glyph.js";
+import { createThemeBurst } from "./theme-burst.js";
 
 const key = "portfolio-theme";
 const root = document.documentElement;
@@ -9,6 +10,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const valid = (theme) => theme === "dark" || theme === "light";
 let preference;
 let transition;
+let burst;
 
 try { preference = localStorage.getItem(key); } catch {}
 
@@ -22,16 +24,20 @@ function applyTheme() {
 }
 
 function applyImmediately() {
-  transition?.skipTransition();
+  const active = transition;
+  transition = undefined;
+  active?.skipTransition();
+  burst?.stop();
+  burst = undefined;
   applyTheme();
 }
 
-button.addEventListener("click", () => {
+function toggleTheme() {
   const selected = valid(preference) ? preference : root.dataset.theme;
   preference = selected === "dark" ? "light" : "dark";
   try { localStorage.setItem(key, preference); } catch {}
 
-  if (reduced.matches || document.hidden || transition || typeof document.startViewTransition !== "function") {
+  if (reduced.matches || document.hidden || transition) {
     applyImmediately();
     return;
   }
@@ -39,17 +45,59 @@ button.addEventListener("click", () => {
   const bounds = button.getBoundingClientRect();
   const x = bounds.left + bounds.width / 2;
   const y = bounds.top + bounds.height / 2;
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  root.style.setProperty("--theme-origin", `${x}px ${y}px`);
-  root.style.setProperty("--theme-radius", `${Math.ceil(radius)}px`);
+  burst?.stop();
 
-  const current = document.startViewTransition(applyTheme);
+  function update() {
+    applyTheme();
+    if (!reduced.matches && !document.hidden) {
+      burst = createThemeBurst(x, y, () => { burst = undefined; });
+    }
+  }
+
+  if (typeof document.startViewTransition !== "function") {
+    update();
+    burst?.play();
+    return;
+  }
+
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.style.setProperty("--theme-x", x + "px");
+  root.style.setProperty("--theme-y", y + "px");
+  root.style.setProperty("--theme-radius", Math.ceil((radius + 4) / .92) + "px");
+  root.style.setProperty("--theme-before", themeColor.content);
+
+  let current;
+  try {
+    current = document.startViewTransition(() => {
+      if (transition === current) update();
+    });
+  } catch {
+    update();
+    burst?.play();
+    return;
+  }
   transition = current;
-  const finish = () => {
-    if (transition === current) transition = undefined;
+  const play = () => {
+    if (transition === current) burst?.play();
   };
-  current.ready.catch(() => {});
+  const finish = () => {
+    if (transition !== current) return;
+    burst?.play();
+    transition = undefined;
+  };
+  current.ready.then(play, () => {});
   current.finished.then(finish, finish);
+}
+
+button.addEventListener("click", toggleTheme);
+
+// The view transition temporarily intercepts clicks on the captured button.
+document.addEventListener("click", (event) => {
+  if (!transition || event.target !== root || !event.detail) return;
+  const { left, top, right, bottom } = button.getBoundingClientRect();
+  if (event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom) {
+    toggleTheme();
+  }
 });
 
 system.addEventListener("change", () => {
@@ -57,7 +105,11 @@ system.addEventListener("change", () => {
 });
 
 reduced.addEventListener("change", ({ matches }) => {
-  if (matches) transition?.skipTransition();
+  if (matches) applyImmediately();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && (transition || burst)) applyImmediately();
 });
 
 window.addEventListener("storage", (event) => {

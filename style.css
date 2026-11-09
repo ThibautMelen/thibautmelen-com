@@ -93,6 +93,13 @@ a:focus-visible, button:focus-visible {
   pointer-events: none;
 }
 
+.theme-burst {
+  position: fixed;
+  z-index: 3;
+  pointer-events: none;
+  view-transition-name: theme-burst;
+}
+
 .arrival-spectrum { display: none; }
 
 .rail {
@@ -535,19 +542,55 @@ a:focus-visible, button:focus-visible {
     transition-duration: 90ms;
   }
 
-  ::view-transition-old(root), ::view-transition-new(root) {
-    animation: none;
+  ::view-transition-old(root), ::view-transition-new(root), ::view-transition-new(theme-burst) {
     mix-blend-mode: normal;
   }
 
+  ::view-transition-image-pair(root) {
+    background: var(--theme-before);
+  }
+
+  ::view-transition-old(root) {
+    animation: theme-defocus 640ms ease both;
+  }
+
   ::view-transition-new(root) {
-    animation: theme-reveal 480ms cubic-bezier(.22, 1, .36, 1) both;
+    mask-image: radial-gradient(closest-side, #000 92%, transparent);
+    mask-repeat: no-repeat;
+    animation: theme-reveal 640ms cubic-bezier(.22, .79, .25, 1) both;
+  }
+
+  ::view-transition-group(theme-burst) {
+    z-index: 1;
+    animation: none;
+  }
+
+  ::view-transition-new(theme-burst) {
+    animation: none;
   }
 }
 
 @keyframes theme-reveal {
-  from { clip-path: circle(0 at var(--theme-origin)); }
-  to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+    mask-position: var(--theme-x) var(--theme-y);
+    mask-size: 0 0;
+    filter: blur(2.6px);
+  }
+  42% { filter: blur(.4px); }
+  66% { filter: blur(0); }
+  to {
+    clip-path: circle(var(--theme-radius) at var(--theme-x) var(--theme-y));
+    mask-position: calc(var(--theme-x) - var(--theme-radius)) calc(var(--theme-y) - var(--theme-radius));
+    mask-size: calc(var(--theme-radius) * 2) calc(var(--theme-radius) * 2);
+    filter: blur(0);
+  }
+}
+
+@keyframes theme-defocus {
+  0%, 100% { filter: blur(0); }
+  24% { filter: blur(1.8px); }
+  65% { filter: blur(.55px); }
 }
 
 @keyframes arrival-sweep {
