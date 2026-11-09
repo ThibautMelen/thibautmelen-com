@@ -1,3 +1,5 @@
+import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
+
 const figure = document.querySelector(".coastal-scene");
 const canvas = figure?.querySelector(".scene-canvas");
 const poster = figure?.querySelector(".scene-poster");
@@ -5,14 +7,6 @@ const poster = figure?.querySelector(".scene-poster");
 const width = 440;
 const height = 250;
 const turn = Math.PI * 2;
-const palettes = {
-  light: ["#091887", "#1d47c9",
-    "#1767bb", "#008dbd", "#039da8", "#009671", "#469a5a", "#818d32",
-    "#b17b0d", "#c96116", "#d64c3d", "#ce3c70", "#a841a1", "#7848c6", "#5653c4"],
-  dark: ["#a5b7ff", "#7898f8",
-    "#83a7ff", "#51c5ff", "#3fd9e5", "#47e9bd", "#96e0ab", "#c6de84",
-    "#ffcf75", "#ffb080", "#ff9b88", "#ff8fbe", "#eaa1ff", "#b6a0ff", "#9cacf8"],
-};
 const glyphs = ".:~-=+*x%#@";
 const stillAngle = .70;
 const wakeDuration = 1.25;
@@ -22,8 +16,6 @@ const smooth = (value) => {
   const progress = clamp(value);
   return progress * progress * (3 - 2 * progress);
 };
-
-const currentPalette = () => document.documentElement.dataset.theme === "dark" ? palettes.dark : palettes.light;
 
 const seaLanes = Array.from({ length: 26 }, (_, lane) => {
   const z = -3.7 + lane * .278;
@@ -364,7 +356,8 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
   const stride = solid.columns;
   const data = samples.data;
   const density = (offset, opacity) => solid.density[offset] || sampleWater(data, reflection, offset, opacity);
-  const { image, cellWidth, cellHeight, glyphWidth, glyphHeight, palette } = atlas;
+  const { image, cellWidth, cellHeight, glyphWidth, glyphHeight } = atlas;
+  const refraction = {};
   const radiusX = lens?.touch ? 96 : 84;
   const radiusY = lens?.touch ? 82 : 72;
   context.clearRect(0, 0, width, height);
@@ -397,14 +390,11 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
         const lensX = (x - lens.x) / radiusX;
         const distance = lensX * lensX + lensYSquared;
         if (distance < 1) {
-          const feather = (1 - smooth(distance)) * lens.level;
-          const wave = Math.sin((distance * 1.48 - lens.phase) * turn + lensX * 1.9);
-          const color = clamp(.49 + lensX * .57 + lensY * .43 + wave * .21);
-          colorRow = 2 + Math.round(color * (palette.length - 3));
-          chroma = clamp(feather * 1.25);
-          const warp = feather * (lens.touch ? 21 : 2);
-          glyphX += warp * (lensX * wave - lensY * .18);
-          glyphY += warp * (lensY * wave * .82 + lensX * .18);
+          sampleRefraction(lens, lensX, lensY, distance, refraction);
+          chroma = refraction.chroma;
+          colorRow = refraction.row;
+          glyphX += refraction.dx;
+          glyphY += refraction.dy;
         }
       }
       if (chroma < .98) {

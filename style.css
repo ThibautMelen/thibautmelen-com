@@ -21,7 +21,6 @@
   --line: #e0e5ef;
   --underline: #a4b1ea;
   --ascii-ink: #3349a6;
-  --theme-ink: #986018;
   --surface: #f3f5f9;
   --surface-hover: #eef2f8;
   --surface-pressed: #e4ebf6;
@@ -45,7 +44,6 @@
   --line: #2c3b59;
   --underline: #6b85da;
   --ascii-ink: #a0b3fc;
-  --theme-ink: #b9cbff;
   --surface: #151f34;
   --surface-hover: #202f4a;
   --surface-pressed: #2b3b5c;
@@ -70,18 +68,17 @@ a:focus-visible, button:focus-visible {
 .theme-toggle {
   position: absolute;
   z-index: 1;
-  inset-block-start: var(--rail-top);
-  inset-inline-start: clamp(-1.25rem, 2.25rem + (var(--rail-width) - 100vw) / 2, .75rem);
+  inset-block-start: calc(var(--rail-top) + clamp(.75rem, 2.15vw, 1.5rem));
+  inset-inline-start: clamp(.875rem, 3.5rem + (var(--rail-width) - 100vw) / 2, 2rem);
   display: flex;
   align-items: center;
   justify-content: center;
-  inline-size: 3.75rem;
-  block-size: 3.75rem;
+  inline-size: 4.5rem;
+  block-size: 4.25rem;
   padding: 0;
   border: 0;
   border-radius: .5rem;
   background: transparent;
-  color: var(--theme-ink);
   cursor: pointer;
   touch-action: manipulation;
   transform: translate(-50%, -50%);
@@ -91,13 +88,10 @@ a:focus-visible, button:focus-visible {
 
 .theme-glyph {
   flex: none;
-  font: 600 clamp(.33rem, 1.38vw, .38rem)/.82 ui-monospace, "SF Mono", Menlo, monospace;
-  text-align: start;
-  white-space: pre;
-  user-select: none;
+  inline-size: clamp(4.5rem, 19vw, 5.25rem);
+  block-size: auto;
+  pointer-events: none;
 }
-
-.theme-toggle:active .theme-glyph { opacity: .8; }
 
 .arrival-spectrum { display: none; }
 
@@ -540,8 +534,6 @@ a:focus-visible, button:focus-visible {
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .dock-link:hover:not(:active, [data-pressed]) img { transform: translateY(-2px) scale(1.025); }
-  .theme-glyph { transition: transform 180ms ease; }
-  .theme-toggle:hover .theme-glyph { transform: scale(1.05); }
 }
 
 @media (max-width: 31rem) {

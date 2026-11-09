@@ -1,3 +1,5 @@
+import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
+
 const shades = " .:-=+*#%@";
 const fullTurn = Math.PI * 2;
 const craters = [
@@ -57,32 +59,127 @@ function draw(dark, angle) {
     }
     lines.push(line);
   }
-  return lines.join("\n");
+  return lines;
 }
 
 export function mountThemeGlyph(button, reduced) {
   const glyph = button.querySelector(".theme-glyph");
+  const context = glyph.getContext("2d");
+  if (!context) return;
+
+  const width = glyph.width / 2;
+  const height = glyph.height / 2;
+  const refraction = {};
   let angle = 0;
-  let timer;
+  let frame = 0;
   let previous = 0;
   let visible = false;
   let arriving = false;
+  let lens;
+
+  context.scale(2, 2);
+  context.font = '500 6.2px ui-monospace, "SF Mono", Menlo, monospace';
+  context.textAlign = "center";
+  context.textBaseline = "middle";
 
   function paint() {
-    const next = draw(document.documentElement.dataset.theme === "dark", reduced.matches ? 0 : angle);
-    if (glyph.textContent !== next) glyph.textContent = next;
+    const palette = currentPalette();
+    const lines = draw(document.documentElement.dataset.theme === "dark", reduced.matches ? 0 : angle);
+    const radiusX = lens?.touch ? 34 : 26;
+    const radiusY = lens?.touch ? 31 : 24;
+    context.clearRect(0, 0, width, height);
+    for (let row = 0; row < lines.length; row++) {
+      const line = lines[row];
+      for (let column = 0; column < line.length; column++) {
+        const character = line[column];
+        if (character === " ") continue;
+        let x = (column + .5) * width / line.length;
+        let y = (row + .5) * height / lines.length;
+        let chroma = 0;
+        if (lens) {
+          const dx = (x - lens.x) / radiusX;
+          const dy = (y - lens.y) / radiusY;
+          const distance = dx * dx + dy * dy;
+          if (distance < 1) {
+            sampleRefraction(lens, dx, dy, distance, refraction);
+            chroma = refraction.chroma;
+            x += refraction.dx * .36;
+            y += refraction.dy * .36;
+          }
+        }
+
+        context.fillStyle = palette[character === "." || character === ":" ? 1 : 0];
+        context.globalAlpha = 1 - chroma;
+        context.fillText(character, x, y);
+        if (chroma > .015) {
+          context.fillStyle = palette[refraction.row];
+          context.globalAlpha = chroma;
+          context.fillText(character, x, y);
+        }
+      }
+    }
+    context.globalAlpha = 1;
+  }
+
+  function animate(now) {
+    const elapsed = now - previous;
+    if (elapsed >= (lens ? 15 : 81)) {
+      previous = now;
+      angle = (angle + elapsed * fullTurn / 10000) % fullTurn;
+      if (lens) {
+        if (lens.release) {
+          const progress = Math.min(1, (now - lens.release.time) / lens.release.duration);
+          lens.level = lens.release.level * (1 - progress) ** 2;
+          if (progress === 1) lens = null;
+        } else {
+          const ease = 1 - Math.exp(-elapsed / 52);
+          lens.level += (lens.target - lens.level) * ease;
+          lens.x += (lens.aimX - lens.x) * ease;
+          lens.y += (lens.aimY - lens.y) * ease;
+        }
+        if (lens) lens.phase = now * (lens.touch ? .00105 : .00036) % 1;
+      }
+      paint();
+    }
+    frame = requestAnimationFrame(animate);
   }
 
   function sync() {
-    clearInterval(timer);
-    if (!visible || arriving || reduced.matches || document.hidden) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (!visible || arriving || reduced.matches || document.hidden) {
+      if (lens) {
+        lens = null;
+        paint();
+      }
+      return;
+    }
     previous = performance.now();
-    timer = setInterval(() => {
-      const now = performance.now();
-      angle = (angle + (now - previous) * fullTurn / 10000) % fullTurn;
-      previous = now;
-      paint();
-    }, 83);
+    frame = requestAnimationFrame(animate);
+  }
+
+  function aim(event) {
+    if (!frame || !event.isPrimary) return;
+    const touch = event.pointerType === "touch";
+    const bounds = glyph.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) * width / bounds.width;
+    const y = (event.clientY - bounds.top) * height / bounds.height;
+    if (!lens || lens.touch !== touch || lens.release) {
+      lens = { x, y, touch, level: 0, phase: 0, pointer: event.pointerId };
+    }
+    lens.aimX = x;
+    lens.aimY = y;
+    lens.target = touch ? .96 : .88;
+    if (touch) {
+      lens.x = x;
+      lens.y = y;
+      lens.level = lens.target;
+    }
+  }
+
+  function release(event) {
+    if (lens?.pointer !== event.pointerId || lens.release) return;
+    lens.release = { time: performance.now(), duration: lens.touch ? 320 : 220, level: lens.level };
   }
 
   paint();
@@ -105,6 +202,23 @@ export function mountThemeGlyph(button, reduced) {
     sync();
   });
   observer.observe(button);
+  button.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch") aim(event);
+  });
+  button.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "touch" || (lens?.pointer === event.pointerId && !lens.release)) aim(event);
+  });
+  button.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch") aim(event);
+  });
+  button.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") release(event);
+  });
+  button.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch") release(event);
+  });
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", () => {
     paint();
