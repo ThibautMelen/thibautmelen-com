@@ -435,9 +435,6 @@ a:focus-visible, button:focus-visible {
 
   .rail:focus-within + .arrival-spectrum > div { clip-path: inset(50%); }
 
-  /* Keep the blue vector drawing visible above the opening curtain. */
-  .scene { z-index: 3; }
-
   .arrival-curtain::before, .arrival-pencil, .arrival-colors {
     position: absolute;
     inset-inline: 0;
