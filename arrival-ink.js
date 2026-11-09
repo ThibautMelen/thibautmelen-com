@@ -1,8 +1,9 @@
 const materialTargets = [
   ".pitch", ".background > p", ".dock-title", ".social-secondary a", ".section-title", ".expertise-group h3", ".skill",
 ].join(", ");
+const controlTargets = ".dock, .social-primary .social-link";
 const traceTargets = [
-  ".identity", materialTargets, ".dock", ".social-link",
+  ".identity", materialTargets, controlTargets,
   ".theme-toggle", ".coastal-scene", ".margin-sky-art", ".margin-sea", ".margin-supernova",
   ".storm-image",
 ].join(", ");
@@ -10,6 +11,18 @@ const traceTargets = [
 const supportsMaterial = CSS.supports("background-clip", "text")
   && CSS.supports("-webkit-text-stroke", ".75px currentColor")
   && CSS.supports("color", "color-mix(in srgb, red, blue)");
+
+// The slanted alpha ramp feathers the wet edge without blurring each control every frame.
+const controlWash = "data:image/svg+xml," + encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+    <linearGradient id="wash" gradientUnits="userSpaceOnUse" x1="49" y1="7" x2="49.7" y2="16">
+      <stop stop-opacity="0"/>
+      <stop offset=".34" stop-opacity=".18"/>
+      <stop offset=".67" stop-opacity=".79"/>
+      <stop offset="1" stop-opacity="1"/>
+    </linearGradient>
+    <rect width="100" height="100" fill="url(#wash)"/>
+  </svg>`);
 
 function crestOffset(entrance, x, curtainTop, fallback) {
   const ribbon = entrance.querySelector(".arrival-ribbon");
@@ -28,9 +41,33 @@ function crestOffset(entrance, x, curtainTop, fallback) {
   return crest.getPointAtLength((start + end) / 2).matrixTransform(matrix).y - curtainTop;
 }
 
+function prepareControl(template, node, index, start, distance) {
+  const filter = template.cloneNode(true);
+  filter.id = `arrival-control-${index}`;
+  const spectrum = filter.querySelector('[result="spectrum"]');
+  const front = filter.querySelector('[result="front"]');
+  spectrum.setAttribute("href", spectrum.dataset.href);
+  front.setAttribute("href", controlWash);
+  if (document.documentElement.dataset.theme === "dark") {
+    for (const channel of filter.querySelector("feComponentTransfer").children) channel.setAttribute("slope", "1.72");
+  }
+  template.after(filter);
+  node.style.setProperty("--arrival-outline", `url(#${filter.id})`);
+  node.classList.add("arrival-inked");
+  return { filter, front, start, distance };
+}
+
+function settleControl(node, filter) {
+  node.classList.remove("arrival-inked");
+  node.style.removeProperty("--arrival-outline");
+  filter.remove();
+}
+
 export function traceArrival(entrance, sweep) {
   const curtain = entrance.querySelector(".arrival-curtain");
   const identity = document.querySelector(".identity");
+  const controlFilter = document.querySelector("#arrival-control");
+  const controls = new Map();
   const visible = new Map();
   const released = [];
   const materialEdges = new Map();
@@ -58,6 +95,14 @@ export function traceArrival(entrance, sweep) {
       continue;
     }
     if (openingEdge < Math.min(bottom, viewportHeight)) continue;
+    if (controlFilter && node.matches(controlTargets)) {
+      const x = left + width / 2;
+      const offset = crestOffset(entrance, x, curtainTop, viewportHeight * .024 + (halfWidth - x) * skew);
+      const start = bottom - offset - viewportHeight * .035;
+      const distance = Math.min(viewportHeight * .38, start + viewportHeight * .44);
+      if (distance > 0) controls.set(node, prepareControl(controlFilter, node, controls.size, start, distance));
+      continue;
+    }
     if (supportsMaterial && node.matches(materialTargets)) {
       const crest = viewportHeight * .024 + (halfWidth - left - width / 2) * skew;
       materialEdges.set(node, bottom - crest - viewportHeight * .065);
@@ -75,6 +120,16 @@ export function traceArrival(entrance, sweep) {
   let frame;
   function paint() {
     const edge = curtain.getBoundingClientRect().top;
+    for (const [node, { filter, front, start, distance }] of controls) {
+      if (edge >= start) continue;
+      const progress = (start - edge) / distance;
+      if (progress >= 1) {
+        settleControl(node, filter);
+        controls.delete(node);
+      } else {
+        front.setAttribute("y", (1.43 - progress * 2.45).toFixed(4));
+      }
+    }
     for (const [node, restoreEdge] of visible) {
       if (edge <= restoreEdge) {
         node.classList.remove("arrival-inked");
@@ -92,12 +147,13 @@ export function traceArrival(entrance, sweep) {
       node.classList.add("arrival-flowing");
       materialEdges.delete(node);
     }
-    if (visible.size || materialEdges.size) frame = requestAnimationFrame(paint);
+    if (visible.size || materialEdges.size || controls.size) frame = requestAnimationFrame(paint);
   }
 
-  if (visible.size || materialEdges.size) frame = requestAnimationFrame(paint);
+  if (visible.size || materialEdges.size || controls.size) frame = requestAnimationFrame(paint);
   return () => {
     cancelAnimationFrame(frame);
+    for (const [node, { filter }] of controls) settleControl(node, filter);
     for (const node of visible.keys()) node.classList.remove("arrival-inked");
     for (const node of released) node.classList.remove("arrival-released");
     for (const node of materials) {

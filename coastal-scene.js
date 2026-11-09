@@ -664,19 +664,21 @@ function mount(holding = false) {
     if (dirty || (!holding && !reduced)) frame = requestAnimationFrame(tick);
   }
 
+  function clearInteraction() {
+    breeze.target = 0;
+    breeze.level = 0;
+    wake = null;
+    touch = null;
+    clearLens();
+  }
+
   function update() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     previous = null;
     if (events.signal.aborted) return;
     if (!inView() || document.hidden || reduced) glint.clear();
-    if (!visible || document.hidden || reduced) {
-      breeze.target = 0;
-      breeze.level = 0;
-      wake = null;
-      touch = null;
-      clearLens();
-    }
+    if (!visible || document.hidden || reduced) clearInteraction();
     schedule();
   }
 
@@ -808,6 +810,10 @@ function mount(holding = false) {
   }, listener);
   for (const type of ["pointercancel", "lostpointercapture"]) {
     canvas.addEventListener(type, (event) => {
+      if (type === "pointercancel" && event.isPrimary && event.pointerType !== "touch") {
+        resetMouseLens();
+        return;
+      }
       if (touch?.id !== event.pointerId) return;
       touch = null;
       breeze.target = 0;
@@ -817,6 +823,10 @@ function mount(holding = false) {
   document.addEventListener("visibilitychange", update, listener);
   document.addEventListener("portfolio-theme-change", updateTheme, listener);
   window.addEventListener("scroll", resetMouseLens, { ...listener, passive: true });
+  window.addEventListener("blur", () => {
+    clearInteraction();
+    schedule();
+  }, listener);
   motion.addEventListener("change", updateMotion);
   canvas.addEventListener("contextlost", dispose, listener);
   window.addEventListener("pagehide", (event) => {

@@ -2,6 +2,7 @@ const fieldMarks = ".:;~+*x/";
 const fieldInk = "/\\|=~+x#%";
 const fieldClamp = value => Math.max(0, Math.min(1, value));
 const fieldFade = value => value * value * (3 - 2 * value);
+const fieldTurn = Math.PI * 2;
 
 export function prepareStellarField({ width, height, sink, spectrum, seeds, palette, dark, anchors }) {
   const reach = Math.hypot(Math.max(sink.x, width - sink.x), Math.max(sink.y, height - sink.y) / .74);
@@ -9,44 +10,61 @@ export function prepareStellarField({ width, height, sink, spectrum, seeds, pale
   const ribbons = [];
   for (let index = 0; index < count; index++) {
     const { a, b, c, d } = seeds[index * 11];
-    const angle = (index + .6 * a) / count * Math.PI * 2;
+    const angle = (index + .6 * a) / count * fieldTurn;
     const cosine = Math.cos(angle);
     const sine = Math.sin(angle);
     const edge = Math.min((cosine >= 0 ? width - sink.x : -sink.x) / cosine,
       (sine >= 0 ? height - sink.y : -sink.y) / sine);
     ribbons.push({
       angle, radius: Math.min(reach, Math.max(24, edge) * (1.05 + d * .15)),
-      delay: b * .115, lifetime: .66 + c * .12, tailOffset: a * .09,
+      delay: b * .09, lifetime: .68 + c * .12, tailOffset: a * .09,
       twist: 2.20 + d * 1.16, hue: palette[2 + Math.floor(c * 13)],
     });
   }
 
-  // The visible anchors stay fixed for an activation. Scrolling or resizing stops the effect.
-  const stride = width < 600 ? 2 : 1;
   const fragments = [];
-  const sources = anchors.filter(anchor => anchor.points.length);
-  for (let index = 0; index * stride < seeds.length; index++) {
-    const { a, b, c, d } = seeds[index * stride];
-    const lane = index % 5;
-    const ambient = lane ? anchors[index % anchors.length] : undefined;
-    const anchor = lane < 3 && sources.length
-      ? sources[(Math.floor(index / 5) * 3 + lane) % sources.length]
-      : ambient;
-    const sample = anchor?.points[Math.floor(a * anchor.points.length)];
-    const x = sample?.x ?? (anchor ? anchor.x + (a - .5) * Math.min(anchor.width, 520) * .91 : a * width);
-    const y = sample?.y ?? (anchor ? anchor.y + (b - .5) * Math.min(anchor.height, 210) * .82 : b * height);
+  const artwork = anchors.filter(anchor => anchor.artwork);
+  const other = anchors.filter(anchor => !anchor.artwork);
+  const narrow = width < 600;
+  const quota = Math.min(64, Math.ceil((narrow ? 104 : 192) / Math.max(1, artwork.length)));
+  let sequence = 0;
+
+  // Give each visible drawing its own packet of ink, sampled across the source.
+  // An oval footprint still gives sparse or unreadable artwork a visible origin.
+  function addFragment(anchor, bin = 0, bins = 1) {
+    const index = sequence++;
+    const { a, b, c, d } = seeds[index % seeds.length];
+    const sample = anchor.points[Math.floor((bin + a) / bins * anchor.points.length)];
+    const isArt = anchor.artwork;
+    const bearing = b * fieldTurn;
+    const spread = Math.sqrt(a);
+    const x = sample?.x ?? anchor.x + Math.cos(bearing) * anchor.width * .46 * spread;
+    const y = sample?.y ?? anchor.y + Math.sin(bearing) * anchor.height * .42 * spread;
     const dx = x - sink.x;
     const dy = y - sink.y;
     const radius = Math.hypot(dx, dy);
-    if (radius < 30) continue;
-    const marks = anchor?.artwork ? fieldInk : fieldMarks;
+    const marks = isArt ? fieldInk : fieldMarks;
+    const delay = .016 + c * (isArt ? .12 : .19);
+    const kick = (isArt ? 13 : 9) + b * (isArt ? 28 : 15);
+    const scatterAngle = d * fieldTurn;
     fragments.push({
-      angle: Math.atan2(dy, dx), radius, delay: .018 + c * .18, lifetime: .53 + d * .25,
-      twist: 2.10 + c * 1.65, hueOffset: d * 10, opacity: sample ? .64 + c * .32 : .33 + c * .41,
+      angle: Math.atan2(dy, dx), radius, delay, lifetime: .94 - delay - b * .12,
+      twist: 1.92 + c * 1.14, hueOffset: d * 10, opacity: isArt || sample ? .64 + c * .34 : .36 + c * .40,
       glyph: sample?.glyph, mark: marks[index % marks.length], split: .50 + b * .17,
-      kick: (sample ? 20 : 10) + b * 16, shear: (d - .5) * .24,
-      trail: index % 3 === 0 ? .016 + b * .022 : 0, trailOpacity: .16 + c * .23,
+      scatterX: Math.cos(scatterAngle) * kick, scatterY: Math.sin(scatterAngle) * kick,
+      trail: index % 3 === 0 ? .018 + b * .021 : 0, trailOpacity: .18 + c * .24,
     });
+  }
+
+  for (const anchor of artwork) {
+    for (let index = 0; index < quota; index++) {
+      addFragment(anchor, index, quota);
+    }
+  }
+  if (other.length) {
+    for (let index = 0; index < (narrow ? 32 : 56); index++) {
+      addFragment(other[index % other.length]);
+    }
   }
 
   return { width, height, sink, spectrum, palette, dark, ribbons, fragments, point: { x: 0, y: 0 } };
@@ -54,8 +72,8 @@ export function prepareStellarField({ width, height, sink, spectrum, seeds, pale
 
 // Every streamline tightens as it turns, so its motion reads inward even near the center.
 function fieldSpiral(sink, angle, radius, pull, twist, point) {
-  const spin = angle + twist * pull ** 1.72;
-  const distance = radius * (1 - pull) ** 1.23;
+  const spin = angle + twist * pull ** 2.34;
+  const distance = radius * (1 - pull) ** 1.08;
   point.x = sink.x + Math.cos(spin) * distance;
   point.y = sink.y + Math.sin(spin) * distance;
 }
@@ -95,23 +113,24 @@ function fieldFragments(context, field, progress, point) {
   const { sink, palette, dark, fragments } = field;
   context.lineWidth = 1;
   for (const fragment of fragments) {
-    const { angle, radius, delay, lifetime, twist, hueOffset, glyph, mark, split, kick, shear, trail, trailOpacity } = fragment;
+    const { angle, radius, delay, lifetime, twist, hueOffset, glyph, mark, split, scatterX, scatterY, trail, trailOpacity } = fragment;
     const age = (progress - delay) / lifetime;
     if (age <= 0 || age >= 1) continue;
-    const scatter = Math.sin(Math.PI * fieldClamp(age / .24));
-    const bearing = angle + scatter * shear;
-    const reach = radius + scatter * kick;
-    const pull = fieldClamp((age - .095) / .905) ** 1.13;
-    const opacity = fieldFade(fieldClamp(age / .093)) * (1 - fieldFade(fieldClamp((age - .75) / .25)));
+    const scatter = Math.sin(Math.PI * fieldClamp(age / .32));
+    const spreadX = scatterX * scatter;
+    const spreadY = scatterY * scatter;
+    const pull = fieldClamp((age - .11) / .89) ** 1.26;
+    const opacity = fieldFade(fieldClamp(age / .075)) * (1 - fieldFade(fieldClamp((age - .84) / .16)));
     const hue = palette[2 + Math.floor((hueOffset + pull * 6) % 13)];
-    fieldSpiral(sink, bearing, reach, pull, twist, point);
-    const { x, y } = point;
+    fieldSpiral(sink, angle, radius, pull, twist, point);
+    const x = point.x + spreadX;
+    const y = point.y + spreadY;
     if (trail && pull > .03) {
       context.beginPath();
       context.moveTo(x, y);
       for (let step = 1; step <= 4; step++) {
-        fieldSpiral(sink, bearing, reach, Math.max(0, pull - step * trail), twist, point);
-        context.lineTo(point.x, point.y);
+        fieldSpiral(sink, angle, radius, Math.max(0, pull - step * trail), twist, point);
+        context.lineTo(point.x + spreadX, point.y + spreadY);
       }
       context.globalAlpha = opacity * trailOpacity;
       context.strokeStyle = hue;
@@ -120,16 +139,17 @@ function fieldFragments(context, field, progress, point) {
     context.globalAlpha = opacity * fragment.opacity * (dark ? 1 : .86);
     context.fillStyle = hue;
     context.fillText(glyph && age < split ? glyph : mark, x, y);
-    if (glyph && age < .24) {
+    if (glyph && age < .28) {
       context.globalAlpha *= .7 * scatter;
-      context.fillText(mark, x + kick * .52 * scatter, y - kick * .28 * scatter);
+      context.fillText(mark, x - spreadX * .64, y - spreadY * .64);
     }
   }
 }
 
 export function paintStellarField(context, field, progress) {
+  if (progress <= 0) return;
   const { width, height, spectrum, dark, point } = field;
-  const wash = fieldFade(fieldClamp(progress / .19)) * (1 - fieldFade(fieldClamp((progress - .39) / .58)));
+  const wash = fieldFade(fieldClamp(progress / .27)) * (1 - .62 * fieldFade(fieldClamp((progress - .45) / .55)));
   context.save();
   context.textAlign = "center";
   context.textBaseline = "middle";
@@ -137,8 +157,10 @@ export function paintStellarField(context, field, progress) {
   context.fillStyle = spectrum;
   context.globalAlpha = wash * (dark ? .10 : .081);
   context.fillRect(0, 0, width, height);
-  fieldRibbons(context, field, progress, point);
-  fieldFragments(context, field, progress, point);
+  if (progress < .97) {
+    fieldRibbons(context, field, progress, point);
+    fieldFragments(context, field, progress, point);
+  }
   context.restore();
 }
 
@@ -407,11 +429,9 @@ const holeMarks = "...::;~~-=+*x%/";
 const holeCool = [1, 2, 3, 4, 13, 14];
 const holeWarm = [8, 9, 10, 11, 12];
 const holeRibbons = [
-  [1.18, 1.28, .14, 2.72, 1.5, .42],
-  [1.10, 1.14, .40, 3.08, 2.8, .53],
-  [1.025, 1.02, .08, 2.98, 5.8, .75],
-  [.99, .93, .18, 2.86, 2.4, .95],
-  [.91, .84, .30, 2.45, 1.25, .60],
+  [1.16, 1.28, .17, 2.72, 1.1, .43],
+  [1.025, 1.02, .08, 2.98, 2.1, .92],
+  [.96, .89, .24, 2.74, 1.1, .70],
 ];
 
 function holeEase(progress, start, end) {
@@ -491,6 +511,23 @@ function holeRibbon(context, xRadius, yRadius, drop, start, end, phase, color, w
   context.stroke();
 }
 
+function holeFold(context, x, y, drop, phase, color, opacity) {
+  // A continuous plasma sheet tapers at the edges and folds across the near side.
+  const curl = Math.sin(phase * .38) * .12;
+  const near = drop + y * (1.14 + curl);
+  const underside = drop + y * (1.40 + curl);
+  context.globalAlpha = opacity;
+  context.fillStyle = color;
+  context.beginPath();
+  context.moveTo(-x * 1.02, drop);
+  context.bezierCurveTo(-x * 1.08, drop + y * .65, -x * .63, near, -x * .10, near);
+  context.bezierCurveTo(x * .48, near, x * 1.11, drop + y * .54, x * 1.01, drop - y * .11);
+  context.bezierCurveTo(x * 1.18, drop + y * .65, x * .52, drop + y * (1.45 - curl), -x * .12, underside);
+  context.bezierCurveTo(-x * .71, underside, -x * 1.14, drop + y * .56, -x * 1.02, drop);
+  context.closePath();
+  context.fill();
+}
+
 function holeSpectrum(context, width, dark) {
   // The approaching side burns blue-white, with copper and magenta across the far side.
   const spectrum = context.createLinearGradient(-width, 0, width, 0);
@@ -521,24 +558,25 @@ function holeFlare(context, x, y, radius, opacity, cool, dark) {
   context.restore();
 }
 
-function holeStream(context, scene, progress, opacity, front, diskX, diskY, diskDrop, fontSize) {
+function holeStream(context, scene, clock, opacity, front, diskX, diskY, diskDrop, fontSize) {
   const { palette, seeds, linkWidth, linkHeight } = scene;
   context.font = `${front ? 700 : 500} ${fontSize * (front ? 1 : .84)}px ui-monospace, Menlo, monospace`;
   context.textAlign = "center";
   context.textBaseline = "middle";
 
-  for (const { a, b, c, d } of seeds) {
-    const age = (progress - b * .29) / (.63 + c * .20);
-    if (age <= 0 || age >= 1) continue;
+  for (let index = 0; index < Math.min(124, seeds.length); index++) {
+    const { a, b, c, d } = seeds[index];
+    const age = (clock * (.56 + c * .28) + b) % 1;
     const pull = age ** 1.42;
     const stream = d < .30;
     const origin = stream ? (a < .5 ? 0 : Math.PI) + (b - .5) * .84 : a * holeTurn;
     const angle = origin + 3.4 * age + pull * (3.6 + c * 1.1);
     const direction = Math.sin(angle);
     if ((direction >= 0) !== front) continue;
+    const side = Math.cos(angle);
     const orbit = (1.05 + (stream ? .48 : .23) * c) * (1 - pull) + (.14 + .17 * d) * pull;
     const scatter = (d - .5) * diskY * .86 * (1 - pull);
-    const x = Math.cos(angle) * diskX * orbit;
+    const x = side * diskX * orbit;
     const drop = diskDrop * (1 - pull * .65);
     const y = direction * diskY * orbit + scatter + drop;
     // Foreground fragments can cross the shadow, with the label's text band kept clear.
@@ -546,9 +584,9 @@ function holeStream(context, scene, progress, opacity, front, diskX, diskY, disk
       && Math.abs(x * holeSine + y * holeCosine) < linkHeight * .60 + 7) continue;
 
     const flare = holeEase(age, 0, .12) * (1 - holeEase(age, .76, 1));
-    const blueshift = Math.cos(angle) < 0;
+    const blueshift = side < 0;
     const colors = blueshift ? holeCool : holeWarm;
-    const flicker = .76 + .24 * Math.sin(progress * 26 + b * 18);
+    const flicker = .76 + .24 * Math.sin(clock * 15 + b * 18);
     context.globalAlpha = opacity * flare * (front ? 1 : .69) * (blueshift ? 1 : .79) * flicker;
     context.fillStyle = palette[colors[Math.floor(d * colors.length)]];
     context.fillText(holeMarks[Math.floor(c * holeMarks.length)], x, y);
@@ -565,17 +603,17 @@ function holeStream(context, scene, progress, opacity, front, diskX, diskY, disk
   }
 }
 
-export function paintBlackHole(context, scene, progress) {
+export function paintBlackHole(context, scene, progress, clock = progress) {
   const { radius, dark, linkWidth, linkHeight } = scene;
-  const visible = holeEase(progress, .018, .24) * (1 - holeEase(progress, .75, 1));
-  const shadow = holeEase(progress, .068, .185) * (1 - holeEase(progress, .80, .93));
+  const visible = holeEase(progress, .012, .35);
+  const shadow = holeEase(progress, .075, .34);
   if (visible <= 0) return false;
 
-  const ignition = holeEase(progress, .17, .23) * (1 - holeEase(progress, .25, .49));
-  const build = .76 + .24 * holeEase(progress, .03, .33) - .11 * holeEase(progress, .80, 1);
+  const ignition = holeEase(progress, .15, .33) * (1 - holeEase(progress, .43, .73));
+  const build = .68 + .32 * holeEase(progress, .02, .72);
   const textX = linkWidth * .5 + 2;
   const textY = linkHeight * .5 + 2;
-  const shadowScale = .89 + .11 * holeEase(progress, .035, .18);
+  const shadowScale = .87 + .13 * holeEase(progress, .035, .39);
   const rimX = Math.max(radius * .62, textX + 15);
   const horizonX = rimX * shadowScale;
   const horizonY = Math.max(rimX * .53, textY * 1.84 + textX * Math.abs(holeSine)) * shadowScale;
@@ -583,8 +621,8 @@ export function paintBlackHole(context, scene, progress) {
   const diskY = horizonY * (.68 + ignition * .065) * build;
   const diskDrop = horizonY * .29;
   const fontSize = Math.max(8, Math.min(11, radius * .079));
-  const pulse = Math.sin(progress * 24) * .05;
-  const phase = progress * 27;
+  const pulse = Math.sin(clock * 7.2) * .05;
+  const phase = clock * 13.5;
   const far = Math.PI;
   const glowWhite = dark ? "#edf8ff" : "#5980e0";
 
@@ -602,7 +640,7 @@ export function paintBlackHole(context, scene, progress) {
     phase, spectrum, 3.4, visible * .54);
   holeRibbon(context, diskX * .94, diskY * .90, diskDrop, far + .23, holeTurn - .15,
     phase + 2, spectrum, 1, visible * .42);
-  holeStream(context, scene, progress, visible, false, diskX, diskY, diskDrop, fontSize);
+  holeStream(context, scene, clock, visible, false, diskX, diskY, diskDrop, fontSize);
 
   // Gravitational bending pulls the far disk up around the shadow as a set of unequal arcs.
   const lensY = -horizonY * .03;
@@ -611,8 +649,15 @@ export function paintBlackHole(context, scene, progress) {
     phase * .31, spectrum, 4.2, shadow * (.65 + ignition * .17));
   holeArc(context, horizonX * 1.045, horizonY * 1.12, lensY, far + .10, holeTurn - .13, spectrum, 1.9, shadow * .94);
   holeArc(context, horizonX * 1.105, horizonY * 1.24, lensY, far + .12, far + 1.31 + pulse, glowWhite, 1.2, shadow * .66);
-  const glint = far + .37 + 1.62 * holeEase(progress, .19, .76);
-  holeArc(context, horizonX * 1.145, horizonY * 1.29, lensY, glint, glint + .49, glowWhite, .9, shadow * .76);
+  const drift = (clock * .48 + .19) % 1;
+  const glint = far + .34 + 2.14 * drift;
+  const glintLight = Math.sin(far * drift) * shadow;
+  const glintX = horizonX * 1.145;
+  const glintY = horizonY * 1.25;
+  holeArc(context, glintX, glintY, lensY, glint - .28, glint + .19, glowWhite, 1.2,
+    glintLight * (.62 + ignition * .31));
+  holeFlare(context, Math.cos(glint) * glintX, Math.sin(glint) * glintY + lensY, radius * .085,
+    glintLight * (.60 + ignition * .30), glint < far * 1.5, dark);
   holeArc(context, horizonX * 1.102, horizonY * 1.21, lensY, far + 1.94, holeTurn - .22, spectrum, 1.2, shadow * .55);
 
   holeShadow(context, horizonX, horizonY, shadow);
@@ -621,23 +666,24 @@ export function paintBlackHole(context, scene, progress) {
   holeArc(context, horizonX * 1.019, horizonY * 1.065, 0, .24, far - .18, spectrum, 3, shadow * .29);
   holeArc(context, horizonX * 1.036, horizonY * 1.103, 0, .48, far - .36, glowWhite, 1, shadow * .70);
 
-  holeArc(context, diskX * 1.07, diskY * 1.12, diskDrop, .03, far - .035, spectrum, 14, visible * .16);
+  holeArc(context, diskX * 1.07, diskY * 1.12, diskDrop, .03, far - .035, spectrum, 11, visible * .16);
+  holeFold(context, diskX, diskY, diskDrop, phase, spectrum, visible * (dark ? .56 : .43));
   for (const [x, y, start, end, width, opacity] of holeRibbons) {
     holeRibbon(context, diskX * x, diskY * y, diskDrop, start, end, phase + x * 9, spectrum,
       width, visible * opacity);
   }
-  for (let index = 0; index < 8; index++) {
-    const start = .27 + index * .34 + .07 * Math.sin(phase * .23 + index);
-    const width = index > 4 ? 1.35 : .8;
-    holeRibbon(context, diskX * 1.13, diskY * (1.25 + .09 * (index % 3)), diskDrop, start,
-      start + .09 + .035 * (index % 4), phase + index, spectrum, width, visible * (.50 + .25 * (index % 2)));
+  for (let index = 0; index < 4; index++) {
+    const flow = (clock * .59 + index * .25) % 1;
+    const start = .22 + flow * 2.56;
+    const shimmer = holeEase(flow, 0, .18) * (1 - holeEase(flow, .82, 1));
+    holeArc(context, diskX * (1.10 + index * .017), diskY * (1.18 + index * .06), diskDrop,
+      start, start + .13 + .035 * index, spectrum, 1.1, visible * shimmer * .84);
   }
   holeArc(context, diskX * .96, diskY * .87, diskDrop, 1.99 - pulse, far - .21, glowWhite, 1.5, visible * .85);
-  holeFlare(context, -diskX * .77, diskY * .62 + diskDrop, radius * .15,
+  const flare = 2.24 + .42 * Math.cos(clock * 2.15);
+  holeFlare(context, Math.cos(flare) * diskX, Math.sin(flare) * diskY + diskDrop, radius * .14,
     visible * (.58 + ignition * .24 + pulse), true, dark);
-  holeFlare(context, diskX * .85, diskY * .48 + diskDrop, radius * .092,
-    visible * (.37 + ignition * .20), false, dark);
-  holeStream(context, scene, progress, visible, true, diskX, diskY, diskDrop, fontSize);
+  holeStream(context, scene, clock, visible, true, diskX, diskY, diskDrop, fontSize);
   context.restore();
   // Test both distinct corners in the tilted oval before switching the live label to white.
   if (shadow < .53) return false;

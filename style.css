@@ -723,7 +723,16 @@ a:focus-visible, button:focus-visible {
   --studio-line: #839ff6;
 }
 
-.studio-label { -webkit-text-fill-color: currentColor; }
+@property --studio-stroke {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.studio-label {
+  -webkit-text-fill-color: currentColor;
+  -webkit-text-stroke: var(--studio-stroke, 0px) currentColor;
+}
 
 .stellar-layer {
   position: fixed;
@@ -737,6 +746,15 @@ a:focus-visible, button:focus-visible {
 .stellar-field { inset: 0; width: 100%; height: 100%; }
 
 @media (forced-colors: none) {
+  .background .studio-link:is(:hover, :focus-visible) {
+    text-decoration-color: transparent;
+  }
+
+  /* Thicken the existing Gilroy glyphs without shifting the paragraph or the event horizon. */
+  .studio-link:is(:hover, :focus-visible) .studio-label {
+    --studio-stroke: .076em;
+  }
+
   @supports (background-clip: text) {
     .studio-label {
       background: linear-gradient(106deg, var(--studio-blue), var(--studio-azure) 28%, var(--studio-indigo) 59%,
@@ -748,6 +766,9 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .studio-link { transition: text-decoration-color 210ms ease; }
+  .studio-label { transition: --studio-stroke 260ms cubic-bezier(.23, .68, .32, 1); }
+
   @supports (background-clip: text) {
     .studio-link:is(:hover, :focus-visible, [data-stellar-active]) .studio-label {
       animation: studio-prism 1.15s cubic-bezier(.24, .62, .34, 1) both;
@@ -756,7 +777,6 @@ a:focus-visible, button:focus-visible {
 
   .background .studio-link[data-stellar-lit] {
     color: #f6f7ff;
-    text-decoration-color: #a8bbfd;
   }
 
   .studio-link[data-stellar-lit] .studio-label {
@@ -780,7 +800,8 @@ a:focus-visible, button:focus-visible {
     animation: stellar-dispersal var(--stellar-duration) ease-out both;
   }
 
-  .background:has(> .margin-supernova[data-stellar-active]) .studio-link::after {
+  .background:has(> .margin-supernova[data-stellar-active])
+    .studio-link:not(:hover, :focus-visible, [data-stellar-active])::after {
     content: "";
     position: absolute;
     inset-inline: -.08em;
@@ -793,11 +814,11 @@ a:focus-visible, button:focus-visible {
   }
 
   [data-stellar-wave] :is(.identity-name, .pitch, .dock-title, .section-title) {
-    animation: stellar-ink-echo var(--stellar-duration) ease-out both;
+    animation: stellar-ink-echo var(--stellar-duration) ease-out both paused;
   }
 
   [data-stellar-wave] :is(.dock, .social-link)::after {
-    animation: stellar-glass-echo var(--stellar-duration) ease-out both;
+    animation: stellar-glass-echo var(--stellar-duration) ease-out both paused;
   }
 }
 

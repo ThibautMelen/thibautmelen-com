@@ -5,11 +5,12 @@ const nova = document.querySelector(".margin-supernova");
 const studio = document.querySelector(".studio-link");
 const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const novaDuration = 1640;
-const holeDuration = 2640;
-const gravityArt = ".margin-sky-art, .theme-glyph, .scene, .margin-supernova, .sailboat-art, .storm-image";
+const holeDuration = 1080;
+const returnDuration = 680;
+const gravityArt = ".margin-sky-art, .theme-glyph, .theme-fallback, .scene, .margin-supernova, .sailboat-art, .storm-image";
 const gravityText = ".identity-name, .pitch, .background > p:first-child, .dock-title, .section-title";
 const gravityTargets = [
-  gravityArt, gravityText, ".portrait-bubble", ".dock", ".social-link", ".social-secondary", ".expertise-group h3", ".skill",
+  gravityArt, gravityText, ".portrait-bubble", ".dock", ".social-primary", ".social-secondary", ".expertise-group h3", ".skill",
 ].join(", ");
 const inkColumns = 30;
 const inkRows = 18;
@@ -22,6 +23,10 @@ let layer;
 let inkSampler;
 const surfaces = new Map();
 let active;
+let studioPointer;
+let studioX;
+let studioY;
+let queuedNova;
 let request = 0;
 let frame = 0;
 
@@ -123,7 +128,41 @@ function visiblePoint(x, y) {
   return x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight;
 }
 
+function sampleVector(element) {
+  const points = [];
+  for (const part of element.querySelectorAll("use, text")) {
+    if (part.closest("defs")) continue;
+    const bounds = visibleBounds(part);
+    if (!bounds) continue;
+    let visible = true;
+    for (let parent = part; parent !== element; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (style.visibility !== "visible" || Number(style.opacity) < .08) {
+        visible = false;
+        break;
+      }
+    }
+    if (!visible) continue;
+    const reference = part.getAttribute("href") ?? "";
+    const sail = reference.endsWith("#sails");
+    const columns = Math.min(8, Math.max(1, Math.ceil(bounds.width / 11)));
+    const rows = Math.min(5, Math.max(1, Math.ceil(bounds.height / 11)));
+    for (let row = 0; row < rows; row++) {
+      const v = (row + .5) / rows;
+      const spread = sail ? .18 + .82 * v : Math.sqrt(1 - (v * 2 - 1) ** 2);
+      for (let column = 0; column < columns; column++) {
+        const u = (column + .5) / columns - .5;
+        const x = bounds.left + (.5 + u * spread) * bounds.width;
+        const y = bounds.top + v * bounds.height;
+        if (visiblePoint(x, y)) points.push({ x, y });
+      }
+    }
+  }
+  return points;
+}
+
 function sampleArtwork(element) {
+  if (element instanceof SVGSVGElement) return sampleVector(element);
   const source = element.matches("canvas, img") ? element : element.querySelector("canvas:not([hidden]), img:not([hidden])");
   const bounds = visibleBounds(source);
   if (!bounds || (source instanceof HTMLImageElement && !source.naturalWidth)) return [];
@@ -195,16 +234,25 @@ function pullTowardLink({ element, x, y, artwork }, sink) {
   const dx = sink.x - x;
   const dy = sink.y - y;
   const distance = Math.max(1, Math.hypot(dx, dy));
-  const amount = artwork ? Math.min(.20, 70 / distance) : Math.min(.14, 53 / distance);
+  const amount = artwork ? Math.min(.28, 96 / distance) : Math.min(.11, 42 / distance);
   const position = (pull, twist = 0) =>
     `${((dx * pull - dy * twist) * amount).toFixed(2)}px ${((dy * pull + dx * twist) * amount).toFixed(2)}px`;
-  return element.animate?.([
+  const opacity = artwork ? Number(getComputedStyle(element).opacity) : 1;
+  const keyframes = artwork ? [
+    { translate: "0 0", opacity },
+    { translate: position(-.12, -.15), opacity: opacity * .66, offset: .14 },
+    { translate: position(.42, .13), opacity: 0, offset: .32 },
+    { translate: position(1, .12), opacity: 0 },
+  ] : [
     { translate: "0 0" },
-    { translate: position(-.09, -.14), offset: .15, easing: "cubic-bezier(.54, .08, .69, .86)" },
-    { translate: position(1, .17), offset: .61, easing: "cubic-bezier(.21, .63, .32, 1)" },
-    { translate: position(-.085), offset: .88 },
-    { translate: "0 0" },
-  ], { duration: holeDuration, easing: "linear" });
+    { translate: position(-.09, -.14), offset: .14 },
+    { translate: position(1, .17) },
+  ];
+  const animation = element.animate?.(keyframes, { duration: holeDuration, fill: "both" });
+  if (!animation) return null;
+  animation.pause();
+  animation.currentTime = 0;
+  return { animation, span: holeDuration };
 }
 
 function prepareField({ paintStellarField, prepareStellarField }, appearance, sink, anchors) {
@@ -227,6 +275,7 @@ function prepareField({ paintStellarField, prepareStellarField }, appearance, si
 
 function stop() {
   request += 1;
+  queuedNova = undefined;
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
   if (!active) return;
@@ -234,7 +283,7 @@ function stop() {
   target.removeAttribute("data-stellar-active");
   target.removeAttribute("data-stellar-lit");
   canvas.hidden = true;
-  for (const animation of active.animations) animation.cancel();
+  for (const { animation } of active.animations) animation.cancel();
   if (active.field) {
     const { canvas } = active.field;
     canvas.hidden = true;
@@ -251,27 +300,55 @@ function allowed() {
     && !root.matches("[data-arrival], [data-theme-transition], [data-theme-shift]");
 }
 
+function studioEngaged() {
+  return studioPointer !== undefined || studio?.matches(":focus-visible");
+}
+
+function steerStudio(direction) {
+  if (direction > 0) queuedNova = undefined;
+  if (active?.local.target !== studio || active.direction === direction) return;
+  active.direction = direction;
+  active.last = performance.now();
+}
+
+function advanceStudio(now) {
+  const elapsed = Math.min(55, Math.max(0, now - active.last));
+  active.last = now;
+  const { direction, progress } = active;
+  active.orbit = Math.max(0, active.orbit + direction * elapsed / 1000);
+  const next = Math.max(0, Math.min(1, progress + direction * elapsed / (direction > 0 ? holeDuration : returnDuration)));
+  if (next !== progress) {
+    active.progress = next;
+    for (const { animation, span } of active.animations) animation.currentTime = next * span;
+  }
+  return next;
+}
+
 function paint(now) {
   frame = 0;
   if (!active || !allowed()) {
     stop();
     return;
   }
-  const { local, field, duration, started } = active;
-  const progress = Math.min(1, (now - started) / duration);
-  if (progress >= 1) {
+  const { local, field, started } = active;
+  const studioScene = local.target === studio;
+  const progress = studioScene ? advanceStudio(now) : Math.min(1, (now - started) / novaDuration);
+  if (studioScene ? progress <= 0 && active.direction < 0 : progress >= 1) {
+    const next = queuedNova;
     stop();
+    if (next) play(nova, next.requirePresence);
     return;
   }
   try {
-    if (field) {
+    if (field && field.progress !== progress) {
       field.context.clearRect(0, 0, field.scene.width, field.scene.height);
       field.draw(field.context, field.scene, progress);
+      field.progress = progress;
     }
     const { target, draw, scene, extent, context } = local;
     context.clearRect(-extent, -extent, extent * 2, extent * 2);
-    const lit = draw(context, scene, progress);
-    if (target === studio) target.toggleAttribute("data-stellar-lit", lit);
+    const lit = draw(context, scene, progress, studioScene ? active.orbit : (now - started) / 1000);
+    if (studioScene) target.toggleAttribute("data-stellar-lit", lit);
   } catch {
     stop();
     return;
@@ -280,7 +357,15 @@ function paint(now) {
 }
 
 async function play(target, requirePresence = true) {
-  if (!allowed() || active?.local.target === target) return;
+  if (!allowed()) return;
+  if (active?.local.target === target) {
+    if (target === studio) steerStudio(1);
+    return;
+  }
+  if (target === nova && active?.local.target === studio) {
+    queuedNova = { requirePresence };
+    return;
+  }
   stop();
   const token = request;
   const exploding = target === nova;
@@ -299,15 +384,16 @@ async function play(target, requirePresence = true) {
       renderers, exploding ? novaGlyphs : [],
     ]);
     if (token !== request || !allowed()) return;
-    if (requirePresence && !target.matches(":hover, :focus-visible")) return;
+    if (requirePresence && !(exploding ? target.matches(":hover") : studioEngaged())) return;
     const appearance = { palette: currentPalette(), dark: root.dataset.theme === "dark", seeds: seeds ??= sampleSeeds() };
     const local = prepareScene(target, exploding ? art.paintNova : art.paintBlackHole, appearance, glyphs);
     if (!local) return;
     const anchors = exploding ? [] : collectGravityTargets();
     const field = exploding ? null : prepareField(art, appearance, local.center, anchors);
     const duration = exploding ? novaDuration : holeDuration;
-    active = { local, field, duration, animations: [], started: performance.now() };
-    for (const anchor of anchors) {
+    const started = performance.now();
+    active = { local, field, animations: [], started, last: started, progress: 0, direction: 1, orbit: 0 };
+    for (const anchor of field ? anchors : []) {
       const animation = pullTowardLink(anchor, local.center);
       if (animation) active.animations.push(animation);
     }
@@ -316,6 +402,14 @@ async function play(target, requirePresence = true) {
     if (field) field.canvas.hidden = false;
     root.style.setProperty("--stellar-duration", `${duration}ms`);
     root.toggleAttribute("data-stellar-wave", !exploding);
+    if (!exploding) {
+      // Seek the existing glass and type echoes with the same reversible progress.
+      for (const animation of document.getAnimations()) {
+        if (animation.animationName === "stellar-ink-echo" || animation.animationName === "stellar-glass-echo") {
+          active.animations.push({ animation, span: duration * .48 });
+        }
+      }
+    }
     layer.hidden = false;
     frame = requestAnimationFrame(paint);
   } catch {
@@ -323,13 +417,28 @@ async function play(target, requirePresence = true) {
   }
 }
 
-for (const target of [nova, studio]) {
-  target?.addEventListener("pointerenter", event => {
-    if (event.isPrimary && event.pointerType !== "touch") play(target);
-  }, passive);
-}
+nova?.addEventListener("pointerenter", event => {
+  if (event.isPrimary && event.pointerType !== "touch") play(nova);
+}, passive);
 nova?.addEventListener("pointerdown", event => {
   if (event.isPrimary && event.pointerType === "touch") play(nova, false);
+}, passive);
+function trackStudio(event) {
+  if (!event.isPrimary || event.pointerType === "touch") return;
+  const moved = event.clientX !== studioX || event.clientY !== studioY;
+  studioX = event.clientX;
+  studioY = event.clientY;
+  // Scroll clears the screen-space scene. A fresh movement on the link can rearm it.
+  if (event.type === "pointermove" && (studioPointer === event.pointerId || !moved)) return;
+  if (!allowed()) return;
+  studioPointer = event.pointerId;
+  play(studio);
+}
+for (const type of ["pointerenter", "pointermove"]) studio?.addEventListener(type, trackStudio, passive);
+for (const type of ["pointerleave", "pointercancel"]) studio?.addEventListener(type, event => {
+  if (studioPointer !== event.pointerId) return;
+  studioPointer = undefined;
+  if (!studioEngaged()) steerStudio(-1);
 }, passive);
 studio?.addEventListener("focus", () => {
   if (!studio.matches(":focus-visible")) return;
@@ -338,7 +447,13 @@ studio?.addEventListener("focus", () => {
     if (document.hasFocus() && studio.matches(":focus-visible")) play(studio);
   });
 });
-for (const type of ["scroll", "resize", "pagehide", "blur"]) window.addEventListener(type, stop, passive);
+studio?.addEventListener("blur", () => {
+  if (studioPointer === undefined) steerStudio(-1);
+});
+for (const type of ["scroll", "resize", "pagehide", "blur"]) window.addEventListener(type, () => {
+  studioPointer = undefined;
+  stop();
+}, passive);
 document.addEventListener("portfolio-theme-change", stop);
 document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
 motion.addEventListener("change", stop);

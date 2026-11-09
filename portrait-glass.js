@@ -34,13 +34,13 @@ if (bubble && optics) {
   ];
   const current = { ...rest };
   const aim = { ...rest };
-  let pointer, releaseAt, frame = 0, previous = 0;
+  let activePointer, releaseAt, frame = 0, previous = 0;
 
   function reset() {
     if (!frame && !bubble.hasAttribute("data-avatar-active")) return;
     cancelAnimationFrame(frame);
     frame = previous = 0;
-    pointer = releaseAt = undefined;
+    activePointer = releaseAt = undefined;
     Object.assign(current, rest);
     Object.assign(aim, rest);
     bubble.removeAttribute("data-avatar-active");
@@ -57,7 +57,7 @@ if (bubble && optics) {
   function animate(now) {
     frame = 0;
     if (releaseAt && now >= releaseAt) {
-      pointer = releaseAt = undefined;
+      activePointer = releaseAt = undefined;
       Object.assign(aim, rest);
     }
 
@@ -90,21 +90,44 @@ if (bubble && optics) {
     else previous = 0;
   }
 
+  function aimAt({ clientX, clientY }) {
+    const { left, top, width, height } = bubble.getBoundingClientRect();
+    if (!width || !height) return false;
+    aim.x = clamp((clientX - left) / width * 2 - 1);
+    aim.y = clamp((clientY - top) / height * 2 - 1);
+    aim.level = 1;
+    return true;
+  }
+
   function track(event) {
     if (!event.isPrimary || !motion.matches || contrast.matches || document.hidden
       || document.documentElement.hasAttribute("data-arrival")) return;
     const touch = event.pointerType === "touch";
-    if (touch && event.type !== "pointerdown" && pointer !== event.pointerId) return;
-    const { left, top, width, height } = bubble.getBoundingClientRect();
-    if (!width || !height) return;
+    if (touch && event.type !== "pointerdown" && activePointer?.pointerId !== event.pointerId) return;
+    if (!aimAt(event)) return;
     prepareOptics();
-    pointer = event.pointerId;
+    activePointer = event;
     releaseAt = undefined;
-    aim.x = clamp((event.clientX - left) / width * 2 - 1);
-    aim.y = clamp((event.clientY - top) / height * 2 - 1);
-    aim.level = 1;
     aim.pressure = event.type === "pointerdown" || touch || event.buttons ? 1 : 0;
     schedule();
+  }
+
+  function release() {
+    activePointer = releaseAt = undefined;
+    Object.assign(aim, rest);
+    schedule();
+  }
+
+  function refreshHover() {
+    if (!activePointer) return;
+    const { clientX, clientY, pointerType } = activePointer;
+    if (pointerType === "touch") {
+      reset();
+      return;
+    }
+    // The page can move under a stationary pointer.
+    if (bubble.contains(document.elementFromPoint(clientX, clientY)) && aimAt(activePointer)) schedule();
+    else release();
   }
 
   const passive = { passive: true };
@@ -112,22 +135,20 @@ if (bubble && optics) {
     bubble.addEventListener(type, track, passive);
   }
   bubble.addEventListener("pointerup", (event) => {
-    if (pointer !== event.pointerId) return;
+    if (activePointer?.pointerId !== event.pointerId) return;
     aim.pressure = 0;
     if (event.pointerType === "touch") releaseAt = performance.now() + 115;
     schedule();
   }, passive);
   bubble.addEventListener("pointerleave", (event) => {
-    if (pointer !== event.pointerId || event.pointerType === "touch") return;
-    pointer = undefined;
-    Object.assign(aim, rest);
-    schedule();
+    if (activePointer?.pointerId === event.pointerId && event.pointerType !== "touch") release();
   }, passive);
   bubble.addEventListener("pointercancel", reset, passive);
   bubble.addEventListener("lostpointercapture", (event) => {
-    if (pointer === event.pointerId && !releaseAt) reset();
+    if (activePointer?.pointerId === event.pointerId && !releaseAt) reset();
   }, passive);
-  for (const type of ["scroll", "resize", "blur", "pagehide"]) {
+  for (const type of ["scroll", "resize"]) window.addEventListener(type, refreshHover, passive);
+  for (const type of ["blur", "pagehide"]) {
     window.addEventListener(type, reset, passive);
   }
   document.addEventListener("visibilitychange", () => {

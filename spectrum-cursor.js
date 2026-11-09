@@ -216,9 +216,8 @@ if (filter && "animate" in Element.prototype) {
       const xTravel = Math.cos(angle) * distance - dx * wake;
       const yTravel = Math.sin(angle) * distance - dy * wake;
       const size = .84 + (index % 5) * .15;
-      const glass = shatter && index % 3 !== 0;
-      node.toggleAttribute("data-fragment", glass);
-      node.textContent = glass ? "" : glyphs[(index + Math.floor(offset)) % glyphs.length];
+      node.toggleAttribute("data-fragment", shatter);
+      node.textContent = shatter ? "" : glyphs[(index + Math.floor(offset)) % glyphs.length];
       node.style.left = `${x}px`;
       node.style.top = `${y}px`;
       node.style.setProperty("--particle-ink", palette[2 + (index * 3 + Math.floor(offset)) % (palette.length - 2)]);
@@ -231,7 +230,7 @@ if (filter && "animate" in Element.prototype) {
       ], { duration: 430 + index % 4 * 37, easing: "cubic-bezier(.16, .63, .29, 1)" });
     }
     burstOffset = (burstOffset + burstSize) % particles.length;
-    lastBurst = { x, y, time: now };
+    if (!shatter) lastBurst = { x, y, time: now };
   }
 
   function paint(now) {

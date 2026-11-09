@@ -472,6 +472,28 @@
         <feMerge result="ink"><feMergeNode in="base-ink"/><feMergeNode in="spectrum"/></feMerge>
         <feComposite in="ink" in2="SourceAlpha" operator="in"/>
       </filter>
+      <filter id="arrival-control" x="-16%" y="-55%" width="132%" height="195%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+        <feMorphology in="SourceAlpha" operator="erode" radius=".008 .017" result="interior"/>
+        <feComposite in="SourceAlpha" in2="interior" operator="out" result="rim"/>
+        <feColorMatrix in="SourceGraphic" type="saturate" values="0" result="gray"/>
+        <feConvolveMatrix in="gray" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" divisor="2" preserveAlpha="true"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.15 0 0 0 0" result="detail"/>
+        <feComposite in="detail" in2="SourceAlpha" operator="in" result="texture"/>
+        <feMerge result="engraving"><feMergeNode in="rim"/><feMergeNode in="texture"/></feMerge>
+        <feFlood flood-color="#6372e2" result="base-ink"/>
+        <feImage data-href="./assets/arrival-prism.svg" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="spectrum"/>
+        <feMerge><feMergeNode in="base-ink"/><feMergeNode in="spectrum"/></feMerge>
+        <feComponentTransfer result="ink">
+          <feFuncR type="linear" slope="1"/>
+          <feFuncG type="linear" slope="1"/>
+          <feFuncB type="linear" slope="1"/>
+        </feComponentTransfer>
+        <feComposite in="ink" in2="engraving" operator="in" result="dry"/>
+        <feImage x="-.16" y="1.43" width="1.32" height="2.6" preserveAspectRatio="none" result="front"/>
+        <feComposite in="SourceGraphic" in2="front" operator="in" result="filled"/>
+        <feComposite in="dry" in2="front" operator="out" result="outline"/>
+        <feComposite in="outline" in2="filled" operator="arithmetic" k2="1" k3="1"/>
+      </filter>
       <filter id="ascii-prism" x="-8%" y="-10%" width="116%" height="120%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
         <feFlood result="blue"/>
         <feFlood result="green"/>

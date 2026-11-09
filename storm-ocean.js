@@ -660,6 +660,7 @@ function mountOcean() {
   }, listener);
   document.addEventListener("visibilitychange", update, listener);
   window.addEventListener("scroll", resetLens, { ...listener, passive: true });
+  window.addEventListener("blur", resetLens, listener);
   canvas.addEventListener("pointerenter", (event) => {
     if (event.pointerType !== "touch") aim(event);
   }, listener);

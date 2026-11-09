@@ -11,6 +11,9 @@ const contrast = matchMedia("(forced-colors: active)");
 const bands = [
   [-.66, -.18, 3], [-.31, -.15, 5], [.04, 0, 8], [.38, .15, 11], [.70, .18, 13],
 ];
+const fadeIn = 95;
+const fadeOut = 230;
+const rendered = {};
 
 let lens;
 let frame = 0;
@@ -30,31 +33,54 @@ function draw(now) {
   frame = 0;
   if (!lens || document.hidden) return;
 
+  if (lens.dirty) {
+    const bounds = lens.target.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) {
+      clear();
+      return;
+    }
+    const radius = Math.min(90, Math.max(27, Math.min(bounds.width, bounds.height) * .47));
+    lens.x = (lens.clientX - bounds.left) / bounds.width;
+    lens.y = (lens.clientY - bounds.top) / bounds.height;
+    lens.rx = radius / bounds.width;
+    lens.ry = radius / bounds.height;
+    lens.dirty = false;
+  }
+
   const age = Math.max(0, now - lens.started);
-  const fade = lens.released ? 1 - (now - lens.released) / 230 : 1;
+  const fade = lens.released ? 1 - (now - lens.released) / fadeOut : 1;
   if (fade <= 0) {
     clear();
     return;
   }
 
-  const level = reduced.matches ? 1 : Math.min(1, age / 95) * fade;
+  const level = reduced.matches ? 1 : lens.released ? lens.releaseLevel * fade : Math.min(1, age / fadeIn);
   const spread = lens.touch && !reduced.matches ? 1 + .32 * Math.min(1, age / 280) : 1;
+  const { x, y } = lens;
   const rx = lens.rx * spread;
   const ry = lens.ry * spread;
   const palette = currentPalette();
-  blur.setAttribute("stdDeviation", `${rx * .25} ${ry * .28}`);
+  const resized = rx !== rendered.rx || ry !== rendered.ry;
+  const moved = resized || x !== rendered.x || y !== rendered.y;
+  if (resized) blur.setAttribute("stdDeviation", `${rx * .25} ${ry * .28}`);
   bands.forEach(([dx, dy, hue], index) => {
     const band = floods[index];
-    band.setAttribute("x", lens.x + rx * (dx - .27));
-    band.setAttribute("y", lens.y + ry * (dy - .54));
-    band.setAttribute("width", rx * .54);
-    band.setAttribute("height", ry * 1.08);
-    band.setAttribute("flood-color", palette[hue]);
-    band.setAttribute("flood-opacity", level);
+    if (moved) {
+      band.setAttribute("x", x + rx * (dx - .27));
+      band.setAttribute("y", y + ry * (dy - .54));
+    }
+    if (resized) {
+      band.setAttribute("width", rx * .54);
+      band.setAttribute("height", ry * 1.08);
+    }
+    if (palette !== rendered.palette) band.setAttribute("flood-color", palette[hue]);
+    if (level !== rendered.level) band.setAttribute("flood-opacity", level);
   });
-  lens.target.classList.add("ascii-lensed");
+  Object.assign(rendered, { x, y, rx, ry, palette, level });
+  if (lens.level === undefined) lens.target.classList.add("ascii-lensed");
+  lens.level = level;
 
-  if (!reduced.matches && (age < 95 || lens.released || (lens.touch && age < 280))) schedule();
+  if (!reduced.matches && (age < fadeIn || lens.released || (lens.touch && age < 280))) schedule();
 }
 
 function aim(event) {
@@ -65,25 +91,25 @@ function aim(event) {
   if (touch && event.type !== "pointerdown" && lens?.pointer !== event.pointerId) return;
   if (!touch && event.type === "pointerdown") return;
 
-  const bounds = target.getBoundingClientRect();
-  if (!bounds.width || !bounds.height) return;
-  if (lens?.target !== target || lens.released || lens.pointer !== event.pointerId) {
+  if (lens?.target !== target || lens.pointer !== event.pointerId || (touch && lens.released)) {
     clear();
     lens = { target, touch, pointer: event.pointerId, started: performance.now() };
+  } else if (lens.released) {
+    lens.started = performance.now() - lens.level * fadeIn;
+    lens.released = undefined;
   }
 
-  const radius = Math.min(90, Math.max(27, Math.min(bounds.width, bounds.height) * .47));
-  lens.x = (event.clientX - bounds.left) / bounds.width;
-  lens.y = (event.clientY - bounds.top) / bounds.height;
-  lens.rx = radius / bounds.width;
-  lens.ry = radius / bounds.height;
+  lens.clientX = event.clientX;
+  lens.clientY = event.clientY;
+  lens.dirty = true;
   schedule();
 }
 
 function release(event) {
   if (lens?.target !== event.currentTarget || lens.pointer !== event.pointerId || lens.released) return;
-  if (reduced.matches) clear();
+  if (reduced.matches || !lens.level) clear();
   else {
+    lens.releaseLevel = lens.level;
     lens.released = performance.now();
     schedule();
   }
@@ -112,6 +138,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("scroll", clear, passive);
 window.addEventListener("resize", clear, passive);
+window.addEventListener("blur", clear, passive);
 window.addEventListener("pagehide", clear, passive);
 reduced.addEventListener("change", clear);
 contrast.addEventListener("change", clear);

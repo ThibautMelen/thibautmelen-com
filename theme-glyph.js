@@ -6,6 +6,7 @@ const pixelRatio = 2;
 const cellSize = 10;
 const spriteSize = cellSize * pixelRatio;
 const fullTurn = Math.PI * 2;
+const idleDelay = 75;
 const shiftDuration = 900;
 const sparks = "+*.:";
 const craters = [
@@ -102,6 +103,7 @@ export function mountThemeGlyph(button, still) {
   let cachedRows = 0;
   let angle = 0;
   let frame = 0;
+  let timer = 0;
   let previous = 0;
   let visible = !canObserve;
   let arriving = false;
@@ -230,7 +232,7 @@ export function mountThemeGlyph(button, still) {
 
   function switchGlyph() {
     const to = document.documentElement.dataset.theme === "dark" ? 1 : 0;
-    if (!frame || !visible || arriving || still.matches || document.hidden) {
+    if ((!frame && !timer) || !visible || arriving || still.matches || document.hidden) {
       phase = to;
       shift = undefined;
       if (visible && !document.hidden) paint();
@@ -242,11 +244,19 @@ export function mountThemeGlyph(button, still) {
     shift = distance > .001 ? { from: phase, to, start, duration: shiftDuration * Math.sqrt(distance) } : undefined;
     if (!shift) phase = to;
     paint();
+    queueFrame();
+  }
+
+  function queueFrame() {
+    clearTimeout(timer);
+    timer = 0;
+    if (!frame) frame = requestAnimationFrame(animate);
   }
 
   function animate(now) {
+    frame = 0;
     const elapsed = now - previous;
-    if (elapsed >= (lens || shift ? 15 : 81)) {
+    if ((!lens && !shift) || elapsed >= 15) {
       previous = now;
       angle = (angle + elapsed * fullTurn / 10000) % fullTurn;
       advanceShift(now);
@@ -265,12 +275,16 @@ export function mountThemeGlyph(button, still) {
       }
       paint();
     }
-    frame = requestAnimationFrame(animate);
+    // Idle rotation draws at a lower cadence without waking on every refresh.
+    if (lens || shift) queueFrame();
+    else timer = setTimeout(queueFrame, idleDelay);
   }
 
   function sync() {
     cancelAnimationFrame(frame);
+    clearTimeout(timer);
     frame = 0;
+    timer = 0;
     if (glyph.hidden || !visible || arriving || still.matches || document.hidden) {
       if (shift) phase = shift.to;
       shift = undefined;
@@ -280,11 +294,11 @@ export function mountThemeGlyph(button, still) {
     }
     paint();
     previous = performance.now();
-    frame = requestAnimationFrame(animate);
+    timer = setTimeout(queueFrame, idleDelay);
   }
 
   function aim(event) {
-    if (!frame || !event.isPrimary) return;
+    if ((!frame && !timer) || !event.isPrimary) return;
     const touch = event.pointerType === "touch";
     const bounds = glyph.getBoundingClientRect();
     const x = (event.clientX - bounds.left) * width / bounds.width;
@@ -300,6 +314,7 @@ export function mountThemeGlyph(button, still) {
       lens.y = y;
       lens.level = lens.target;
     }
+    queueFrame();
   }
 
   function release(event) {
@@ -360,6 +375,11 @@ export function mountThemeGlyph(button, still) {
   });
   button.addEventListener("pointercancel", release);
   button.addEventListener("lostpointercapture", release);
+  window.addEventListener("blur", () => {
+    if (!lens) return;
+    lens = null;
+    queueFrame();
+  });
   document.addEventListener("visibilitychange", sync);
   still.addEventListener("change", sync);
 }
