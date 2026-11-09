@@ -1,6 +1,7 @@
 const figure = document.querySelector(".coastal-scene");
 const canvas = figure?.querySelector(".scene-canvas");
 const poster = figure?.querySelector(".scene-poster");
+const toggle = document.querySelector(".scene-toggle");
 
 const width = 440;
 const height = 250;
@@ -8,7 +9,6 @@ const turn = Math.PI * 2;
 const ink = "#091887";
 const waterInk = "#2249cf";
 const glyphs = ".:~-=+*x%#@";
-const sceneDuration = 4.5;
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 
@@ -315,7 +315,7 @@ function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline
 }
 
 function mount() {
-  if (!canvas || !poster) return;
+  if (!canvas || !poster || !toggle) return;
   const context = canvas.getContext("2d");
   const raster = document.createElement("canvas");
   const sampler = raster.getContext("2d", { willReadFrequently: true });
@@ -331,6 +331,7 @@ function mount() {
   let solid;
   let reflection;
   let visible = true;
+  let paused = false;
   let elapsed = 0;
   let previous = null;
   let frame = 0;
@@ -380,24 +381,28 @@ function mount() {
 
   function tick(now) {
     frame = 0;
-    if (!visible || document.hidden || motion.matches) return;
+    if (!visible || document.hidden || motion.matches || paused) return;
     if (previous === null) previous = now;
     const gap = now - previous;
     const interval = columns < 74 ? 31 : 16;
     if (gap >= interval) {
       previous = now;
-      elapsed = Math.min(elapsed + gap / 1000, sceneDuration);
+      elapsed += Math.min(gap / 1000, .08);
       safeRender();
     }
-    if (elapsed < sceneDuration && !events.signal.aborted) frame = requestAnimationFrame(tick);
+    if (!events.signal.aborted) frame = requestAnimationFrame(tick);
   }
 
   function update() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     previous = null;
-    if (!visible || document.hidden || events.signal.aborted) return;
-    if (motion.matches || elapsed >= sceneDuration) {
+    if (events.signal.aborted) return;
+    toggle.hidden = motion.matches;
+    toggle.toggleAttribute("data-paused", paused);
+    toggle.setAttribute("aria-label", paused ? "Resume windmill animation" : "Pause windmill animation");
+    if (!visible || document.hidden) return;
+    if (motion.matches || paused) {
       safeRender();
     } else {
       frame = requestAnimationFrame(tick);
@@ -417,8 +422,13 @@ function mount() {
     sizeObserver.disconnect();
     canvas.hidden = true;
     poster.hidden = false;
+    toggle.hidden = true;
   }
 
+  toggle.addEventListener("click", () => {
+    paused = !paused;
+    update();
+  }, listener);
   document.addEventListener("visibilitychange", update, listener);
   motion.addEventListener("change", update, listener);
   canvas.addEventListener("contextlost", dispose, listener);
