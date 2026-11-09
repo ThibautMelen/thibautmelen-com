@@ -7,11 +7,17 @@ const width = 440;
 const height = 250;
 const turn = Math.PI * 2;
 const ink = "#091887";
-const waterInk = "#2249cf";
+const waterInk = "#1d47c9";
 const glyphs = ".:~-=+*x%#@";
-const revealDuration = .9;
+const revealDuration = 1.08;
+const stillAngle = .70;
+const wakeDuration = 1.25;
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+const smooth = (value) => {
+  const progress = clamp(value);
+  return progress * progress * (3 - 2 * progress);
+};
 
 function ring(count, radius, y, rough = 0) {
   return Array.from({ length: count }, (_, index) => {
@@ -21,10 +27,11 @@ function ring(count, radius, y, rough = 0) {
   });
 }
 
-function joinRings(faces, low, high, material) {
+function joinRings(faces, low, high, material, texture = 0) {
   low.forEach((point, index) => {
     const next = (index + 1) % low.length;
-    faces.push({ points: [point, high[index], high[next], low[next]], material });
+    const grain = texture * Math.sin(index * 5.3 + low[0][1] * 18);
+    faces.push({ points: [point, high[index], high[next], low[next]], material: material + grain });
   });
 }
 
@@ -49,24 +56,35 @@ function buildWindmill() {
   const wetRock = shore(1.29, .025, .85);
   const ledge = shore(1.15, .17, 1.6);
   const shelf = shore(.93, .34, 2);
-  joinRings(faces, submerged, wetRock, .79);
-  joinRings(faces, wetRock, ledge, .56);
-  joinRings(faces, ledge, shelf, .68);
+  joinRings(faces, submerged, wetRock, .76, .12);
+  joinRings(faces, wetRock, ledge, .55, .13);
+  joinRings(faces, ledge, shelf, .65, .18);
   shelf.forEach((point, index) => faces.push({
     points: [[0, .34, 0], shelf[(index + 1) % shelf.length], point],
     material: .34 + .09 * Math.sin(index * 3.2),
   }));
 
+  for (const [x, z, size, rise] of [[-1.03, .34, .31, .36], [.85, .47, .36, .40], [.32, .77, .32, .29]]) {
+    const rock = (radius, y, shift) => ring(7, radius, y, .16)
+      .map(([u, v, w]) => [x + u + shift, v, z + w * .72]);
+    const base = rock(size, .07, 0);
+    const edge = rock(size * .88, rise * .60, -.025);
+    const crown = rock(size * .51, rise, .035);
+    joinRings(faces, base, edge, .60, .16);
+    joinRings(faces, edge, crown, .63, .14);
+    faces.push({ points: [...crown].reverse(), material: .48 });
+  }
+
   const courses = [
     [.68, .30, .70], [.65, .41, .58], [.62, .49, .43],
-    [.56, 1.03, .54], [.56, 1.07, .43],
-    [.51, 1.60, .51], [.51, 1.64, .43],
-    [.46, 2.17, .76], [.56, 2.17, .91], [.56, 2.24, .88],
-    [.43, 2.46, .71], [.27, 2.71, .80], [.035, 3.03, .89],
+    [.56, 1.01, .55], [.57, 1.07, .48], [.55, 1.11, .43],
+    [.51, 1.58, .52], [.52, 1.64, .47], [.50, 1.68, .43],
+    [.46, 2.15, .69], [.55, 2.17, .92], [.56, 2.24, .87],
+    [.45, 2.40, .67], [.27, 2.71, .74], [.035, 3.03, .83],
   ];
   const rings = courses.map(([radius, y]) => ring(16, radius, y));
   for (let index = 1; index < rings.length; index += 1) {
-    joinRings(faces, rings[index - 1], rings[index], courses[index - 1][2]);
+    joinRings(faces, rings[index - 1], rings[index], courses[index - 1][2], .056);
   }
 
   // The doorway sits on the front of the taper, so it follows the wall.
@@ -78,8 +96,8 @@ function buildWindmill() {
     points: arch.map(([u, v]) => [x + u * size, y + v * rise, depth - v * rise * .095]),
     material,
   });
-  faces.push(cutout(-.03, .40, .205, .66, .657, .34));
-  faces.push(cutout(-.03, .40, .146, .54, .674, .98));
+  faces.push(cutout(-.07, .40, .205, .66, .654, .30));
+  faces.push(cutout(-.07, .40, .147, .54, .674, .99));
   faces.push(cutout(.025, 1.36, .105, .28, .553, .84));
   faces.push(cutout(-.21, 1.81, .079, .20, .485, .66));
   return faces;
@@ -112,7 +130,7 @@ function buildSails(angle) {
       prism(faces, [
         plane(start, -.21 - panel * .056, .031), plane(end, -.28 - panel * .053, .031),
         plane(end, -.042, .023), plane(start, -.042, .023),
-      ], .033, .52 + panel * .053);
+      ], .041, .49 + panel * .069);
     }
   }
   const hub = (radius, depth) => Array.from({ length: 12 }, (_, index) => {
@@ -143,8 +161,8 @@ function createCamera(yaw, pitch) {
 
 function shade({ points, material }) {
   const [a, b, c] = points;
-  const [ux, uy, uz] = b.map((coordinate, index) => coordinate - a[index]);
-  const [vx, vy, vz] = c.map((coordinate, index) => coordinate - a[index]);
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
   const nx = uy * vz - uz * vy;
   const ny = uz * vx - ux * vz;
   const nz = ux * vy - uy * vx;
@@ -185,9 +203,14 @@ function writeTriangle(a, b, c, density, buffer) {
   }
 }
 
-function sampleMesh(buffer, faces, project) {
-  buffer.depth.fill(-Infinity);
-  buffer.density.fill(0);
+function sampleMesh(buffer, faces, project, base) {
+  if (base) {
+    buffer.depth.set(base.depth);
+    buffer.density.set(base.density);
+  } else {
+    buffer.depth.fill(-Infinity);
+    buffer.density.fill(0);
+  }
   for (const face of faces) {
     const points = face.points.map((point) => {
       const [x, y, depth] = project(point);
@@ -206,15 +229,15 @@ function waveHeight(x, z, time) {
     + .032 * Math.sin(2.8 * z - .51 * x + time * .62);
 }
 
-function drawSea(context, project, time) {
+function drawSea(context, project, time, breeze, wake) {
   const [shadowX, shadowY] = project([.27, 0, .12]);
   context.save();
   context.translate(shadowX, shadowY);
   context.rotate(-.24);
   context.scale(1, .34);
   const shadow = context.createRadialGradient(-7, 0, 2, 4, 0, 66);
-  shadow.addColorStop(0, "rgba(0, 0, 0, .52)");
-  shadow.addColorStop(.56, "rgba(0, 0, 0, .21)");
+  shadow.addColorStop(0, "rgba(0, 0, 0, .58)");
+  shadow.addColorStop(.56, "rgba(0, 0, 0, .23)");
   shadow.addColorStop(1, "rgba(0, 0, 0, 0)");
   context.fillStyle = shadow;
   context.fillRect(-65, -66, 135, 132);
@@ -227,17 +250,20 @@ function drawSea(context, project, time) {
     const fade = clamp(1 - (z / 4.05) ** 2) * (.64 + .36 * clamp((z + 3.7) / 6.6));
     const left = -extent + .19 * Math.sin(lane * 7.2);
     const right = extent - .47 + .23 * Math.cos(lane * 4.5);
+    const lift = breeze ? breeze.level * clamp(1 - Math.abs(z - breeze.z) / 1.8) : 0;
 
     for (let segment = 0; segment < 5; segment += 1) {
       const start = left + (right - left) * segment / 5;
       const end = left + (right - left) * (segment + 1) / 5 + .025;
+      const bend = lift && lift * clamp(1 - Math.abs((start + end) * .5 - breeze.x) / 2.4);
       const strength = .55 + .45 * Math.cos(lane * 1.47 + segment * .73 - time * .56);
       const crest = (x) => {
-        const currentZ = z + .26 * Math.sin(x * 1.16 + z * .78 + time * .57)
+        const currentZ = z + (.26 + .18 * bend) * Math.sin(x * 1.16 + z * .78 + time * .57)
           + .074 * Math.sin(x * 2.38 - time * .43);
-        return project([x, waveHeight(x, currentZ, time), currentZ]);
+        const y = waveHeight(x, currentZ, time) * (1 + .46 * bend);
+        return project([x, y, currentZ]);
       };
-      const density = (.12 + .41 * strength) * fade * (segment % 4 === 0 ? .63 : 1);
+      const density = (.12 + .41 * strength + .13 * bend) * fade * (segment % 4 === 0 ? .63 : 1);
       drawWaterStroke(context, start, end, 7, crest, density, 1.55 + 2.4 * strength);
     }
   }
@@ -251,8 +277,23 @@ function drawSea(context, project, time) {
       const z = distance * Math.sin(angle) * .73;
       return project([x, waveHeight(x, z, time) * .75 + .015, z]);
     };
-    drawWaterStroke(context, .21 + ripple * .07, 1.48 + ripple * .08, 12, shore, .33 - ripple * .048, 1.7);
-    drawWaterStroke(context, 1.61, 2.98 - ripple * .08, 12, shore, .38 - ripple * .047, 2);
+    drawWaterStroke(context, .21 + ripple * .07, 1.48 + ripple * .08, 12, shore, .39 - ripple * .062, 1.7);
+    drawWaterStroke(context, 1.61, 2.98 - ripple * .08, 12, shore, .44 - ripple * .059, 2);
+  }
+
+  if (wake) {
+    const age = time - wake.start;
+    const envelope = smooth(age / .13) * (1 - smooth(age / wakeDuration));
+    const x = wake.x + wake.direction * age * .65;
+    for (let ring = 0; ring < 3; ring += 1) {
+      const radius = .41 + age * 1.8 + ring * .28;
+      const wakeLine = (angle) => {
+        const u = x + radius * Math.cos(angle);
+        const z = wake.z + radius * Math.sin(angle) * .64;
+        return project([u, waveHeight(u, z, time) + .05 * envelope, z]);
+      };
+      drawWaterStroke(context, .18, 2.95, 18, wakeLine, envelope * (.34 - ring * .07), 2.0 - ring * .22);
+    }
   }
 }
 
@@ -269,8 +310,7 @@ function drawWaterStroke(context, start, end, steps, project, density, thickness
 }
 
 function sampleWater(data, reflection, offset, opacity) {
-  const channel = offset * 4;
-  const wave = (255 - data[channel]) * data[channel + 3] / (255 * 255);
+  const wave = data[offset * 4 + 3] / 255;
   return wave + reflection.density[offset] * opacity * (1 - wave);
 }
 
@@ -312,7 +352,7 @@ function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, wa
     const below = y - waterline;
     const edgeFade = clamp((height - y) / 17);
     const ripple = .48 + .43 * Math.cos(below * .52 - time * 1.53);
-    const reflectionOpacity = clamp(below / 9) * clamp(1 - below / 78) * (.17 + .47 * ripple);
+    const reflectionOpacity = clamp(below / 9) * clamp(1 - below / 71) * (.20 + .46 * ripple);
     for (let column = 0; column < columns; column += 1) {
       const offset = row * 2 * stride + column * 2;
       const tone = (density(offset, reflectionOpacity) + density(offset + 1, reflectionOpacity)
@@ -322,19 +362,20 @@ function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, wa
       const hasSolid = solid.density[offset] + solid.density[offset + 1]
         + solid.density[offset + stride] + solid.density[offset + stride + 1] > .16;
       const x = (column + .5) * stepX;
-      const index = Math.min(glyphs.length - 1, Math.floor(tone * (hasSolid ? 13.1 : 12.1)));
+      const glyphDensity = tone * (hasSolid ? 13.1 : 12.1);
       let arrive = 1;
       let sheen = 0;
       if (revealing) {
-        const wave = .60 - y / height * .54 + x / width * .14;
-        const progress = clamp((reveal - wave) / .26);
-        arrive = progress * progress * (3 - 2 * progress);
-        sheen = .28 * arrive * (1 - arrive);
+        const wave = .08 + (1 - y / height) * .55 + x / width * .18;
+        arrive = smooth((reveal - wave) / .26);
+        if (arrive < .05 && (row * 19 + column * 31) % 11 > 2) continue;
+        sheen = .58 * arrive * (1 - arrive);
       }
+      const index = Math.min(glyphs.length - 1, Math.floor(glyphDensity * (.35 + .65 * arrive)));
       context.globalAlpha = clamp(.16 + tone * 1.49 + sheen, 0, .99)
-        * (.32 + .68 * arrive) * edgeFade;
+        * (.18 + .82 * arrive) * edgeFade;
       context.drawImage(image, index * cellWidth, hasSolid ? 0 : cellHeight, cellWidth, cellHeight,
-        x - glyphWidth / 2, y - glyphHeight / 2, glyphWidth, glyphHeight);
+        x - glyphWidth / 2, y - glyphHeight / 2 + (1 - arrive) * 1.8, glyphWidth, glyphHeight);
     }
   }
   context.globalAlpha = 1;
@@ -351,62 +392,86 @@ function mount() {
 
   const windmill = buildWindmill().map((face) => ({ ...face, density: shade(face) }));
   const view = createCamera(.41, .45);
+  const waterline = view([0, 0, 0])[1];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const listener = { signal: events.signal };
+  const breeze = { x: 0, z: 0, aimX: 0, aimZ: 0, level: 0, target: 0 };
   let columns = 94;
   let rows = 48;
   let solid;
+  let fixedSolid;
   let reflection;
   let atlas;
-  let visible = true;
+  let visible = false;
   let paused = false;
+  let reduced = motion.matches;
+  let assembled = false;
+  let dirty = true;
+  let angle = stillAngle;
   let elapsed = 0;
   let previous = null;
   let frame = 0;
+  let wake;
+  let touch;
+  let suppressClickUntil = 0;
 
   function render() {
-    const time = motion.matches ? 0 : elapsed;
-    const model = [...windmill, ...buildSails(.70 + time * turn / 16)];
+    const time = reduced ? 0 : elapsed;
+    const sails = buildSails(reduced ? stillAngle : angle)
+      .map((face) => ({ ...face, density: shade(face) }));
     const reflect = ([x, y, z]) => view([
       x + .073 * Math.sin(y * 7.7 - time * 1.54) + .044 * Math.sin(y * 15 + time * .71),
       -.41 * Math.max(0, y) + .34 * waveHeight(x, z, time),
       z + .11,
     ]);
     sampler.clearRect(0, 0, width, height);
-    drawSea(sampler, view, time);
-    sampleMesh(solid, model, view);
-    sampleMesh(reflection, model, reflect);
-    const reveal = motion.matches ? 1 : clamp(time / revealDuration);
+    const activeBreeze = !reduced && breeze.level > .008 ? breeze : null;
+    drawSea(sampler, view, time, activeBreeze, reduced ? null : wake);
+    sampleMesh(solid, sails, view, fixedSolid);
+    sampleMesh(reflection, [...windmill, ...sails], reflect);
+    const reveal = assembled || reduced ? 1 : clamp(time / revealDuration);
     drawGlyphs(context, atlas, sampler.getImageData(0, 0, raster.width, raster.height),
-      solid, reflection, reveal, time, view([0, 0, 0])[1]);
+      solid, reflection, reveal, time, waterline);
   }
 
   function resize() {
     const size = figure.getBoundingClientRect().width || width;
     const ratio = Math.min(devicePixelRatio || 1, 1.75);
-    columns = Math.round(clamp(size / 4.65, 58, 94));
+    const nextColumns = Math.round(clamp(size / 4.65, 58, 94));
+    const nextWidth = Math.round(size * ratio);
+    const nextHeight = Math.round(size * height / width * ratio);
+    if (atlas && canvas.width === nextWidth && canvas.height === nextHeight && columns === nextColumns) return;
+    columns = nextColumns;
     rows = Math.round(columns * height / width * .90);
     raster.width = columns * 2;
     raster.height = rows * 2;
     solid = createMeshBuffer(raster.width, raster.height);
+    fixedSolid = createMeshBuffer(raster.width, raster.height);
+    sampleMesh(fixedSolid, windmill, view);
     reflection = createMeshBuffer(raster.width, raster.height);
     sampler.setTransform(raster.width / width, 0, 0, raster.height / height, 0, 0);
-    canvas.width = Math.round(size * ratio);
-    canvas.height = Math.round(size * height / width * ratio);
+    canvas.width = nextWidth;
+    canvas.height = nextHeight;
     const scaleX = canvas.width / width;
     const scaleY = canvas.height / height;
     atlas = cacheGlyphs(glyphContext, height / rows * 1.35, scaleX, scaleY);
     context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     context.imageSmoothingEnabled = false;
-    if (visible && !document.hidden) safeRender();
+    dirty = true;
+    schedule();
   }
 
   function safeRender() {
     try {
+      // Keep the full silhouette if the fallback has already had time to settle.
+      if (canvas.hidden && performance.now() > 450) assembled = true;
       render();
-      canvas.hidden = false;
-      poster.hidden = true;
+      dirty = false;
+      if (canvas.hidden) {
+        canvas.hidden = false;
+        poster.hidden = true;
+      }
     } catch {
       dispose();
     }
@@ -414,16 +479,34 @@ function mount() {
 
   function tick(now) {
     frame = 0;
-    if (!visible || document.hidden || motion.matches || paused) return;
-    if (previous === null) previous = now;
-    const gap = now - previous;
-    const interval = columns < 74 ? 31 : 16;
-    if (gap >= interval) {
+    if (!visible || document.hidden || !atlas) return;
+    if (reduced || paused) {
+      if (dirty) safeRender();
+      return;
+    }
+    const gap = previous === null ? 0 : now - previous;
+    const interacting = breeze.target || breeze.level > .01 || wake;
+    const interval = columns < 74 || (assembled && !interacting) ? 31 : 16;
+    if (dirty || previous === null || gap >= interval) {
       previous = now;
-      elapsed += Math.min(gap / 1000, .08);
+      const delta = Math.min(gap / 1000, .08);
+      elapsed += delta;
+      const response = 1 - Math.exp(-delta * 9);
+      breeze.level += (breeze.target - breeze.level) * response;
+      breeze.x += (breeze.aimX - breeze.x) * response;
+      breeze.z += (breeze.aimZ - breeze.z) * response;
+      if (wake && elapsed - wake.start >= wakeDuration) wake = null;
+      const launch = assembled ? 1 : .48 + .52 * smooth(elapsed / revealDuration);
+      angle = (angle + delta * turn / 16 * (launch + breeze.level * .39)) % turn;
+      if (elapsed >= revealDuration) assembled = true;
       safeRender();
     }
-    if (!events.signal.aborted) frame = requestAnimationFrame(tick);
+    schedule();
+  }
+
+  function schedule() {
+    if (frame || !atlas || !visible || document.hidden || events.signal.aborted) return;
+    if (dirty || (!reduced && !paused)) frame = requestAnimationFrame(tick);
   }
 
   function update() {
@@ -431,16 +514,22 @@ function mount() {
     frame = 0;
     previous = null;
     if (events.signal.aborted) return;
-    toggle.hidden = motion.matches;
-    const action = paused ? "Resume windmill animation" : "Pause windmill animation";
-    toggle.setAttribute("aria-label", action);
-    toggle.title = action;
-    if (!visible || document.hidden) return;
-    if (motion.matches || paused) {
-      safeRender();
-    } else {
-      frame = requestAnimationFrame(tick);
+    toggle.hidden = reduced;
+    toggle.setAttribute("aria-label", paused ? "Resume windmill animation" : "Pause windmill animation");
+    if (!visible || document.hidden || reduced) {
+      breeze.target = 0;
+      breeze.level = 0;
+      wake = null;
+      touch = null;
     }
+    schedule();
+  }
+
+  function updateMotion(event) {
+    reduced = event.matches;
+    dirty = true;
+    assembled = true;
+    update();
   }
 
   const visibility = new IntersectionObserver(([entry]) => {
@@ -452,6 +541,7 @@ function mount() {
   function dispose() {
     if (frame) cancelAnimationFrame(frame);
     events.abort();
+    motion.removeEventListener("change", updateMotion);
     visibility.disconnect();
     sizeObserver.disconnect();
     canvas.hidden = true;
@@ -459,12 +549,72 @@ function mount() {
     toggle.hidden = true;
   }
 
-  toggle.addEventListener("click", () => {
+  function aimBreeze(event, strength) {
+    if (paused || reduced || !visible || document.hidden) return;
+    const bounds = toggle.getBoundingClientRect();
+    breeze.aimX = (clamp((event.clientX - bounds.left) / bounds.width) - .5) * 5.8;
+    breeze.aimZ = .13 + 1.4 * clamp((event.clientY - bounds.top) / bounds.height);
+    if (breeze.level < .008) {
+      breeze.x = breeze.aimX;
+      breeze.z = breeze.aimZ;
+    }
+    breeze.target = strength;
+  }
+
+  function pointerMove(event) {
+    if (!event.isPrimary) return;
+    if (event.pointerType !== "touch") {
+      aimBreeze(event, .68);
+      return;
+    }
+    if (touch?.id !== event.pointerId) return;
+    const dx = event.clientX - touch.x;
+    const dy = event.clientY - touch.y;
+    if (Math.abs(dx) > Math.max(12, Math.abs(dy) * 1.25)) touch.swipe = true;
+    if (touch.swipe) aimBreeze(event, clamp(Math.abs(dx) / 70, .32));
+  }
+
+  toggle.addEventListener("pointerenter", pointerMove, listener);
+  toggle.addEventListener("pointermove", pointerMove, listener);
+  toggle.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") breeze.target = 0;
+  }, listener);
+  toggle.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary) return;
+    suppressClickUntil = 0;
+    if (event.pointerType !== "touch") return;
+    touch = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, swipe: false };
+  }, listener);
+  toggle.addEventListener("pointerup", (event) => {
+    if (touch?.id !== event.pointerId) return;
+    pointerMove(event);
+    const dx = event.clientX - touch.x;
+    const dy = event.clientY - touch.y;
+    if (touch.swipe || Math.hypot(dx, dy) > 12 || event.timeStamp - touch.time > 450) {
+      suppressClickUntil = performance.now() + 450;
+    }
+    if (touch.swipe && !paused && !reduced && visible && !document.hidden) {
+      wake = { x: breeze.aimX * .76, z: breeze.aimZ, direction: Math.sign(dx), start: elapsed };
+    }
+    touch = null;
+    breeze.target = 0;
+  }, listener);
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    toggle.addEventListener(type, (event) => {
+      if (touch?.id !== event.pointerId) return;
+      touch = null;
+      breeze.target = 0;
+      suppressClickUntil = performance.now() + 450;
+    }, listener);
+  }
+  toggle.addEventListener("click", (event) => {
+    if (event.detail && performance.now() < suppressClickUntil) return;
     paused = !paused;
+    breeze.target = 0;
     update();
   }, listener);
   document.addEventListener("visibilitychange", update, listener);
-  motion.addEventListener("change", update, listener);
+  motion.addEventListener("change", updateMotion);
   canvas.addEventListener("contextlost", dispose, listener);
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) dispose();
@@ -472,7 +622,6 @@ function mount() {
 
   visibility.observe(figure);
   sizeObserver.observe(figure);
-  resize();
   update();
 }
 

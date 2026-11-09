@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. The ASCII windmill animates in view, can be paused by activating the illustration, and stays still with reduced motion enabled.
+Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. The ASCII windmill animates in view and responds to pointer movement and horizontal touch swipes. Activating the illustration toggles playback, and reduced motion displays a still frame.
 
 ## Preview
 
@@ -16,6 +16,7 @@ The portrait is a resized copy of the supplied original. App faces come from
 [SuperNovae](https://supernovae.studio/) (Chill and Gepeto),
 [QR Code AI](https://qrcode-ai.com/), and [Nika](https://nika.sh/).
 The accent is SuperNovae’s primary brand blue, `#0400FF`.
+The GitHub profile link uses the black Invertocat from [GitHub’s Brand Toolkit](https://brand.github.com/foundations/logo).
 
 Gilroy Light and ExtraBold were converted to WOFF2 without subsetting from
 [Radomir Tinkov’s official Gilroy free download](https://www.tinkov.info/gilroy.html).
