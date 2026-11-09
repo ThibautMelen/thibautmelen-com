@@ -89,6 +89,17 @@ a:focus-visible, button:focus-visible {
   pointer-events: none;
 }
 
+.theme-glyph:not([hidden]) + .theme-fallback { display: none; }
+
+.theme-fallback {
+  color: var(--ascii-ink);
+  font: 600 .6rem/1.1 ui-monospace, "SF Mono", Menlo, monospace;
+  white-space: pre;
+}
+
+.theme-fallback::before { content: attr(data-day); }
+.theme-toggle[aria-pressed="true"] .theme-fallback::before { content: attr(data-night); }
+
 .theme-burst {
   position: fixed;
   z-index: 3;
@@ -264,6 +275,8 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (forced-colors: active) {
+  .identity { flex-wrap: wrap; }
+  .nameplate { flex-basis: min(8.5rem, 100%); }
   .nameplate-graphic { display: none; }
   .nameplate-text {
     position: static;
@@ -271,6 +284,7 @@ a:focus-visible, button:focus-visible {
     block-size: auto;
     clip-path: none;
     white-space: normal;
+    overflow-wrap: anywhere;
     font-size: clamp(1.6rem, 6.5vw, 3.25rem);
   }
 }
@@ -829,7 +843,7 @@ a:focus-visible, button:focus-visible {
   }
   .arrival-curtain { z-index: 2; }
 
-  .rail:focus-within + .arrival-spectrum > div { clip-path: inset(50%); }
+  .rail:focus-within ~ .arrival-spectrum > div { clip-path: inset(50%); }
 
   .arrival-curtain::before, .arrival-pencil, .arrival-colors {
     position: absolute;

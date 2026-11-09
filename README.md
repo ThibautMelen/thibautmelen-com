@@ -1,16 +1,38 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. SVG outlines trace the name across the introduction, above a dock with four app links. Hovering over the ASCII windmill colors nearby characters. Touch bends those characters and sends a short ripple of color. ASCII breakers roll across the footer. Reduced motion displays the finished title and still scenes.
+Thibaut Mélen’s one-page portfolio pairs a traced SVG wordmark with an interactive ASCII coast. The opening sweep reveals a windmill, a sun or moon switches the theme, and a breaking wave closes the page. The app dock and profile links use the same glass treatment.
 
 ## Preview
 
-From this checkout, run `python3 -m http.server 8062 --bind 127.0.0.1` and open `http://127.0.0.1:8062/`. The site is static and requires no build step or runtime dependencies.
+The site uses HTML, CSS, and native JavaScript modules. It needs no build step or runtime packages. Run this command from the repository root, then open [the local preview](http://127.0.0.1:8062/).
 
-- Edit the English copy, social profiles, and app destinations in `index.html`.
-- Edit the palette, layout, dock, and typography in `style.css`.
-- Edit theme preferences and the switch transition in `theme.js`. The page follows the system theme until a theme is chosen.
-- Edit the coastal model and motion in `coastal-scene.js`. The matching scene poster is `assets/coastal-still.svg`.
-- Edit the footer waves in `storm-ocean.js`. The fallback illustration is `assets/storm-ocean.svg`.
+```sh
+python3 -m http.server 8062 --bind 127.0.0.1
+```
+
+If port 8062 is already in use, verify the server is serving this checkout or choose another port.
+
+## Source map
+
+| Area | Files |
+| --- | --- |
+| Copy, semantic headings, profile links, wordmark paths, and search metadata | [index.html](index.html) |
+| Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
+| Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
+| Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |
+| Dock and link feedback, expertise art, and footer surf | [glass-motion.js](glass-motion.js), [press-feedback.js](press-feedback.js), [skill-scenes.js](skill-scenes.js), [storm-ocean.js](storm-ocean.js), [storm-ocean.svg](assets/storm-ocean.svg) |
+
+## Verification
+
+Run the repository smoke check, JavaScript syntax checks, and whitespace checks from the repository root. The smoke check uses only Python’s standard library. Node is used for syntax checking, and the site itself needs neither tool in the browser.
+
+```sh
+python3 scripts/check-site.py
+for file in ./*.js; do node --check "$file" || exit; done
+git diff --check HEAD
+```
+
+For changes to layout or motion, review the preview at 320 px, 390 px, and desktop width. Check both themes, keyboard navigation, and the system’s reduced-motion setting. The theme follows the system until a selection is saved. Verify that the title settles without shifting the page, that the mill responds to pointer and touch, and that the footer only animates while visible. With reduced motion, the title is already drawn and the ASCII scenes are still. With JavaScript disabled, the copy, links, and scene posters remain available.
 
 ## Assets
 
@@ -28,12 +50,16 @@ The site serves both faces directly, with Light for body text and ExtraBold for 
 
 ## Production
 
-GitHub Pages publishes the root of `main` on [thibautmelen.com](https://thibautmelen.com/). The `CNAME` file records the custom domain, and Scaleway manages its DNS. HTTPS is enforced and `www` redirects to the apex domain.
+GitHub Pages publishes the root of `main` on [thibautmelen.com](https://thibautmelen.com/). The `CNAME` file records the custom domain, and Scaleway manages DNS. HTTPS is enforced and `www` redirects to the apex domain.
 
-Preview and verify changes before pushing to `main`. After the Pages deployment succeeds, check the live page and tag the deployed commit for release.
+A preview branch push stores the reviewed revision on GitHub. A production release updates `main` separately. For a release, verify the Pages build points to the intended commit, then check the homepage and the HTTPS redirect from `www`. When a release tag is requested, tag the deployed commit after verification.
 
 ## Search and sharing
 
 The canonical homepage is `https://thibautmelen.com/`. Keep that URL consistent in the HTML head, structured data, and `sitemap.xml`. Keep the `ProfilePage` data and personal profile links in sync with the visible page. The `robots.txt` file announces the sitemap and allows crawlers to fetch the page and its assets.
 
-After publishing SEO changes, verify the live URL, sitemap, favicon, and share image. In the verified [Google Search Console](https://search.google.com/search-console/) property, submit `sitemap.xml` and use URL Inspection to check the live homepage and request indexing.
+After publishing SEO changes, verify the live URL, sitemap, favicon, and share image. Use the verified [Google Search Console](https://search.google.com/search-console/) property for sitemap submission and URL Inspection when requested.
+
+## Working with Codex
+
+[AGENTS.md](AGENTS.md) holds repository-wide instructions. Open this checkout as the workspace and invoke `$thibautmelen-portfolio` for the preview, stabilization, or release workflow. [Project skill](.agents/skills/thibautmelen-portfolio/SKILL.md)

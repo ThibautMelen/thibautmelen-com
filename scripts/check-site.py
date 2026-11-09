@@ -1,0 +1,225 @@
+"""Check the static portfolio's local files and production metadata offline."""
+
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
+
+DOMAIN = "thibautmelen.com"
+HOME = f"https://{DOMAIN}/"
+NAME = "Thibaut Mélen"
+SITEMAP_NAMESPACE = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+
+CSS_URL = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)""", re.I)
+CSS_IMPORT = re.compile(r"""@import\s+["']([^"']+)["']""", re.I)
+JS_IMPORT = re.compile(
+    r"""^\s*(?:import|export)\s+(?:[\w*$,{}\s]+?\s+from\s+)?["']([^"']+)["']""",
+    re.M,
+)
+
+
+def srcset_urls(value):
+    while value:
+        words = value.lstrip(" ,\t\n\r\f").split(None, 1)
+        if not words:
+            return
+        url, *rest = words
+        yield url.rstrip(",")
+        value = rest[0] if rest else ""
+        if not url.endswith(","):
+            value = value.partition(",")[2]
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.references = []
+        self.canonicals = []
+        self.meta = defaultdict(list)
+        self.headings = []
+        self.jsonld = []
+        self.in_head = False
+        self.in_h1 = False
+        self.in_jsonld = False
+
+    def handle_starttag(self, tag, attributes):
+        attrs = {key: value or "" for key, value in attributes}
+        if tag == "head":
+            self.in_head = True
+        if tag == "h1":
+            self.in_h1 = True
+            self.headings.append([])
+        if self.in_head and tag == "link" and "canonical" in attrs.get("rel", "").lower().split():
+            self.canonicals.append(attrs.get("href", ""))
+        if self.in_head and tag == "meta":
+            key = attrs.get("property", attrs.get("name", "")).lower()
+            self.meta[key].append(attrs.get("content", "").strip())
+        if tag == "script" and attrs.get("type") == "application/ld+json":
+            self.in_jsonld = True
+            self.jsonld.append([])
+        for key in ("src", "href", "xlink:href", "poster"):
+            if attrs.get(key):
+                self.references.append((tag, attrs[key]))
+        self.references.extend((tag, url) for url in srcset_urls(attrs.get("srcset", "")))
+
+    def handle_endtag(self, tag):
+        if tag == "head":
+            self.in_head = False
+        if tag == "h1":
+            self.in_h1 = False
+        if tag == "script":
+            self.in_jsonld = False
+
+    def handle_data(self, data):
+        if self.in_h1:
+            self.headings[-1].append(data)
+        if self.in_jsonld:
+            self.jsonld[-1].append(data)
+
+
+def schema_images(node):
+    if isinstance(node, dict):
+        if isinstance(node.get("image"), str):
+            yield node["image"]
+        for child in node.values():
+            yield from schema_images(child)
+    if isinstance(node, list):
+        for child in node:
+            yield from schema_images(child)
+
+
+def file_references(path, source):
+    # These patterns cover the portfolio's literal CSS URLs and static JS imports.
+    source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
+    if path.suffix == ".css":
+        yield from (next(part for part in match.groups() if part is not None) for match in CSS_URL.finditer(source))
+        yield from CSS_IMPORT.findall(source)
+    if path.suffix in (".js", ".mjs"):
+        yield from JS_IMPORT.findall(source)
+
+
+def check_site(root):
+    errors = []
+    files = set()
+    svg_ids = {}
+
+    def read(path):
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as error:
+            errors.append(f"{path.relative_to(root)}: {getattr(error, 'strerror', None) or error}")
+            return ""
+
+    def check_reference(source, url, tag=""):
+        url = url.strip()
+        if not url or url.startswith("#"):
+            return
+        label = f"{source.relative_to(root)} → {url}"
+        try:
+            resolved = urlsplit(urljoin(HOME + source.relative_to(root).as_posix(), url))
+            local = resolved.hostname == DOMAIN and resolved.scheme in ("http", "https")
+        except ValueError:
+            errors.append(f"{label}: invalid URL")
+            return
+        if not local:
+            return
+
+        path = unquote(resolved.path)
+        if "\0" in path:
+            errors.append(f"{label}: invalid file path")
+            return
+        target = root / path.lstrip("/")
+        if target.is_dir():
+            target /= "index.html"
+        if root not in target.resolve().parents:
+            errors.append(f"{label}: path leaves the checkout")
+            return
+        if not target.is_file():
+            errors.append(f"{label}: file missing")
+            return
+        # macOS can resolve case mismatches that would 404 on GitHub Pages.
+        for part in (target, *target.parents):
+            if part == root:
+                break
+            if not any(entry.name == part.name for entry in part.parent.iterdir()):
+                errors.append(f"{label}: file path case differs on disk")
+                return
+
+        if tag == "use" and resolved.fragment and target.suffix == ".svg":
+            if target not in svg_ids:
+                try:
+                    svg_ids[target] = {node.get("id") for node in ET.parse(target).iter()}
+                except ET.ParseError as error:
+                    errors.append(f"{target.relative_to(root)}: invalid SVG ({error})")
+                    svg_ids[target] = set()
+            if unquote(resolved.fragment) not in svg_ids[target]:
+                errors.append(f"{label}: SVG fragment missing")
+
+        if target not in files:
+            files.add(target)
+            if target.suffix in (".css", ".js", ".mjs"):
+                for reference in file_references(target, read(target)):
+                    check_reference(target, reference)
+
+    index = root / "index.html"
+    page = Page()
+    page.feed(read(index))
+    page.close()
+    for tag, url in page.references:
+        check_reference(index, url, tag)
+    for parts in page.jsonld:
+        try:
+            for url in schema_images(json.loads("".join(parts))):
+                check_reference(index, url)
+        except json.JSONDecodeError as error:
+            errors.append(f"index.html: invalid JSON-LD ({error})")
+    headings = [" ".join("".join(parts).split()) for parts in page.headings]
+    if headings != [NAME]:
+        errors.append(f"index.html: expected one H1 reading {NAME!r}, found {headings!r}")
+    if page.canonicals != [HOME]:
+        errors.append(f"index.html: expected one canonical URL of {HOME}")
+    if page.meta["og:url"] != [HOME]:
+        errors.append(f"index.html: expected one og:url of {HOME}")
+    if any(re.search(r"\b(?:noindex|none)\b", value, re.I) for value in page.meta["robots"]):
+        errors.append("index.html: robots metadata blocks indexing")
+
+    images = page.meta["og:image"]
+    og_image = images[0] if len(images) == 1 else ""
+    if not og_image.startswith(HOME) or not urlsplit(og_image).path.strip("/"):
+        errors.append(f"index.html: expected one og:image on {HOME}")
+    for url in images + page.meta["twitter:image"]:
+        check_reference(index, url)
+
+    if read(root / "CNAME").strip() != DOMAIN:
+        errors.append(f"CNAME: expected {DOMAIN}")
+    robots = defaultdict(list)
+    for line in read(root / "robots.txt").splitlines():
+        key, separator, value = line.split("#", 1)[0].partition(":")
+        if separator:
+            robots[key.strip().lower()].append(value.strip())
+    if robots["sitemap"] != [HOME + "sitemap.xml"]:
+        errors.append(f"robots.txt: expected one Sitemap of {HOME}sitemap.xml")
+    if "*" not in robots["user-agent"] or any(robots["disallow"]):
+        errors.append("robots.txt: expected wildcard crawling with no blocked paths")
+
+    try:
+        sitemap = ET.fromstring(read(root / "sitemap.xml"))
+        locations = sitemap.findall(f"{SITEMAP_NAMESPACE}url/{SITEMAP_NAMESPACE}loc")
+        if sitemap.tag != SITEMAP_NAMESPACE + "urlset" or [loc.text for loc in locations] != [HOME]:
+            errors.append(f"sitemap.xml: expected a URL set containing only {HOME}")
+    except ET.ParseError as error:
+        errors.append(f"sitemap.xml: invalid XML ({error})")
+
+    return list(dict.fromkeys(errors)), len(files)
+
+
+if __name__ == "__main__":
+    errors, count = check_site(Path(__file__).resolve().parents[1])
+    if errors:
+        print("\n".join(f"FAIL {error}" for error in errors), file=sys.stderr)
+        sys.exit(1)
+    print(f"OK {count} local files, H1 and production metadata")

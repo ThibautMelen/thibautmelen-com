@@ -77,12 +77,8 @@ export function mountThemeGlyph(button, reduced) {
   let arriving = false;
   let lens;
 
-  context.scale(2, 2);
-  context.font = '500 6.2px ui-monospace, "SF Mono", Menlo, monospace';
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-
   function paint() {
+    if (glyph.hidden) return;
     const palette = currentPalette();
     const lines = draw(document.documentElement.dataset.theme === "dark", reduced.matches ? 0 : angle);
     const radiusX = lens?.touch ? 34 : 26;
@@ -147,7 +143,7 @@ export function mountThemeGlyph(button, reduced) {
   function sync() {
     cancelAnimationFrame(frame);
     frame = 0;
-    if (!visible || arriving || reduced.matches || document.hidden) {
+    if (glyph.hidden || !visible || arriving || reduced.matches || document.hidden) {
       if (lens) {
         lens = null;
         paint();
@@ -182,7 +178,24 @@ export function mountThemeGlyph(button, reduced) {
     lens.release = { time: performance.now(), duration: lens.touch ? 320 : 220, level: lens.level };
   }
 
-  paint();
+  function showGlyph() {
+    context.setTransform(2, 0, 0, 2, 0, 0);
+    context.font = '500 6.2px ui-monospace, "SF Mono", Menlo, monospace';
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    glyph.hidden = false;
+    paint();
+  }
+
+  glyph.addEventListener("contextlost", () => {
+    glyph.hidden = true;
+    sync();
+  });
+  glyph.addEventListener("contextrestored", () => {
+    showGlyph();
+    sync();
+  });
+  showGlyph();
   document.addEventListener("portfolio-theme-change", paint);
   if (!("IntersectionObserver" in window)) return;
 
