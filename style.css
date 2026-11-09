@@ -381,10 +381,49 @@ a:focus-visible, button:focus-visible {
 }
 
 .skill-ascii {
-  margin: 0;
+  display: block;
+  inline-size: min(100%, 13.1875rem);
+  block-size: auto;
   color: var(--ascii-ink);
-  font: 400 .625rem/1.08 ui-monospace, "SF Mono", Menlo, monospace;
   user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skill-ascii.is-scanning {
+    mask-image: linear-gradient(var(--scan-angle, 90deg), #000 39%, #0005 61%);
+    mask-size: var(--scan-size, 250% 100%);
+    mask-repeat: no-repeat;
+    animation: skill-scan 620ms cubic-bezier(.24, .68, .31, 1) both;
+  }
+
+  .skill-ascii[data-sweep="up"] {
+    --scan-angle: 0deg;
+    --scan-size: 100% 250%;
+    --scan-start: left top;
+    --scan-end: left bottom;
+  }
+
+  .skill-ascii[data-sweep="diagonal"] {
+    --scan-angle: 135deg;
+    --scan-size: 250% 250%;
+    --scan-start: right bottom;
+  }
+
+  .skill-ascii[data-sweep="center"].is-scanning {
+    mask-image: radial-gradient(ellipse, #000 44%, transparent 67%), linear-gradient(#0005, #0005);
+    mask-position: center;
+    animation-name: skill-scan-center;
+  }
+}
+
+@keyframes skill-scan {
+  from { mask-position: var(--scan-start, right top); }
+  to { mask-position: var(--scan-end, left top); }
+}
+
+@keyframes skill-scan-center {
+  from { mask-size: 0 0, 100% 100%; }
+  to { mask-size: 280% 280%, 100% 100%; }
 }
 
 @media (min-width: 34rem) {
