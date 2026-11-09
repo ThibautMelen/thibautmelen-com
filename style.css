@@ -81,15 +81,16 @@ a:focus-visible, button:focus-visible {
 .identity {
   display: flex;
   align-items: center;
-  gap: clamp(.7rem, 2vw, 1rem);
-  margin-block-end: 1rem;
+  gap: clamp(1rem, 3vw, 1.4rem);
+  margin-block-end: clamp(1.4rem, 3.5vw, 2rem);
 }
 
 .portrait {
   display: block;
   flex-shrink: 0;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: clamp(3.5rem, 8vw, 4.25rem);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 50%;
   object-fit: cover;
   box-shadow: 0 0 0 1px rgb(22 26 35 / 7%);
@@ -97,20 +98,20 @@ a:focus-visible, button:focus-visible {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.85rem, 9vw, 3.5rem);
-  line-height: .99;
-  font-weight: 600;
-  letter-spacing: -.058em;
+  font-size: clamp(1.65rem, 7.1vw, 2.625rem);
+  line-height: 1.08;
+  font-weight: 300;
+  letter-spacing: -.035em;
   overflow-wrap: anywhere;
   text-shadow: 0 0 .3em #fff, 0 0 .12em #fff;
 }
 
 .pitch {
   margin: 0;
-  font-size: clamp(1.7rem, 5vw, 2.625rem);
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -.037em;
+  font-size: clamp(1.7rem, 5vw, 2.75rem);
+  line-height: 1.2;
+  font-weight: 300;
+  letter-spacing: -.027em;
   text-wrap: balance;
   text-shadow: 0 0 .36em #fff, 0 0 .14em #fff;
 }
@@ -122,13 +123,17 @@ h1 {
 
 .background {
   position: relative;
+  display: grid;
+  gap: .8rem;
   max-width: 32rem;
-  margin: 1.35rem 0 0;
+  margin: clamp(1.55rem, 3vw, 1.875rem) 0 0;
   color: var(--muted);
   font-size: 1.125rem;
-  line-height: 1.55;
+  line-height: 1.65;
   text-wrap: pretty;
 }
+
+.background p { margin: 0; }
 
 .background a {
   color: var(--ink);
@@ -141,8 +146,8 @@ h1 {
 .social-links {
   display: flex;
   flex-wrap: wrap;
-  gap: .6rem;
-  margin-top: 1.35rem;
+  gap: .75rem;
+  margin-top: clamp(1.6rem, 3vw, 2rem);
 }
 
 .social-link {
@@ -201,9 +206,9 @@ h1 {
 .work {
   display: grid;
   align-items: center;
-  gap: 1.5rem;
-  margin-top: clamp(2.5rem, 6vh, 3.75rem);
-  padding-top: clamp(1.25rem, 4vw, 1.65rem);
+  gap: clamp(1.75rem, 4vw, 2.25rem);
+  margin-top: clamp(3rem, 7.5vh, 4.75rem);
+  padding-top: clamp(1.5rem, 4.25vw, 2rem);
   border-top: 1px solid #dfe5f3;
 }
 
@@ -217,9 +222,10 @@ h1 {
 
 .work-copy p {
   max-width: 36ch;
-  margin: .5rem 0 0;
+  margin: .75rem 0 0;
   color: var(--muted);
   font-size: 1.125rem;
+  line-height: 1.65;
   text-wrap: pretty;
 }
 
@@ -293,7 +299,6 @@ h1 {
     opacity: .53;
     mask-image: linear-gradient(108deg, transparent 5%, rgb(0 0 0 / 24%) 28%, #000 62%, #000 93%, transparent);
   }
-  .portrait { width: 2.75rem; height: 2.75rem; }
 }
 
 @media (max-width: 22rem) {
