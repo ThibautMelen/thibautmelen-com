@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. Hovering over the ASCII windmill colors nearby characters. Touch bends those characters and sends a short ripple of color. Reduced motion displays a still frame.
+Thibaut Mélen’s one-page portfolio. SVG outlines trace the name across the introduction, above a dock with four app links. Hovering over the ASCII windmill colors nearby characters. Touch bends those characters and sends a short ripple of color. ASCII breakers roll across the footer. Reduced motion displays the finished title and still scenes.
 
 ## Preview
 
@@ -10,6 +10,7 @@ From this checkout, run `python3 -m http.server 8062 --bind 127.0.0.1` and open 
 - Edit the palette, layout, dock, and typography in `style.css`.
 - Edit theme preferences and the switch transition in `theme.js`. The page follows the system theme until a theme is chosen.
 - Edit the coastal model and motion in `coastal-scene.js`. The matching scene poster is `assets/coastal-still.svg`.
+- Edit the footer waves in `storm-ocean.js`. The fallback illustration is `assets/storm-ocean.svg`.
 
 ## Assets
 

@@ -186,8 +186,8 @@ a:focus-visible, button:focus-visible {
 .identity {
   display: flex;
   align-items: center;
-  gap: .75rem;
-  margin-block-end: 2.125rem;
+  gap: clamp(.625rem, 3vw, 1rem);
+  margin-block-end: 1.75rem;
 }
 
 .portrait {
@@ -201,22 +201,83 @@ a:focus-visible, button:focus-visible {
   box-shadow: 0 0 0 1px rgb(22 26 35 / 7%);
 }
 
-.identity-name {
+.nameplate {
+  flex: 1;
+  min-inline-size: 0;
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 300;
-  letter-spacing: -.012em;
-  overflow-wrap: anywhere;
+  line-height: 1;
 }
 
-.identity-name span {
-  letter-spacing: calc(var(--stroke, 0em) * .25 - .012em);
-  -webkit-text-stroke: var(--stroke, 0) currentColor;
+.nameplate-text {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nameplate-graphic {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.nameplate-letter {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: var(--weight);
+  stroke-linejoin: round;
+}
+
+.nameplate-guides, .nameplate-marks {
+  fill: none;
+  stroke: var(--ascii-ink);
+  vector-effect: non-scaling-stroke;
+}
+
+.nameplate-guides { opacity: .22; stroke-dasharray: 1 4; }
+.nameplate-marks { opacity: .5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nameplate-letter {
+    animation: nameplate-trace 820ms ease-out calc(410ms + var(--step) * 49ms) backwards;
+  }
+
+  @keyframes nameplate-trace {
+    0%, 67% {
+      fill-opacity: 0;
+      stroke: var(--ascii-ink);
+      stroke-width: 17;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+    0% { stroke-dashoffset: 1; }
+    100% {
+      fill-opacity: 1;
+      stroke-width: var(--weight);
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .nameplate-graphic { display: none; }
+  .nameplate-text {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+    white-space: normal;
+    font-size: clamp(1.6rem, 6.5vw, 3.25rem);
+  }
 }
 
 .pitch {
   margin: 0;
-  font-size: clamp(1.6rem, 7.6vw, 2.5rem);
+  font-size: clamp(1.45rem, 6.2vw, 2.25rem);
   line-height: 1.12;
   font-weight: 800;
   letter-spacing: -.04em;
@@ -940,3 +1001,24 @@ a:focus-visible, button:focus-visible {
   .social-link, .social-arrow { transition: none; }
   .social-link:hover .social-arrow { transform: none; }
 }
+
+/* The last illustration sits outside the reading rail. */
+.storm-ocean {
+  position: relative;
+  width: min(100%, 72rem);
+  height: clamp(12.5rem, 31vw, 23rem);
+  margin: 0 auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.storm-poster,
+.storm-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.storm-poster { object-fit: cover; }
+.storm-poster[hidden], .storm-canvas[hidden] { display: none; }
