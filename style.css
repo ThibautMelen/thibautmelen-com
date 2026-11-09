@@ -104,6 +104,54 @@ a:focus-visible, button:focus-visible {
   padding-block: var(--rail-top) max(4.5rem, env(safe-area-inset-bottom));
 }
 
+.margin-landscape {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.margin-art {
+  position: absolute;
+  margin: 0;
+  color: var(--ascii-ink);
+  font: 500 .34rem/1.1 ui-monospace, "SF Mono", Menlo, monospace;
+  white-space: pre;
+}
+
+.margin-stars {
+  inset-block-start: .5rem;
+  inset-inline-end: .5rem;
+  opacity: .43;
+}
+
+[data-theme="dark"] .margin-stars { opacity: .68; }
+.margin-fields, .margin-sea { display: none; }
+
+@media (min-width: 56rem) {
+  .margin-art { font-size: clamp(.375rem, .6vw, .46875rem); }
+
+  .margin-stars {
+    inset-block-start: max(.75rem, var(--rail-top) - 4.5rem);
+    inset-inline-start: calc(100% + 3rem);
+    inset-inline-end: auto;
+  }
+
+  .margin-fields {
+    display: block;
+    inset-block-start: calc(var(--rail-top) + 6.5rem);
+    inset-inline-end: calc(100% + 1.25rem);
+    opacity: .54;
+  }
+
+  .margin-sea {
+    display: block;
+    inset-block-start: calc(var(--rail-top) + 6.25rem);
+    inset-inline-start: calc(100% + 3.25rem);
+    opacity: .57;
+  }
+}
+
 .scene {
   position: relative;
   inset-inline-start: clamp(.5rem, 50vw - 14.5rem, 4rem);
