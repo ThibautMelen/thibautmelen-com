@@ -7,6 +7,7 @@ const prism = document.querySelector("#ascii-prism");
 const floods = [...prism.querySelectorAll("feFlood")];
 const blur = prism.querySelector("feGaussianBlur");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const contrast = matchMedia("(forced-colors: active)");
 const bands = [
   [-.66, -.18, 3], [-.31, -.15, 5], [.04, 0, 8], [.38, .15, 11], [.70, .18, 13],
 ];
@@ -57,7 +58,7 @@ function draw(now) {
 }
 
 function aim(event) {
-  if (!event.isPrimary) return;
+  if (!event.isPrimary || contrast.matches || document.hidden) return;
   const target = event.currentTarget;
   if (target instanceof HTMLCanvasElement && !reduced.matches) return;
   const touch = event.pointerType === "touch";
@@ -113,3 +114,4 @@ window.addEventListener("scroll", clear, passive);
 window.addEventListener("resize", clear, passive);
 window.addEventListener("pagehide", clear, passive);
 reduced.addEventListener("change", clear);
+contrast.addEventListener("change", clear);

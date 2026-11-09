@@ -1,4 +1,6 @@
-for (const link of document.querySelectorAll(".social-link, .dock-link")) {
+const links = document.querySelectorAll(".social-link, .dock-link");
+
+for (const link of links) {
   link.addEventListener("pointerdown", event => {
     if (event.pointerType === "touch" && event.isPrimary) link.setAttribute("data-pressed", "");
   });
@@ -9,3 +11,12 @@ for (const link of document.querySelectorAll(".social-link, .dock-link")) {
     });
   }
 }
+
+function clearPresses() {
+  for (const link of links) link.removeAttribute("data-pressed");
+}
+
+window.addEventListener("pagehide", clearPresses);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearPresses();
+});

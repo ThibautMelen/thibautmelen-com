@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="spectrum" x1=".06" y1=".04" x2=".95" y2=".92">
+      <stop stop-color="#3655f2"/>
+      <stop offset=".21" stop-color="#059dc1"/>
+      <stop offset=".38" stop-color="#1ec4ac"/>
+      <stop offset=".53" stop-color="#8064f2"/>
+      <stop offset=".68" stop-color="#d743b3"/>
+      <stop offset=".84" stop-color="#ed6c52"/>
+      <stop offset="1" stop-color="#bd8524"/>
+    </linearGradient>
+    <radialGradient id="edge">
+      <stop offset=".5" stop-color="white"/>
+      <stop offset=".72" stop-color="white" stop-opacity=".85"/>
+      <stop offset=".89" stop-color="white" stop-opacity=".37"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="lens">
+      <rect width="100" height="100" fill="url(#edge)"/>
+    </mask>
+  </defs>
+  <rect width="100" height="100" fill="url(#spectrum)" mask="url(#lens)"/>
+</svg>

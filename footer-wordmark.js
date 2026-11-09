@@ -4,6 +4,7 @@ function mountWordmark(wordmark) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const listener = { signal: events.signal };
+  let visible = false;
   let started = false;
 
   function settle() {
@@ -12,21 +13,27 @@ function mountWordmark(wordmark) {
     events.abort();
   }
 
-  const observer = new IntersectionObserver(([{ isIntersecting }]) => {
-    if (isIntersecting && !started && !motion.matches && !document.hidden) {
-      started = true;
-      wordmark.classList.add("is-scanning");
-    } else if (!isIntersecting && started) {
-      settle();
+  function sync() {
+    if (!visible || motion.matches || document.hidden) {
+      if (started) settle();
+      return;
     }
+    if (started) return;
+    started = true;
+    wordmark.classList.add("is-scanning");
+  }
+
+  const observer = new IntersectionObserver(([{ isIntersecting }]) => {
+    visible = isIntersecting;
+    sync();
   });
 
-  wordmark.querySelector(".storm-contours > path:last-child")?.addEventListener("animationend", settle, listener);
-  motion.addEventListener("change", ({ matches }) => {
-    if (started && matches) settle();
-  }, listener);
-  document.addEventListener("visibilitychange", () => {
-    if (started && document.hidden) settle();
+  const lastContour = wordmark.querySelector(".storm-contours > path:last-child");
+  for (const type of ["animationend", "animationcancel"]) lastContour?.addEventListener(type, settle, listener);
+  motion.addEventListener("change", sync, listener);
+  document.addEventListener("visibilitychange", sync, listener);
+  window.addEventListener("pagehide", () => {
+    if (started) settle();
   }, listener);
   observer.observe(wordmark);
 }

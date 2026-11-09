@@ -93,7 +93,8 @@
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
-  <link rel="preload" href="./assets/arrival-pencil.svg" as="image" type="image/svg+xml" media="(prefers-reduced-motion: no-preference) and (forced-colors: none)">
+  <link rel="stylesheet" href="./cursor-effects.css" media="(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)">
+  <link rel="preload" href="./assets/arrival-prism.svg" as="image" type="image/svg+xml" media="(prefers-reduced-motion: no-preference) and (forced-colors: none)">
   <link rel="modulepreload" href="./theme-glyph.js">
   <link rel="modulepreload" href="./theme-burst.js">
   <link rel="modulepreload" href="./arrival-ink.js">
@@ -102,6 +103,8 @@
   <script type="module" src="./theme.js"></script>
   <script type="module" src="./coastal-scene.js"></script>
   <script type="module" src="./ascii-hover.js"></script>
+  <script type="module" src="./spectrum-cursor.js"></script>
+  <script type="module" src="./coastal-motion.js"></script>
   <script type="module" src="./press-feedback.js"></script>
   <script type="module" src="./glass-motion.js"></script>
   <script type="module" src="./portrait-glass.js"></script>
@@ -113,10 +116,24 @@
       <svg class="margin-sky-art margin-sky-east" width="200" height="96" viewBox="0 0 200 96" focusable="false">
         <use class="sky-clouds" href="./assets/margin-sky.svg#clouds-east"></use>
         <use class="sky-stars" href="./assets/margin-sky.svg#stars-east"></use>
+        <g class="sky-stars sky-twinkles"><text x="123" y="33">+</text><text x="48" y="61">*</text></g>
       </svg>
       <svg class="margin-sky-art margin-sky-west" width="200" height="96" viewBox="0 0 200 96" focusable="false">
         <use class="sky-clouds" href="./assets/margin-sky.svg#clouds-west"></use>
         <use class="sky-stars" href="./assets/margin-sky.svg#stars-west"></use>
+        <g class="sky-stars sky-twinkles"><text x="58" y="52">+</text><text x="153" y="63">*</text></g>
+      </svg>
+      <svg class="margin-sky-art margin-sky-mid-west" width="200" height="96" viewBox="0 0 200 96" focusable="false">
+        <use class="sky-clouds" href="./assets/margin-sky.svg#clouds-mid-west"></use>
+        <use class="sky-clouds sky-wisp" href="./assets/margin-sky.svg#cloud-wisp" x="46" y="41" width="148" height="71"></use>
+        <use class="sky-stars" href="./assets/margin-sky.svg#stars-mid-west"></use>
+        <g class="sky-stars sky-twinkles"><text x="65" y="51">+</text><text x="163" y="70">*</text></g>
+      </svg>
+      <svg class="margin-sky-art margin-sky-low-east" width="200" height="96" viewBox="0 0 200 96" focusable="false">
+        <use class="sky-clouds" href="./assets/margin-sky.svg#clouds-low-east"></use>
+        <use class="sky-clouds sky-wisp" href="./assets/margin-sky.svg#cloud-wisp" x="3" y="8" width="112" height="54"></use>
+        <use class="sky-stars" href="./assets/margin-sky.svg#stars-low-east"></use>
+        <g class="sky-stars sky-twinkles"><text x="112" y="34">+</text><text x="38" y="62">*</text></g>
       </svg>
     </div>
     <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
@@ -140,7 +157,7 @@
           </span>
         </span>
         <h1 class="identity-name"><span style="--stroke: .104em">T</span><span style="--stroke: .094em">h</span><span style="--stroke: .085em">i</span><span style="--stroke: .075em">b</span><span style="--stroke: .066em">a</span><span style="--stroke: .057em">u</span><span style="--stroke: .047em">t</span>
-          <span style="--stroke: .038em">M</span><span style="--stroke: .028em">é</span><span style="--stroke: .019em">l</span><span style="--stroke: .009em">e</span><span>n</span></h1>
+          <span style="--stroke: .044em">M</span><span style="--stroke: .041em">é</span><span style="--stroke: .037em">l</span><span style="--stroke: .033em">e</span><span style="--stroke: .029em">n</span></h1>
       </div>
       <p class="pitch"><span>I build apps worth</span> <span>coming back to.</span></p>
       <div class="background">
@@ -158,7 +175,6 @@
           <use class="sailboat-wake sailboat-wake-front" href="./assets/margin-sailboat.svg#wake-front"></use>
           <use class="sailboat-spray" href="./assets/margin-sailboat.svg#spray"></use>
         </svg>
-        <script type="module" src="./sailboat-motion.js"></script>
         <img class="margin-supernova" src="./assets/supernova-ascii.svg" width="240" height="192" alt="" decoding="async" loading="lazy">
       </div>
       <p class="dock-title">Product engineer <span>Consumer app dealer</span></p>
@@ -194,22 +210,22 @@
         <div class="social-primary">
           <a class="social-link" href="https://x.com/ThibautMelen" aria-label="Follow on X">
             <img class="social-mark" src="./assets/social-x-3d-small.webp" srcset="./assets/social-x-3d-small.webp 2x, ./assets/social-x-3d.webp 4x" width="23" height="23" alt="">
-            <span class="social-x-full">Follow on X</span>
-            <span class="social-x-short">X</span>
+            <span class="social-label social-x-full">Follow on X</span>
+            <span class="social-label social-x-short">X</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
               <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
           <a class="social-link" href="https://www.linkedin.com/in/thibaut-melen/">
             <img class="social-mark" src="./assets/social-linkedin-3d.webp" width="23" height="23" alt="">
-            LinkedIn
+            <span class="social-label">LinkedIn</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
               <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
           <a class="social-link" href="https://github.com/ThibautMelen">
             <img class="social-mark" src="./assets/social-github-3d.webp" width="23" height="23" alt="">
-            GitHub
+            <span class="social-label">GitHub</span>
             <svg class="social-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
               <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -283,6 +299,13 @@
             <stop class="storm-ink-mid" offset=".52"/>
             <stop class="storm-ink-edge" offset="1"/>
           </linearGradient>
+          <linearGradient id="storm-letter-surge" x1="0" x2="1" gradientUnits="userSpaceOnUse">
+            <stop class="storm-surge-cyan" stop-opacity="0"/>
+            <stop class="storm-surge-cyan" offset=".28" stop-opacity=".7"/>
+            <stop class="storm-surge-core" offset=".53"/>
+            <stop class="storm-surge-violet" offset=".73" stop-opacity=".8"/>
+            <stop class="storm-surge-violet" offset="1" stop-opacity="0"/>
+          </linearGradient>
           <filter id="storm-ink-grain" x="-3%" y="-16%" width="106%" height="132%">
             <feTurbulence type="fractalNoise" baseFrequency=".017 .038" numOctaves="2" seed="17" result="grain"/>
             <feDisplacementMap in="SourceGraphic" in2="grain" scale="46" xChannelSelector="R" yChannelSelector="G" result="rough"/>
@@ -295,20 +318,23 @@
           </mask>
         </defs>
         <g class="storm-letters" mask="url(#storm-wash)">
-          <g class="storm-contours" filter="url(#storm-ink-grain)">
-            <path pathLength="1" style="--step: 0" d="M530 56H10V210H190V756H350V210H530Z"/>
-            <path pathLength="1" style="--step: 1" d="M888 242C822 242 772 266 745 303V56H595V756H745V483C745 412 783 380 838 380C886 380 925 409 925 471V756H1075V449C1075 314 989 242 888 242Z"/>
-            <path pathLength="1" style="--step: 2" d="M1253 212C1302 212 1343 171 1343 122C1343 73 1302 32 1253 32C1204 32 1163 73 1163 122C1163 171 1204 212 1253 212ZM1178 756H1328V256H1178Z"/>
-            <path pathLength="1" style="--step: 3" d="M1737 242C1670 242 1621 265 1588 303V56H1438V756H1588V709C1621 747 1670 770 1737 770C1868 770 1976 655 1976 506C1976 357 1868 242 1737 242ZM1707 628C1638 628 1588 581 1588 506C1588 431 1638 384 1707 384C1776 384 1826 431 1826 506C1826 581 1776 628 1707 628Z"/>
-            <path pathLength="1" style="--step: 4" d="M2424 256V303C2391 265 2342 242 2275 242C2144 242 2036 357 2036 506C2036 655 2144 770 2275 770C2342 770 2391 747 2424 709V756H2574V256ZM2305 628C2236 628 2186 581 2186 506C2186 431 2236 384 2305 384C2374 384 2424 431 2424 506C2424 581 2374 628 2305 628Z"/>
-            <path pathLength="1" style="--step: 5" d="M3007 256V529C3007 600 2969 632 2914 632C2866 632 2827 603 2827 541V256H2677V563C2677 698 2763 770 2864 770C2930 770 2980 746 3007 709V756H3157V256Z"/>
-            <path pathLength="1" style="--step: 6" d="M3560 400V256H3457V116L3307 161V256H3227V400H3307V577C3307 717 3364 776 3560 756V620C3494 624 3457 620 3457 577V400Z"/>
-            <path pathLength="1" style="--step: 7" d="M4610 56H4450L4260 367L4070 56H3910V756H4070V349L4251 646H4269L4450 349V756H4610Z"/>
-            <path pathLength="1" style="--step: 8" d="M5130 51H4950L4870 191H5014ZM4859 566H5214C5218 547 5220 527 5220 506C5220 355 5112 242 4966 242C4808 242 4700 357 4700 506C4700 655 4806 770 4977 770C5072 770 5146 735 5195 667L5075 598C5055 620 5020 636 4979 636C4924 636 4878 618 4859 566ZM4856 454C4870 403 4908 375 4965 375C5010 375 5055 396 5071 454Z"/>
-            <path pathLength="1" style="--step: 9" d="M5305 756H5455V26H5305Z"/>
-            <path pathLength="1" style="--step: 10" d="M5699 566H6054C6058 547 6060 527 6060 506C6060 355 5952 242 5806 242C5648 242 5540 357 5540 506C5540 655 5646 770 5817 770C5912 770 5986 735 6035 667L5915 598C5895 620 5860 636 5819 636C5764 636 5718 618 5699 566ZM5696 454C5710 403 5748 375 5805 375C5850 375 5895 396 5911 454Z"/>
-            <path pathLength="1" style="--step: 11" d="M6438 242C6372 242 6322 266 6295 303V256H6145V756H6295V483C6295 412 6333 380 6388 380C6436 380 6475 409 6475 471V756H6625V449C6625 314 6539 242 6438 242Z"/>
+          <g class="storm-grain" filter="url(#storm-ink-grain)">
+            <g id="storm-glyphs" class="storm-contours">
+              <path pathLength="1" style="--step: 0" d="M530 56H10V210H190V756H350V210H530Z"/>
+              <path pathLength="1" style="--step: 1" d="M888 242C822 242 772 266 745 303V56H595V756H745V483C745 412 783 380 838 380C886 380 925 409 925 471V756H1075V449C1075 314 989 242 888 242Z"/>
+              <path pathLength="1" style="--step: 2" d="M1253 212C1302 212 1343 171 1343 122C1343 73 1302 32 1253 32C1204 32 1163 73 1163 122C1163 171 1204 212 1253 212ZM1178 756H1328V256H1178Z"/>
+              <path pathLength="1" style="--step: 3" d="M1737 242C1670 242 1621 265 1588 303V56H1438V756H1588V709C1621 747 1670 770 1737 770C1868 770 1976 655 1976 506C1976 357 1868 242 1737 242ZM1707 628C1638 628 1588 581 1588 506C1588 431 1638 384 1707 384C1776 384 1826 431 1826 506C1826 581 1776 628 1707 628Z"/>
+              <path pathLength="1" style="--step: 4" d="M2424 256V303C2391 265 2342 242 2275 242C2144 242 2036 357 2036 506C2036 655 2144 770 2275 770C2342 770 2391 747 2424 709V756H2574V256ZM2305 628C2236 628 2186 581 2186 506C2186 431 2236 384 2305 384C2374 384 2424 431 2424 506C2424 581 2374 628 2305 628Z"/>
+              <path pathLength="1" style="--step: 5" d="M3007 256V529C3007 600 2969 632 2914 632C2866 632 2827 603 2827 541V256H2677V563C2677 698 2763 770 2864 770C2930 770 2980 746 3007 709V756H3157V256Z"/>
+              <path pathLength="1" style="--step: 6" d="M3560 400V256H3457V116L3307 161V256H3227V400H3307V577C3307 717 3364 776 3560 756V620C3494 624 3457 620 3457 577V400Z"/>
+              <path pathLength="1" style="--step: 7" d="M4610 56H4450L4260 367L4070 56H3910V756H4070V349L4251 646H4269L4450 349V756H4610Z"/>
+              <path pathLength="1" style="--step: 8" d="M5130 51H4950L4870 191H5014ZM4859 566H5214C5218 547 5220 527 5220 506C5220 355 5112 242 4966 242C4808 242 4700 357 4700 506C4700 655 4806 770 4977 770C5072 770 5146 735 5195 667L5075 598C5055 620 5020 636 4979 636C4924 636 4878 618 4859 566ZM4856 454C4870 403 4908 375 4965 375C5010 375 5055 396 5071 454Z"/>
+              <path pathLength="1" style="--step: 9" d="M5305 756H5455V26H5305Z"/>
+              <path pathLength="1" style="--step: 10" d="M5699 566H6054C6058 547 6060 527 6060 506C6060 355 5952 242 5806 242C5648 242 5540 357 5540 506C5540 655 5646 770 5817 770C5912 770 5986 735 6035 667L5915 598C5895 620 5860 636 5819 636C5764 636 5718 618 5699 566ZM5696 454C5710 403 5748 375 5805 375C5850 375 5895 396 5911 454Z"/>
+              <path pathLength="1" style="--step: 11" d="M6438 242C6372 242 6322 266 6295 303V256H6145V756H6295V483C6295 412 6333 380 6388 380C6436 380 6475 409 6475 471V756H6625V449C6625 314 6539 242 6438 242Z"/>
+            </g>
           </g>
+          <use class="storm-letter-sheen" href="#storm-glyphs" opacity="0"/>
         </g>
       </svg>
     </div>
@@ -316,18 +342,16 @@
   <svg class="visual-definitions" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <filter id="arrival-etch" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feMorphology in="SourceAlpha" operator="erode" radius="1" result="interior"/>
+        <feMorphology in="SourceAlpha" operator="erode" radius="1.2" result="interior"/>
         <feComposite in="SourceAlpha" in2="interior" operator="out" result="outline"/>
         <feColorMatrix in="SourceGraphic" type="saturate" values="0" result="grayscale"/>
         <feConvolveMatrix in="grayscale" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" divisor="2" preserveAlpha="true" result="detail"/>
-        <feColorMatrix in="detail" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 0" result="lines"/>
+        <feColorMatrix in="detail" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.15 0 0 0 0" result="lines"/>
         <feComposite in="lines" in2="SourceAlpha" operator="in" result="texture"/>
-        <feMerge result="etching">
+        <feMerge>
           <feMergeNode in="outline"/>
           <feMergeNode in="texture"/>
         </feMerge>
-        <feFlood class="arrival-etch-ink" flood-color="#2953be"/>
-        <feComposite in2="etching" operator="in"/>
       </filter>
       <filter id="arrival-prism" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
         <feFlood flood-color="#5663d8" result="base-ink"/>
@@ -360,13 +384,95 @@
         <feOffset in="field" result="shifted"/>
         <feDisplacementMap in="SourceGraphic" in2="shifted" scale="0" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
+      <filter id="cursor-etch" x="-8%" y="-15%" width="116%" height="130%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+        <feImage href="./assets/cursor-spectrum.svg" width="0" height="0" preserveAspectRatio="none" result="field"/>
+        <feComposite in="SourceGraphic" in2="field" operator="out" result="paper"/>
+        <feMorphology in="SourceAlpha" operator="erode" radius=".01" result="interior"/>
+        <feComposite in="SourceAlpha" in2="interior" operator="out" result="outline"/>
+        <feComposite in="field" in2="outline" operator="in" result="vector"/>
+        <feColorMatrix in="vector" type="hueRotate" values="108" result="split"/>
+        <feOffset in="split" result="echo"/>
+        <feComponentTransfer in="echo" result="fringe"><feFuncA type="linear" slope=".62"/></feComponentTransfer>
+        <feMerge><feMergeNode in="paper"/><feMergeNode in="fringe"/><feMergeNode in="vector"/></feMerge>
+      </filter>
     </defs>
   </svg>
   <div class="arrival-spectrum" aria-hidden="true">
-    <div class="arrival-front">
-      <div class="arrival-colors"><span></span></div>
+    <div class="arrival-curtain">
+      <svg class="arrival-cover" width="1440" height="220" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
+        <!-- The lower edge follows the same curve as the colored crest. -->
+        <path fill="currentColor" d="M-70 138C131 148 230 58 399 77S660 137 819 104 1081 44 1253 82 1436 104 1510 53V-1800H-70Z"/>
+        <use class="arrival-cover-feather" href="#arrival-ribbon-line" fill="none" stroke="currentColor" stroke-width="23"/>
+      </svg>
+      <div class="arrival-front">
+        <div class="arrival-colors"><span></span></div>
+        <svg class="arrival-ribbon" width="1440" height="220" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="arrival-ribbon-ink">
+              <stop class="arrival-ribbon-cyan" stop-opacity="0"/>
+              <stop class="arrival-ribbon-cyan" offset=".18"/>
+              <stop class="arrival-ribbon-blue" offset=".37"/>
+              <stop class="arrival-ribbon-violet" offset=".55"/>
+              <stop class="arrival-ribbon-rose" offset=".72"/>
+              <stop class="arrival-ribbon-gold" offset=".87"/>
+              <stop class="arrival-ribbon-gold" offset="1" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="arrival-ribbon-refract" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
+              <stop class="arrival-ribbon-cyan" stop-opacity="0"/>
+              <stop class="arrival-ribbon-blue" offset=".14"/>
+              <stop class="arrival-ribbon-cyan" offset=".32"/>
+              <stop class="arrival-ribbon-rose" offset=".51"/>
+              <stop class="arrival-ribbon-violet" offset=".68"/>
+              <stop class="arrival-ribbon-gold" offset=".89"/>
+              <stop class="arrival-ribbon-gold" offset="1" stop-opacity="0"/>
+            </linearGradient>
+            <path id="arrival-ribbon-line" d="M-70 138C131 148 230 58 399 77S660 137 819 104 1081 44 1253 82 1436 104 1510 53"/>
+          </defs>
+          <g fill="none" stroke="url(#arrival-ribbon-ink)" stroke-linecap="round">
+            <use href="#arrival-ribbon-line" stroke-width="54" opacity=".1"/>
+            <use href="#arrival-ribbon-line" stroke-width="21" opacity=".18"/>
+            <use href="#arrival-ribbon-line" stroke-width="6" opacity=".43"/>
+            <use href="#arrival-ribbon-line" stroke-width="2.6"/>
+            <use href="#arrival-ribbon-line" transform="translate(0 -14)" stroke-width="1.2" opacity=".48"/>
+            <use href="#arrival-ribbon-line" transform="translate(0 19)" stroke-width="1.1" stroke-dasharray="22 7 2 9" opacity=".49"/>
+          </g>
+          <g class="arrival-ribbon-filaments" fill="none" stroke="url(#arrival-ribbon-refract)" stroke-linecap="round">
+            <path d="M-65 128C127 144 231 44 402 68S665 127 818 98 1087 34 1256 74 1437 95 1507 46" stroke-width=".8" vector-effect="non-scaling-stroke" opacity=".68"/>
+            <path d="M-59 150C133 163 252 74 401 85S661 153 819 112 1094 56 1265 94 1440 113 1510 65" stroke-width=".65" stroke-dasharray="31 11 5 12" vector-effect="non-scaling-stroke" opacity=".48"/>
+            <path d="M118 120Q166 106 206 89M251 77Q316 61 365 66M474 87Q545 105 610 109M753 111Q794 109 841 96M959 70Q1010 57 1065 58M1198 73Q1240 79 1289 89M1330 96Q1378 101 1420 91" stroke="#f4fbff" stroke-width=".78" vector-effect="non-scaling-stroke" opacity=".73"/>
+          </g>
+          <g fill="url(#arrival-ribbon-refract)" font-family="ui-monospace, Menlo, monospace" text-anchor="middle" dominant-baseline="central">
+            <g class="arrival-ribbon-motes" font-size="9.5" opacity=".48">
+              <text x="86 151 234 286 307 366 420 485 542 580 659 686 746 774 828 891 944 996 1075 1100 1163 1214 1279 1350" y="107 85 70 57 41 51 68 59 83 85 93 85 98 88 85 73 53 49 31 46 43 51 72 77">.:...:..:....:..:...:...</text>
+            </g>
+            <g class="arrival-ribbon-foam" font-size="13" font-weight="600" opacity=".78">
+              <text x="114 172 218 273 317 348 394 476 526 589 635 698 759 815 862 920 978 1030 1086 1142 1199 1260 1322 1384" y="114 93 95 74 55 64 78 75 89 111 99 106 110 95 99 71 64 46 57 68 59 88 85 95">.:/+*.=.:~/+.*-.:x*.+:/.</text>
+            </g>
+          </g>
+        </svg>
+      </div>
     </div>
-    <div class="arrival-curtain"><div class="arrival-pencil"></div></div>
   </div>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      if (!root.hasAttribute("data-arrival")) return;
+      const entrance = document.querySelector(".arrival-spectrum");
+      const sweep = entrance.querySelector(".arrival-curtain").getAnimations?.()
+        .find(({ animationName }) => animationName === "arrival-sweep");
+      const finish = () => {
+        if (!root.hasAttribute("data-arrival")) return;
+        delete root.dataset.arrival;
+        entrance.remove();
+      };
+      if (sweep) {
+        // Let the motion module settle the drawing first when it loaded successfully.
+        const fallback = () => queueMicrotask(finish);
+        sweep.finished.then(fallback, fallback);
+      } else {
+        finish();
+      }
+    })();
+  </script>
 </body>
 </html>

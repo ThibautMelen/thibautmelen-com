@@ -4,7 +4,7 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -35,10 +35,16 @@ def srcset_urls(value):
             value = value.partition(",")[2]
 
 
+def css_urls(value):
+    for match in CSS_URL.finditer(value):
+        yield next(part for part in match.groups() if part is not None)
+
+
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.references = []
+        self.ids = Counter()
         self.canonicals = []
         self.meta = defaultdict(list)
         self.headings = []
@@ -49,6 +55,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         attrs = {key: value or "" for key, value in attributes}
+        if attrs.get("id"):
+            self.ids[attrs["id"]] += 1
         if tag == "head":
             self.in_head = True
         if tag == "h1":
@@ -66,6 +74,8 @@ class Page(HTMLParser):
             if attrs.get(key):
                 self.references.append((tag, attrs[key]))
         self.references.extend((tag, url) for url in srcset_urls(attrs.get("srcset", "")))
+        for value in attrs.values():
+            self.references.extend((tag, url) for url in css_urls(value))
 
     def handle_endtag(self, tag):
         if tag == "head":
@@ -97,7 +107,7 @@ def file_references(path, source):
     # These patterns cover the portfolio's literal CSS URLs and module paths.
     source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
     if path.suffix == ".css":
-        yield from (next(part for part in match.groups() if part is not None) for match in CSS_URL.finditer(source))
+        yield from css_urls(source)
         yield from CSS_IMPORT.findall(source)
     if path.suffix in (".js", ".mjs"):
         yield from JS_IMPORT.findall(source)
@@ -118,9 +128,13 @@ def check_site(root):
 
     def check_reference(source, url, tag=""):
         url = url.strip()
-        if not url or url.startswith("#"):
+        if not url:
             return
         label = f"{source.relative_to(root)} → {url}"
+        if url.startswith("#"):
+            if url != "#" and unquote(url[1:]) not in page.ids:
+                errors.append(f"{label}: document fragment missing")
+            return
         try:
             resolved = urlsplit(urljoin(HOME + source.relative_to(root).as_posix(), url))
             local = resolved.hostname == DOMAIN and resolved.scheme in ("http", "https")
@@ -171,6 +185,9 @@ def check_site(root):
     page = Page()
     page.feed(read(index))
     page.close()
+    for identity, count in page.ids.items():
+        if count > 1:
+            errors.append(f"index.html: duplicate ID {identity!r}")
     for tag, url in page.references:
         check_reference(index, url, tag)
     for parts in page.jsonld:

@@ -6,6 +6,8 @@ const pixelRatio = 2;
 const cellSize = 10;
 const spriteSize = cellSize * pixelRatio;
 const fullTurn = Math.PI * 2;
+const shiftDuration = 900;
+const sparks = "+*.:";
 const craters = [
   [-.85, .34, .964], [.40, -.42, .977], [1.68, .45, .980],
   [2.91, -.10, .970], [-2.30, -.51, .962]
@@ -16,6 +18,11 @@ const craters = [
 
 function glyphAt(light) {
   return shades[Math.round(Math.max(0, Math.min(1, light)) * (shades.length - 1))];
+}
+
+function smoothstep(value, start, end) {
+  const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
+  return t * t * (3 - 2 * t);
 }
 
 function draw(dark, angle) {
@@ -66,7 +73,7 @@ function draw(dark, angle) {
   return lines;
 }
 
-export function mountThemeGlyph(button, reduced) {
+export function mountThemeGlyph(button, still) {
   const glyph = button.querySelector(".theme-glyph");
   const context = glyph.getContext("2d");
   const atlas = document.createElement("canvas");
@@ -75,15 +82,18 @@ export function mountThemeGlyph(button, reduced) {
 
   const width = glyph.width / pixelRatio;
   const height = glyph.height / pixelRatio;
+  const canObserve = "IntersectionObserver" in window;
   const refraction = {};
   let cachedPalette;
   let cachedRows = 0;
   let angle = 0;
   let frame = 0;
   let previous = 0;
-  let visible = false;
+  let visible = !canObserve;
   let arriving = false;
   let lens;
+  let phase = document.documentElement.dataset.theme === "dark" ? 1 : 0;
+  let shift;
 
   function cacheGlyphs(palette) {
     if (cachedPalette !== palette) {
@@ -97,7 +107,7 @@ export function mountThemeGlyph(button, reduced) {
       cachedRows = 0;
     }
     // The initial still needs only the two neutral rows.
-    const rows = lens ? palette.length : 2;
+    const rows = lens || shift ? palette.length : 2;
     for (; cachedRows < rows; cachedRows++) {
       sprites.fillStyle = palette[cachedRows];
       for (let column = 0; column < glyphs.length; column++) {
@@ -106,22 +116,44 @@ export function mountThemeGlyph(button, reduced) {
     }
   }
 
+  function stamp(character, x, y, opacity, color, chroma) {
+    if (character === " " || opacity < .012) return;
+    const sourceX = glyphs.indexOf(character) * spriteSize;
+    const sourceY = character === "." || character === ":" ? spriteSize : 0;
+    const left = x - cellSize / 2;
+    const top = y - cellSize / 2;
+    if (chroma < .99) {
+      context.globalAlpha = opacity * (1 - chroma);
+      context.drawImage(atlas, sourceX, sourceY, spriteSize, spriteSize, left, top, cellSize, cellSize);
+    }
+    if (chroma > .015) {
+      context.globalAlpha = opacity * chroma;
+      context.drawImage(atlas, sourceX, color * spriteSize, spriteSize, spriteSize, left, top, cellSize, cellSize);
+    }
+  }
+
   function paint() {
     if (glyph.hidden) return;
     const palette = currentPalette();
     cacheGlyphs(palette);
-    const lines = draw(document.documentElement.dataset.theme === "dark", reduced.matches ? 0 : angle);
+    const spin = still.matches ? 0 : angle;
+    const lines = draw(!shift && phase === 1, spin);
+    const moon = shift && draw(true, spin);
     const radiusX = lens?.touch ? 34 : 26;
     const radiusY = lens?.touch ? 31 : 24;
     context.clearRect(0, 0, width, height);
     for (let row = 0; row < lines.length; row++) {
       const line = lines[row];
       for (let column = 0; column < line.length; column++) {
-        const character = line[column];
-        if (character === " ") continue;
+        const sunInk = line[column];
+        const moonInk = moon ? moon[row][column] : " ";
+        const seed = shift ? (row * 41 + column * 23) % 97 / 96 : 0;
+        const dust = shift && seed > .91 && row > 1 && row < 13 && column > 2 && column < 20;
+        if (sunInk === " " && moonInk === " " && !dust) continue;
         let x = (column + .5) * width / line.length;
         let y = (row + .5) * height / lines.length;
         let chroma = 0;
+        let color = 0;
         if (lens) {
           const dx = (x - lens.x) / radiusX;
           const dy = (y - lens.y) / radiusY;
@@ -129,32 +161,81 @@ export function mountThemeGlyph(button, reduced) {
           if (distance < 1) {
             sampleRefraction(lens, dx, dy, distance, refraction);
             chroma = refraction.chroma;
+            color = refraction.row;
             x += refraction.dx * .36;
             y += refraction.dy * .36;
           }
         }
 
-        const sourceX = glyphs.indexOf(character) * spriteSize;
-        const sourceY = character === "." || character === ":" ? spriteSize : 0;
-        const left = x - cellSize / 2;
-        const top = y - cellSize / 2;
-        context.globalAlpha = 1 - chroma;
-        context.drawImage(atlas, sourceX, sourceY, spriteSize, spriteSize, left, top, cellSize, cellSize);
-        if (chroma > .015) {
-          context.globalAlpha = chroma;
-          context.drawImage(atlas, sourceX, refraction.row * spriteSize, spriteSize, spriteSize,
-            left, top, cellSize, cellSize);
+        if (!shift) {
+          stamp(sunInk, x, y, 1, color, chroma);
+          continue;
+        }
+
+        // One reversible shadow crosses the sphere. Individual cells trail the front
+        // by different amounts, loosening into sparks before the next relief settles.
+        const across = 1 - column / (line.length - 1);
+        const latitude = (row + .5) * 2 / lines.length - 1;
+        const delay = .29 * across + .05 * Math.abs(latitude) + .085 * seed;
+        const local = Math.max(0, Math.min(1, (phase - delay) / .575));
+        const flare = Math.sin(local * Math.PI) ** 2;
+        const rim = 1 - smoothstep(Math.abs(local - .48), .05, .22);
+        const driftX = flare * (3.1 + seed * 4.8) * (.72 - latitude * .4);
+        const driftY = flare * (3.5 * latitude + (seed - .5) * 5.2);
+        if (flare > chroma) {
+          const hue = (1 + .40 * local + .28 * seed + .24 * latitude + .35 * phase) % 1;
+          color = 2 + Math.floor(hue * (palette.length - 2));
+          chroma = flare;
+        }
+        if (sunInk === moonInk) {
+          stamp(sunInk, x + driftX * .25, y + driftY * .3, 1 - flare * .23, color, chroma);
+        } else {
+          stamp(sunInk, x + driftX, y + driftY, 1 - smoothstep(local, .10, .64), color, chroma);
+          stamp(moonInk, x - driftX * .72, y - driftY, smoothstep(local, .36, .92), color, chroma);
+        }
+        if (dust || (sunInk !== moonInk && seed > .48)) {
+          const spark = sparks[Math.floor(seed * 41) % sparks.length];
+          const brightness = Math.min(1, flare * .69 + rim * .39);
+          stamp(spark, x + driftX * 1.26, y + driftY * 1.65, brightness, color, chroma);
         }
       }
     }
     context.globalAlpha = 1;
   }
 
+  function advanceShift(now) {
+    if (!shift) return;
+    const progress = (now - shift.start) / shift.duration;
+    if (progress >= 1) {
+      phase = shift.to;
+      shift = undefined;
+    } else {
+      phase = shift.from + (shift.to - shift.from) * smoothstep(progress, 0, 1);
+    }
+  }
+
+  function switchGlyph() {
+    const to = document.documentElement.dataset.theme === "dark" ? 1 : 0;
+    if (!frame || !visible || arriving || still.matches || document.hidden) {
+      phase = to;
+      shift = undefined;
+      if (visible && !document.hidden) paint();
+      return;
+    }
+    const start = performance.now();
+    advanceShift(start);
+    const distance = Math.abs(to - phase);
+    shift = distance > .001 ? { from: phase, to, start, duration: shiftDuration * Math.sqrt(distance) } : undefined;
+    if (!shift) phase = to;
+    paint();
+  }
+
   function animate(now) {
     const elapsed = now - previous;
-    if (elapsed >= (lens ? 15 : 81)) {
+    if (elapsed >= (lens || shift ? 15 : 81)) {
       previous = now;
       angle = (angle + elapsed * fullTurn / 10000) % fullTurn;
+      advanceShift(now);
       if (lens) {
         if (lens.release) {
           const progress = Math.min(1, (now - lens.release.time) / lens.release.duration);
@@ -176,13 +257,14 @@ export function mountThemeGlyph(button, reduced) {
   function sync() {
     cancelAnimationFrame(frame);
     frame = 0;
-    if (glyph.hidden || !visible || arriving || reduced.matches || document.hidden) {
-      if (lens) {
-        lens = null;
-        paint();
-      }
+    if (glyph.hidden || !visible || arriving || still.matches || document.hidden) {
+      if (shift) phase = shift.to;
+      shift = undefined;
+      lens = null;
+      if (visible && !document.hidden) paint();
       return;
     }
+    paint();
     previous = performance.now();
     frame = requestAnimationFrame(animate);
   }
@@ -228,8 +310,8 @@ export function mountThemeGlyph(button, reduced) {
     sync();
   });
   showGlyph();
-  document.addEventListener("portfolio-theme-change", paint);
-  if (!("IntersectionObserver" in window)) return;
+  document.addEventListener("portfolio-theme-change", switchGlyph);
+  if (!canObserve) return;
 
   const sweep = document.querySelector(".arrival-curtain")?.getAnimations?.()
     .find(({ animationName }) => animationName === "arrival-sweep");
@@ -265,8 +347,5 @@ export function mountThemeGlyph(button, reduced) {
   button.addEventListener("pointercancel", release);
   button.addEventListener("lostpointercapture", release);
   document.addEventListener("visibilitychange", sync);
-  reduced.addEventListener("change", () => {
-    paint();
-    sync();
-  });
+  still.addEventListener("change", sync);
 }

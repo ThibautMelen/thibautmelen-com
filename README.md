@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio follows an interactive ASCII coast. The opening sweep reveals the copy, controls, and illustrations as blue outlines before their colors return. A sun or moon switches the theme, and a Gilroy outline is traced across breaking surf in the footer.
+Thibaut Mélen’s one-page portfolio follows an interactive ASCII coast. A prismatic wave draws the copy, controls, and illustrations in color as it passes. A sun or moon switches the theme, and a Gilroy outline is traced across breaking surf in the footer.
 
 ## Preview
 
@@ -20,9 +20,10 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
 | Opening outlines and one-time traces below the fold | [arrival-ink.js](arrival-ink.js) |
 | Pointer and touch refraction on ASCII illustrations and stills | [ascii-hover.js](ascii-hover.js), [ascii-refraction.js](ascii-refraction.js) |
+| Glass cursor, local letter outlines, and ASCII particles | [spectrum-cursor.js](spectrum-cursor.js), [cursor-effects.css](cursor-effects.css), [cursor-spectrum.svg](assets/cursor-spectrum.svg) |
 | Portrait glass interaction and radial displacement field | [portrait-glass.js](portrait-glass.js), [portrait-refraction.png](assets/portrait-refraction.png) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
-| Stars, clouds, supernova, and sailboat motion | [margin-sky.svg](assets/margin-sky.svg), [supernova-ascii.svg](assets/supernova-ascii.svg), [sailboat-motion.js](sailboat-motion.js) |
+| Stars, clouds, supernova, and sailboat motion | [margin-sky.svg](assets/margin-sky.svg), [supernova-ascii.svg](assets/supernova-ascii.svg), [coastal-motion.js](coastal-motion.js) |
 | Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |
 | Dock and link feedback, footer wordmark, and footer surf | [glass-motion.js](glass-motion.js), [press-feedback.js](press-feedback.js), [footer-wordmark.js](footer-wordmark.js), [storm-ocean.js](storm-ocean.js), [storm-ocean.svg](assets/storm-ocean.svg) |
 

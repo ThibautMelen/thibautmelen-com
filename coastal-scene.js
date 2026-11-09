@@ -710,6 +710,13 @@ function mount(holding = false) {
     lens.release = null;
   }
 
+  function resetMouseLens() {
+    if (lens.touch || !lensActive()) return;
+    breeze.target = 0;
+    clearLens();
+    schedule();
+  }
+
   function releaseLens(duration, drift = 0) {
     lens.target = 0;
     if (lens.level <= .01) return;
@@ -791,6 +798,7 @@ function mount(holding = false) {
   }
   document.addEventListener("visibilitychange", update, listener);
   document.addEventListener("portfolio-theme-change", updateTheme, listener);
+  window.addEventListener("scroll", resetMouseLens, { ...listener, passive: true });
   motion.addEventListener("change", updateMotion);
   canvas.addEventListener("contextlost", dispose, listener);
   window.addEventListener("pagehide", (event) => {
@@ -821,7 +829,7 @@ function mountWithArrival() {
   }
 
   const release = mount(true);
-  const settleInk = traceArrival(entrance, sweep);
+  const settleInk = traceArrival(entrance);
   const events = new AbortController();
   const listener = { signal: events.signal, passive: true, capture: true };
   const { innerWidth: width, innerHeight: height } = window;

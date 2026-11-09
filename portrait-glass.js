@@ -61,13 +61,13 @@ if (bubble && optics) {
 
     const { x, y, level, pressure } = current;
     const values = [
-      `${x * 2.55}px`, `${y * 2.25}px`, 1 + level * .064 - pressure * .09, 1 + level * .09 + pressure * .04,
-      `${28 + x * 27}%`, `${15 + y * 22}%`, `${-48 + x * 28 + y * 13}deg`,
+      `${x * 2.9}px`, `${y * 2.7}px`, 1 + level * .083 - pressure * .105, 1 + level * .10 + pressure * .05,
+      `${34 + x * 31}%`, `${17 + y * 19}%`, `${-48 + x * 31 + y * 15}deg`,
     ];
     properties.forEach((property, index) => bubble.style.setProperty(property, values[index]));
-    offset.setAttribute("dx", x * .11);
-    offset.setAttribute("dy", y * .11);
-    displacement.setAttribute("scale", level * .22 + pressure * .09);
+    offset.setAttribute("dx", x * .145);
+    offset.setAttribute("dy", y * .145);
+    displacement.setAttribute("scale", level * .27 + pressure * .115);
     bubble.dataset.avatarActive = "";
 
     previous = now;

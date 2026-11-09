@@ -92,6 +92,9 @@ for (const element of surfaces) {
     });
   }
 }
-window.addEventListener("blur", reset);
+for (const type of ["blur", "pagehide"]) window.addEventListener(type, reset);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) reset();
+});
 motion.addEventListener("change", updateMotion);
 updateMotion();

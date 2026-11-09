@@ -66,44 +66,38 @@ function traceOnEntry(nodes) {
   for (const node of nodes) observer.observe(node);
 }
 
-export function traceArrival(entrance, sweep) {
+export function traceArrival(entrance) {
   const curtain = entrance.querySelector(".arrival-curtain");
-  const front = entrance.querySelector(".arrival-front");
   const below = [];
   const visible = new Map();
+  const released = [];
   const viewportHeight = innerHeight;
-  const openingEdge = curtain.getBoundingClientRect().top;
-  const duration = sweep.effect.getComputedTiming().endTime;
-  // Match the travel window of arrival-wash, then keep the whole drawing in color.
-  const washStart = .33;
-  const washEnd = .76;
+  const halfWidth = innerWidth / 2;
+  const skew = Math.tan(4 * Math.PI / 180);
+  // Allow for the highest point of the crest and its feather when mounting late.
+  const openingEdge = curtain.getBoundingClientRect().top - halfWidth * skew - viewportHeight * .045 - 16;
 
   for (const node of document.querySelectorAll(traceTargets)) {
-    const { width, height, top, bottom } = node.getBoundingClientRect();
+    const { width, height, top, bottom, left } = node.getBoundingClientRect();
     if (!width || !height || bottom <= 0) continue;
     if (top >= viewportHeight) below.push(node);
     else if (openingEdge >= Math.min(bottom, viewportHeight)) {
-      const center = (Math.max(0, top) + Math.min(bottom, viewportHeight)) / 2;
-      visible.set(node, {
-        colorEdge: center + viewportHeight * .08,
-        restoreAt: .84 + .12 * (1 - center / viewportHeight),
-        colored: false,
-      });
+      // Restore the original artwork in the soft tail, at the target's own horizontal position.
+      const washTail = viewportHeight * .19 + (halfWidth - left) * skew;
+      visible.set(node, Math.max(0, top) - washTail);
     }
   }
   for (const node of visible.keys()) node.classList.add("arrival-inked");
 
   let frame;
   function paint() {
-    const progress = sweep.currentTime / duration;
-    const edge = progress >= washStart && progress < washEnd ? front.getBoundingClientRect().top : Infinity;
-    for (const [node, ink] of visible) {
-      if (progress >= ink.restoreAt) {
-        node.classList.remove("arrival-inked", "arrival-colored");
+    const edge = curtain.getBoundingClientRect().top;
+    for (const [node, restoreEdge] of visible) {
+      if (edge <= restoreEdge) {
+        node.classList.remove("arrival-inked");
+        node.classList.add("arrival-released");
+        released.push(node);
         visible.delete(node);
-      } else if (!ink.colored && (progress >= washEnd || edge <= ink.colorEdge)) {
-        node.classList.add("arrival-colored");
-        ink.colored = true;
       }
     }
     if (visible.size) frame = requestAnimationFrame(paint);
@@ -112,7 +106,8 @@ export function traceArrival(entrance, sweep) {
   if (visible.size) frame = requestAnimationFrame(paint);
   return (complete) => {
     cancelAnimationFrame(frame);
-    for (const node of visible.keys()) node.classList.remove("arrival-inked", "arrival-colored");
+    for (const node of visible.keys()) node.classList.remove("arrival-inked");
+    for (const node of released) node.classList.remove("arrival-released");
     if (complete) traceOnEntry(below);
   };
 }
