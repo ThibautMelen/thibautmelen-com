@@ -96,7 +96,7 @@ a:focus-visible, button:focus-visible {
   box-shadow: 0 0 0 1px rgb(22 26 35 / 7%);
 }
 
-h1 {
+.identity-name {
   margin: 0;
   font-size: clamp(1.65rem, 7.1vw, 2.625rem);
   line-height: 1.08;
@@ -106,9 +106,8 @@ h1 {
   text-shadow: 0 0 .3em #fff, 0 0 .12em #fff;
 }
 
-.pitch {
-  margin: 0;
-  font-size: clamp(1.7rem, 5vw, 2.75rem);
+.positioning {
+  font-size: clamp(1.3rem, 6.65vw, 2.75rem);
   line-height: 1.2;
   font-weight: 300;
   letter-spacing: -.027em;
@@ -116,10 +115,12 @@ h1 {
   text-shadow: 0 0 .36em #fff, 0 0 .14em #fff;
 }
 
-.pitch span {
-  display: block;
-  color: var(--coastal-blue);
+.positioning h1, .positioning p {
+  margin: 0;
+  font: inherit;
 }
+
+.positioning p { color: var(--coastal-blue); }
 
 .background {
   position: relative;
@@ -203,21 +204,40 @@ h1 {
   }
 }
 
-.work {
-  display: grid;
-  align-items: center;
-  gap: clamp(1.75rem, 4vw, 2.25rem);
+.expertise, .work {
   margin-top: clamp(3rem, 7.5vh, 4.75rem);
   padding-top: clamp(1.5rem, 4.25vw, 2rem);
   border-top: 1px solid #dfe5f3;
 }
 
-.work h2 {
+.section-title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -.025em;
+}
+
+.expertise-list {
+  display: grid;
+  gap: 1.25rem 2rem;
+  margin: 1.25rem 0 0;
+  font-size: 1.125rem;
+}
+
+.expertise-list dt { font-weight: 600; }
+
+.expertise-list dd {
+  margin: .25rem 0 0;
+  color: var(--muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.work {
+  display: grid;
+  align-items: center;
+  gap: clamp(1.75rem, 4vw, 2.25rem);
 }
 
 .work-copy p {
@@ -286,8 +306,16 @@ h1 {
   .dock-link:hover .dock-label { display: block; }
 }
 
+@media (min-width: 34rem) {
+  .expertise-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (min-width: 39rem) {
   .work { grid-template-columns: minmax(0, 1fr) minmax(0, 19.5rem); }
+}
+
+@media (max-width: 41rem) {
+  .coastal-scene { right: -1.5rem; }
 }
 
 @media (max-width: 31rem) {
