@@ -345,14 +345,42 @@ a:focus-visible, button:focus-visible {
     --spectrum-duration: 1320ms;
     display: block;
     position: fixed;
-    inset: 15% 0 auto;
-    height: 70%;
+    z-index: 2;
+    inset: 0;
     pointer-events: none;
-    animation: spectrum-bounce var(--spectrum-duration) both;
+    animation: arrival-sweep var(--spectrum-duration) linear both;
   }
 
-  /* The three color passes share one vertically stacked shader texture. */
-  .arrival-spectrum::before, .arrival-spectrum > span, .arrival-spectrum::after {
+  .rail:focus-within + .arrival-spectrum { clip-path: inset(50%); }
+
+  /* Keep the blue vector drawing visible above the opening curtain. */
+  .scene { z-index: 3; }
+
+  .arrival-curtain, .arrival-pencil, .arrival-colors {
+    position: absolute;
+    inset-inline: 0;
+  }
+
+  .arrival-curtain {
+    inset-block: -120% 100%;
+    background: linear-gradient(to bottom, #fff 0 96%, rgb(255 255 255 / 88%) 97.5%, transparent);
+  }
+
+  .arrival-pencil {
+    inset-block-start: -3%;
+    height: 20%;
+    background: url("./assets/arrival-pencil.svg") center / 100% 100% no-repeat;
+    animation: arrival-pencil var(--spectrum-duration) both;
+  }
+
+  .arrival-colors {
+    inset-block-start: -27%;
+    height: 61%;
+    animation: arrival-rebound var(--spectrum-duration) both;
+  }
+
+  /* Each color samples a different row of the same shader texture. */
+  .arrival-colors::before, .arrival-colors > span, .arrival-colors::after {
     position: absolute;
     inset: 0;
     background: url("./assets/arrival-spectrum.webp") center top / 100% 300% no-repeat;
@@ -360,27 +388,10 @@ a:focus-visible, button:focus-visible {
     animation-fill-mode: both;
   }
 
-  .arrival-spectrum::before, .arrival-spectrum::after { content: ""; }
-  .arrival-spectrum::before { animation-name: spectrum-cool; }
-  .arrival-spectrum > span { background-position: center; animation-name: spectrum-warm; }
-  .arrival-spectrum::after { background-position: center bottom; animation-name: spectrum-rose; }
-
-  .introduction { --arrival-ease: cubic-bezier(.22, 1, .36, 1); }
-
-  .identity, .background > p {
-    animation: intro-settle 560ms var(--arrival-ease) backwards;
-  }
-
-  .identity { animation-delay: 120ms; }
-  .portrait { animation: portrait-settle 620ms var(--arrival-ease) 120ms backwards; }
-
-  .pitch > span {
-    animation: pitch-settle 670ms var(--arrival-ease) 200ms backwards;
-  }
-
-  .pitch > span + span { animation-delay: 285ms; }
-  .background > p { animation-delay: 365ms; }
-  .background > p + p { animation-delay: 430ms; }
+  .arrival-colors::before, .arrival-colors::after { content: ""; }
+  .arrival-colors::before { animation-name: spectrum-cool; }
+  .arrival-colors > span { background-position: center; animation-name: spectrum-warm; }
+  .arrival-colors::after { background-position: center bottom; animation-name: spectrum-rose; }
 
   .dock-link img { transition: transform 240ms cubic-bezier(.2, .75, .3, 1); }
 
@@ -390,13 +401,26 @@ a:focus-visible, button:focus-visible {
   }
 }
 
-@keyframes spectrum-bounce {
-  0% { opacity: 0; transform: translate3d(0, 100%, 0) scaleY(.87); }
-  16% { opacity: 1; }
-  44% { transform: translate3d(0, -4%, 0); }
-  68% { transform: translate3d(0, -84%, 0) scaleY(.92); }
-  81% { opacity: .94; transform: translate3d(0, -53%, 0); }
-  100% { visibility: hidden; opacity: 0; transform: translate3d(0, -100%, 0) scaleY(.9); }
+@keyframes arrival-sweep {
+  0% { transform: translate3d(0, 110%, 0); }
+  18% { transform: translate3d(0, 92%, 0); }
+  44% { transform: translate3d(0, 48%, 0); }
+  68% { transform: translate3d(0, -8%, 0); }
+  75%, 100% { transform: translate3d(0, -17%, 0); }
+  100% { visibility: hidden; }
+}
+
+@keyframes arrival-pencil {
+  0%, 23% { opacity: 1; }
+  45%, 100% { opacity: 0; }
+}
+
+@keyframes arrival-rebound {
+  0%, 15% { opacity: 0; transform: translate3d(0, 0, 0); }
+  31%, 68% { opacity: 1; transform: translate3d(0, 0, 0); }
+  75% { transform: translate3d(0, -4%, 0); }
+  84% { opacity: .94; transform: translate3d(0, 38%, 0); }
+  100% { opacity: 0; transform: translate3d(0, -15%, 0); }
 }
 
 @keyframes spectrum-cool {
@@ -413,32 +437,6 @@ a:focus-visible, button:focus-visible {
 @keyframes spectrum-rose {
   0%, 49% { opacity: 0; }
   73%, 100% { opacity: 1; }
-}
-
-@keyframes intro-settle {
-  from {
-    opacity: .87;
-    transform: translateY(7px);
-  }
-}
-
-@keyframes portrait-settle {
-  from { transform: scale(.84); }
-  65% { transform: scale(1.03); }
-}
-
-@keyframes pitch-settle {
-  from {
-    opacity: .65;
-    transform: translateY(.27em);
-    clip-path: inset(-.2em -.15em .3em);
-  }
-  75% {
-    opacity: 1;
-    transform: translateY(-.045em);
-    clip-path: inset(-.2em -.15em -.2em);
-  }
-  to { clip-path: inset(-.2em -.15em -.2em); }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

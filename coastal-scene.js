@@ -729,4 +729,30 @@ function mount() {
   update();
 }
 
-mount();
+function mountAfterArrival() {
+  const entrance = document.querySelector(".arrival-spectrum");
+  const sweep = entrance?.getAnimations?.().find(({ animationName }) => animationName === "arrival-sweep");
+  if (!sweep || sweep.playState === "finished" || document.hidden) {
+    entrance?.remove();
+    mount();
+    return;
+  }
+
+  const events = new AbortController();
+  const listener = { signal: events.signal, passive: true };
+  const finish = () => {
+    if (events.signal.aborted) return;
+    events.abort();
+    entrance.remove();
+    mount();
+  };
+  sweep.finished.then(finish, finish);
+  for (const type of ["focusin", "keydown", "pointerdown", "scroll"]) {
+    window.addEventListener(type, finish, listener);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) finish();
+  }, listener);
+}
+
+mountAfterArrival();

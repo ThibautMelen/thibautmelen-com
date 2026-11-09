@@ -70,13 +70,13 @@
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
+  <link rel="preload" href="./assets/arrival-pencil.svg" as="image" type="image/svg+xml" media="(prefers-reduced-motion: no-preference)">
   <link rel="preload" href="./assets/arrival-spectrum.webp" as="image" type="image/webp" media="(prefers-reduced-motion: no-preference)" fetchpriority="low">
   <script type="module" src="./coastal-scene.js"></script>
   <script type="module" src="./press-feedback.js"></script>
   <script type="module" src="./skill-scenes.js"></script>
 </head>
 <body>
-  <div class="arrival-spectrum" aria-hidden="true"><span></span></div>
   <main class="rail">
     <div class="scene">
       <figure class="coastal-scene" aria-hidden="true">
@@ -240,5 +240,10 @@
       </div>
     </section>
   </main>
+  <div class="arrival-spectrum" aria-hidden="true">
+    <div class="arrival-curtain"></div>
+    <div class="arrival-pencil"></div>
+    <div class="arrival-colors"><span></span></div>
+  </div>
 </body>
 </html>

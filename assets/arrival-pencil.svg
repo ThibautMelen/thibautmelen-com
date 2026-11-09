@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 148" preserveAspectRatio="none">
+  <defs>
+    <path id="line" d="M-24 47C46 57 86 41 147 35S250 39 308 58 405 82 463 70 553 37 616 40 710 68 777 65 907 36 1025 48"/>
+    <linearGradient id="ink" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#264ed7" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#193abb" stop-opacity=".24"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#ink)" stroke-linecap="round">
+    <use href="#line" transform="translate(0 -19)" opacity=".32" stroke-dasharray="2 6"/>
+    <use href="#line" transform="translate(0 -11)" opacity=".53" stroke-width=".6"/>
+    <use href="#line" transform="translate(0 -6)" opacity=".66" stroke-width=".8"/>
+    <use href="#line" stroke-width="1.55"/>
+    <use href="#line" transform="translate(0 4)" opacity=".9" stroke-width=".85" stroke-dasharray="6 2.5"/>
+    <use href="#line" transform="translate(0 9)" opacity=".68" stroke-width=".8"/>
+    <use href="#line" transform="translate(0 16)" opacity=".54" stroke-width=".6" stroke-dasharray="1.4 4"/>
+    <use href="#line" transform="translate(0 23)" opacity=".39" stroke-width=".75"/>
+    <use href="#line" transform="translate(0 30)" opacity=".21" stroke-width=".55" stroke-dasharray="2 5"/>
+    <use href="#line" transform="translate(0 37)" opacity=".16" stroke-width=".45"/>
+  </g>
+</svg>
