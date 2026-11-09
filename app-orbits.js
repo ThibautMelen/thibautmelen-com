@@ -11,12 +11,19 @@ if (orbit && controls && toggle && CSS.supports("width", "1cqw")) {
   const currentName = current.querySelector(".orbit-current-name");
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = matchMedia("(hover: hover) and (pointer: fine)");
-  const front = Math.PI / 2;
+  const poses = [
+    // Horizontal/vertical center, scale, in-plane tilt, pitch, yaw, stacking order.
+    [50, 66, 1.1, -7, 8, -6, 12],
+    [74, 63, .93, 15, 13, -9, 9],
+    [68, 29, .95, -17, 7, 8, 5],
+    [36, 28, .94, 13, 10, -9, 4],
+    [26, 60, .98, -16, 12, 8, 8],
+  ];
   const turn = Math.PI * 2;
   const stepSize = turn / planets.length;
   const dragThreshold = 7;
   let selected = Math.max(0, planets.findIndex(planet => planet.hasAttribute("data-selected")));
-  let angle = front - selected * stepSize;
+  let angle = -selected * stepSize;
   let paused = false;
   let visible = true;
   let press = null;
@@ -24,20 +31,25 @@ if (orbit && controls && toggle && CSS.supports("width", "1cqw")) {
   let frame = 0;
   let suppressClick = false;
 
-  const slotAngle = slot => front - slot * stepSize;
-  const nearestSlot = position => Math.round((front - position) / stepSize);
+  const slotAngle = slot => -slot * stepSize;
+  const nearestSlot = position => Math.round(-position / stepSize);
 
   function paint() {
     planets.forEach((planet, index) => {
-      const phase = angle + index * stepSize;
-      const sine = Math.sin(phase);
-      const depth = (sine + 1) / 2;
-      const x = Math.cos(phase) * 41;
-      const y = sine * 34;
+      const phase = ((angle / stepSize + index) % poses.length + poses.length) % poses.length;
+      const from = Math.floor(phase);
+      const fraction = phase - from;
+      const next = poses[(from + 1) % poses.length];
+      const [x, y, scale, tilt, pitch, roll, layer] = poses[from].map((value, axis) => (
+        value + (next[axis] - value) * fraction
+      ));
 
-      planet.style.transform = `translate3d(calc(-50% + ${x.toFixed(3)}cqw), calc(-50% + ${y.toFixed(3)}cqh), 0)`;
-      planet.style.setProperty("--planet-scale", (.86 + depth * .26).toFixed(3));
-      planet.style.setProperty("--planet-layer", String(2 + Math.round(depth * 8)));
+      planet.style.transform = `translate3d(calc(-50% + ${(x - 50).toFixed(3)}cqw), calc(-50% + ${(y - 50).toFixed(3)}cqh), 0)`;
+      planet.style.setProperty("--planet-scale", scale.toFixed(3));
+      planet.style.setProperty("--tile-tilt", `${tilt.toFixed(2)}deg`);
+      planet.style.setProperty("--tile-pitch", `${pitch.toFixed(2)}deg`);
+      planet.style.setProperty("--tile-roll", `${roll.toFixed(2)}deg`);
+      planet.style.setProperty("--planet-layer", String(Math.round(layer)));
     });
   }
 
@@ -106,20 +118,16 @@ if (orbit && controls && toggle && CSS.supports("width", "1cqw")) {
     settle((settling?.slot ?? selected) + direction);
   }
 
-  function aimLight(event) {
-    const hasReticle = pointer.matches && event.pointerType !== "touch";
-    if (preference.matches || (!hasReticle && !press?.active)) return;
+  function moveReticle(event) {
+    if (preference.matches || !pointer.matches || event.pointerType === "touch") return;
     const bounds = field.getBoundingClientRect();
-    const x = Math.max(0, Math.min(event.clientX - bounds.left, bounds.width));
-    const y = Math.max(0, Math.min(event.clientY - bounds.top, bounds.height));
-    const relativeX = x / bounds.width * 100;
-    const relativeY = y / bounds.height * 100;
-    field.style.setProperty("--light-x", `${relativeX}%`);
-    field.style.setProperty("--light-y", `${relativeY}%`);
-    if (hasReticle) {
-      field.style.setProperty("--cursor-x", `${relativeX}cqw`);
-      field.style.setProperty("--cursor-y", `${relativeY}cqh`);
-      field.dataset.pointer = "";
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const inside = x >= 0 && x <= bounds.width && y >= 0 && y <= bounds.height;
+    field.toggleAttribute("data-pointer", inside);
+    if (inside) {
+      field.style.setProperty("--cursor-x", `${x}px`);
+      field.style.setProperty("--cursor-y", `${y}px`);
     }
   }
 
@@ -141,11 +149,10 @@ if (orbit && controls && toggle && CSS.supports("width", "1cqw")) {
       velocity: 0,
     };
     field.dataset.pressed = "";
-    aimLight(event);
   });
 
   orbit.addEventListener("pointermove", event => {
-    aimLight(event);
+    moveReticle(event);
     if (!press || event.pointerId !== press.id) return;
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
@@ -195,7 +202,7 @@ if (orbit && controls && toggle && CSS.supports("width", "1cqw")) {
   orbit.addEventListener("lostpointercapture", event => {
     if (event.target === orbit) finishPress(event, true);
   });
-  orbit.addEventListener("pointerenter", aimLight);
+  orbit.addEventListener("pointerenter", moveReticle);
   orbit.addEventListener("pointerleave", event => {
     delete field.dataset.pointer;
     if (press && !press.active) finishPress(event, true);
