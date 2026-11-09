@@ -303,6 +303,7 @@ function drawSea(context, project, time, breeze, wake) {
   context.restore();
 
   context.lineCap = "round";
+  context.strokeStyle = "#000";
   for (const { z, segments } of seaLanes) {
     const lift = breeze ? breeze.level * clamp(1 - Math.abs(z - breeze.z) / 1.8) : 0;
 
@@ -347,10 +348,11 @@ function drawSea(context, project, time, breeze, wake) {
       drawWaterStroke(context, .18, 2.95, 18, wakeLine, envelope * (.34 - ring * .07), 2.0 - ring * .22);
     }
   }
+  context.globalAlpha = 1;
 }
 
 function drawWaterStroke(context, start, end, steps, project, density, thickness) {
-  context.strokeStyle = `rgba(0, 0, 0, ${density})`;
+  context.globalAlpha = density;
   context.lineWidth = thickness;
   context.beginPath();
   for (let step = 0; step <= steps; step += 1) {

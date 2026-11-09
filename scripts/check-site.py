@@ -20,6 +20,7 @@ JS_IMPORT = re.compile(
     r"""^\s*(?:import|export)\s+(?:[\w*$,{}\s]+?\s+from\s+)?["']([^"']+)["']""",
     re.M,
 )
+JS_DYNAMIC_IMPORT = re.compile(r"""\bimport\(\s*["']([^"']+)["']\s*\)""")
 
 
 def srcset_urls(value):
@@ -93,13 +94,14 @@ def schema_images(node):
 
 
 def file_references(path, source):
-    # These patterns cover the portfolio's literal CSS URLs and static JS imports.
+    # These patterns cover the portfolio's literal CSS URLs and module paths.
     source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
     if path.suffix == ".css":
         yield from (next(part for part in match.groups() if part is not None) for match in CSS_URL.finditer(source))
         yield from CSS_IMPORT.findall(source)
     if path.suffix in (".js", ".mjs"):
         yield from JS_IMPORT.findall(source)
+        yield from JS_DYNAMIC_IMPORT.findall(source)
 
 
 def check_site(root):

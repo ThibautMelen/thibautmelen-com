@@ -32,3 +32,14 @@ function mountWordmark(wordmark) {
 }
 
 mountWordmark(document.querySelector(".footer-wordmark"));
+
+const ocean = document.querySelector(".storm-ocean");
+if (ocean && "IntersectionObserver" in window) {
+  const preload = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    preload.disconnect();
+    // The static poster also covers a slow or failed module request.
+    import("./storm-ocean.js").catch(() => {});
+  }, { rootMargin: "420px 0px" });
+  preload.observe(ocean);
+}
