@@ -1,3 +1,5 @@
+import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
+
 const ramp = ".,:~-+=*x%";
 const foamRamp = ".:~-=+*";
 const colors = {
@@ -234,8 +236,8 @@ function rasterOcean(buffer, columns, rows, aspect, time) {
   };
 }
 
-function oceanCells(buffer, columns, rows, aspect, time, paint) {
-  const { splash, barrel } = rasterOcean(buffer, columns, rows, aspect, time);
+function oceanCells(buffer, columns, rows, aspect, time, paint, field = rasterOcean(buffer, columns, rows, aspect, time)) {
+  const { splash, barrel } = field;
   for (let row = 0; row < rows; row += 1) {
     const y = (row + .5) / rows;
     const floor = smooth((.995 - y) / .19);
@@ -323,24 +325,62 @@ function mountOcean() {
   let time = 0;
   let previous = null;
   let frame = 0;
-  let columns, rows, aspect, buffer, atlas;
+  let columns, rows, aspect, viewWidth, viewHeight, buffer, atlas;
+  let field, sampledTime, tintContext, tintAtlas, lens, touchPointer;
 
   function paint() {
     try {
       const { width, height } = canvas;
       const stepX = width / columns;
       const stepY = height / rows;
+      const sceneTime = reduced ? 0 : time;
       if (!atlas) {
         const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
         atlas = cacheGlyphs(sprites, colors[theme], stepY);
       }
+      const activeLens = lens?.level > .01 ? lens : null;
+      if (activeLens && !tintAtlas) {
+        tintContext ??= document.createElement("canvas").getContext("2d");
+        if (tintContext) tintAtlas = cacheGlyphs(tintContext, currentPalette().slice(2), stepY);
+      }
+      if (!field || sampledTime !== sceneTime) {
+        field = rasterOcean(buffer, columns, rows, aspect, sceneTime);
+        sampledTime = sceneTime;
+      }
       context.clearRect(0, 0, width, height);
       const { size, slots } = atlas;
-      oceanCells(buffer, columns, rows, aspect, reduced ? 0 : time, (glyph, color, opacity, column, row) => {
-        context.globalAlpha = opacity;
-        context.drawImage(sprites.canvas, slots.get(glyph) * size, color * size, size, size,
-          (column + .5) * stepX - size / 2, (row + .5) * stepY - size / 2, size, size);
-      });
+      const refraction = {};
+      const compact = viewWidth < 500 ? .78 : 1;
+      const radiusX = (activeLens?.touch ? 116 : 100) * compact;
+      const radiusY = (activeLens?.touch ? 88 : 73) * compact;
+      const warp = reduced ? 0 : activeLens?.touch ? .62 : .90;
+      const scaleX = width / viewWidth;
+      const scaleY = height / viewHeight;
+      oceanCells(buffer, columns, rows, aspect, sceneTime, (glyph, color, opacity, column, row) => {
+        const slot = slots.get(glyph) * size;
+        let x = (column + .5) * stepX - size / 2;
+        let y = (row + .5) * stepY - size / 2;
+        let chroma = 0;
+        if (activeLens && tintAtlas) {
+          const dx = ((column + .5) / columns - activeLens.x) * viewWidth / radiusX;
+          const dy = ((row + .5) / rows - activeLens.y) * viewHeight / radiusY;
+          const distance = dx * dx + dy * dy;
+          if (distance < 1) {
+            sampleRefraction(activeLens, dx, dy, distance, refraction);
+            chroma = refraction.chroma;
+            x += refraction.dx * warp * scaleX;
+            y += refraction.dy * warp * scaleY;
+          }
+        }
+        if (chroma < .98) {
+          context.globalAlpha = opacity * (1 - chroma);
+          context.drawImage(sprites.canvas, slot, color * size, size, size, x, y, size, size);
+        }
+        if (chroma > .015) {
+          context.globalAlpha = clamp(opacity * chroma * (1 + .24 * chroma));
+          context.drawImage(tintContext.canvas, slot, (refraction.row - 2) * size, size, size, x, y, size, size);
+        }
+      }, field);
       context.globalAlpha = 1;
       dirty = false;
       if (canvas.hidden) {
@@ -362,8 +402,10 @@ function mountOcean() {
     if (!visible || document.hidden) return;
     if (previous === null) previous = now;
     const gap = now - previous;
-    if (dirty || (!reduced && gap >= 47)) {
+    const interval = lens ? 31 : 47;
+    if (dirty || (!reduced && gap >= interval)) {
       time += reduced ? 0 : Math.min(gap / 1000, .10);
+      if (!reduced && lens) advanceLens(now, gap);
       previous = now;
       paint();
     }
@@ -380,11 +422,15 @@ function mountOcean() {
     if (buffer && width === canvas.width && height === canvas.height) return;
     canvas.width = width;
     canvas.height = height;
+    viewWidth = rect.width;
+    viewHeight = rect.height;
     columns = Math.round(clamp(rect.width / 6.5, 42, 152));
     rows = Math.round(clamp(rect.height / 7.7, 24, 48));
     aspect = rect.width / rect.height;
     buffer = makeBuffer(columns, rows);
+    field = null;
     atlas = null;
+    tintAtlas = null;
     dirty = true;
     schedule();
   }
@@ -393,13 +439,69 @@ function mountOcean() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     previous = null;
+    if (!visible || document.hidden) clearLens();
     schedule();
   }
 
   function onMotion(event) {
     reduced = event.matches;
+    clearLens();
     dirty = true;
     update();
+  }
+
+  function advanceLens(now, gap) {
+    if (lens.release) {
+      const progress = clamp((now - lens.release.at) / (lens.touch ? 320 : 205));
+      lens.level = lens.release.level * (1 - smooth(progress));
+      if (progress === 1) {
+        lens = null;
+        return;
+      }
+    } else {
+      const ease = 1 - Math.exp(-gap / 54);
+      lens.x += (lens.aimX - lens.x) * ease;
+      lens.y += (lens.aimY - lens.y) * ease;
+      lens.level += (.91 - lens.level) * ease;
+    }
+    lens.phase = now * (lens.touch ? .00105 : .00036) % 1;
+  }
+
+  function clearLens() {
+    touchPointer = undefined;
+    if (!lens) return;
+    lens = null;
+    dirty = true;
+  }
+
+  function releaseLens() {
+    if (!lens) return;
+    if (reduced) clearLens();
+    else lens.release = { at: performance.now(), level: lens.level };
+    schedule();
+  }
+
+  function aim(event) {
+    const touch = event.pointerType === "touch";
+    if (!event.isPrimary || !visible || document.hidden || (touch && touchPointer !== event.pointerId)) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const x = clamp((event.clientX - bounds.left) / bounds.width);
+    const y = clamp((event.clientY - bounds.top) / bounds.height);
+    if (!lens || lens.touch !== touch) {
+      lens = { x, y, touch, level: .27, phase: 0, release: null };
+      dirty = true;
+    }
+    lens.aimX = x;
+    lens.aimY = y;
+    lens.release = null;
+    if (touch || reduced) {
+      lens.x = x;
+      lens.y = y;
+      lens.level = .96;
+    }
+    if (reduced) dirty = true;
+    schedule();
   }
 
   function dispose() {
@@ -420,11 +522,37 @@ function mountOcean() {
   const size = new ResizeObserver(resize);
   document.addEventListener("portfolio-theme-change", () => {
     atlas = null;
+    tintAtlas = null;
     dirty = true;
     if (visible && buffer && !canvas.hidden && !document.hidden) paint();
     else schedule();
   }, listener);
   document.addEventListener("visibilitychange", update, listener);
+  canvas.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch") aim(event);
+  }, listener);
+  canvas.addEventListener("pointermove", aim, listener);
+  canvas.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch" && !lens?.touch) releaseLens();
+  }, listener);
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.pointerType !== "touch") return;
+    touchPointer = event.pointerId;
+    aim(event);
+  }, listener);
+  canvas.addEventListener("pointerup", (event) => {
+    if (touchPointer !== event.pointerId) return;
+    aim(event);
+    touchPointer = undefined;
+    releaseLens();
+  }, listener);
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(type, (event) => {
+      if (touchPointer !== event.pointerId && (event.pointerType === "touch" || lens?.touch)) return;
+      clearLens();
+      schedule();
+    }, listener);
+  }
   canvas.addEventListener("contextlost", dispose, listener);
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) dispose();

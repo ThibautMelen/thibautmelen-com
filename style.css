@@ -108,7 +108,7 @@ a:focus-visible, button:focus-visible {
 }
 
 .arrival-spectrum { display: none; }
-.arrival-definitions { position: absolute; }
+.visual-definitions { position: absolute; }
 [data-theme="dark"] .arrival-etch-ink { flood-color: #a5baff; }
 
 .rail {
@@ -144,8 +144,12 @@ a:focus-visible, button:focus-visible {
 [data-theme="dark"] .sky-stars { display: inline; }
 
 .margin-sea, .margin-supernova {
-  pointer-events: none;
   user-select: none;
+}
+
+:is(.margin-sky-art, .margin-sea, .margin-supernova, .scene-poster, .storm-poster, .storm-canvas) {
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
 }
 
 @media (min-width: 56rem) {
@@ -210,7 +214,10 @@ a:focus-visible, button:focus-visible {
 
 .scene-poster { display: block; }
 .scene-poster[hidden], .scene-canvas[hidden] { display: none; }
-[data-theme="dark"] .scene-poster { filter: brightness(0) invert(73%) sepia(28%) saturate(980%) hue-rotate(190deg); }
+[data-theme="dark"] .scene-poster {
+  --ascii-base-filter: brightness(0) invert(73%) sepia(28%) saturate(980%) hue-rotate(190deg);
+  filter: var(--ascii-base-filter);
+}
 
 .identity {
   display: flex;
@@ -947,6 +954,11 @@ a:focus-visible, button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .social-link, .social-arrow { transition: none; }
   .social-link:hover .social-arrow { transform: none; }
+
+  .scene-canvas, .theme-glyph {
+    pointer-events: auto;
+    touch-action: pan-y pinch-zoom;
+  }
 }
 
 .margin-sea {
@@ -1029,6 +1041,10 @@ a:focus-visible, button:focus-visible {
 
 .storm-poster { object-fit: cover; }
 .storm-poster[hidden], .storm-canvas[hidden] { display: none; }
+
+.ascii-lensed:not(.arrival-inked, .arrival-trace) {
+  filter: var(--ascii-base-filter, ) url(#ascii-prism);
+}
 
 /* The surf stays visible through the letters, with less ink near their edges. */
 :is(.storm-poster, .storm-canvas) {

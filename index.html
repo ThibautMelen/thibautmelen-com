@@ -91,6 +91,7 @@
   <link rel="preload" href="./assets/arrival-pencil.svg" as="image" type="image/svg+xml" media="(prefers-reduced-motion: no-preference)">
   <script type="module" src="./theme.js"></script>
   <script type="module" src="./coastal-scene.js"></script>
+  <script type="module" src="./ascii-hover.js"></script>
   <script type="module" src="./press-feedback.js"></script>
   <script type="module" src="./glass-motion.js"></script>
   <script type="module" src="./footer-wordmark.js"></script>
@@ -436,7 +437,7 @@
     </div>
     <script type="module" src="./storm-ocean.js"></script>
   </footer>
-  <svg class="arrival-definitions" width="0" height="0" aria-hidden="true" focusable="false">
+  <svg class="visual-definitions" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <filter id="arrival-etch" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
         <feMorphology in="SourceAlpha" operator="erode" radius="1" result="interior"/>
@@ -451,6 +452,26 @@
         </feMerge>
         <feFlood class="arrival-etch-ink" flood-color="#2953be"/>
         <feComposite in2="etching" operator="in"/>
+      </filter>
+      <filter id="ascii-prism" x="-8%" y="-10%" width="116%" height="120%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+        <feFlood result="blue"/>
+        <feFlood result="green"/>
+        <feFlood result="amber"/>
+        <feFlood result="rose"/>
+        <feFlood result="violet"/>
+        <feMerge result="bands">
+          <feMergeNode in="blue"/>
+          <feMergeNode in="green"/>
+          <feMergeNode in="amber"/>
+          <feMergeNode in="rose"/>
+          <feMergeNode in="violet"/>
+        </feMerge>
+        <feGaussianBlur in="bands" stdDeviation=".05" result="spectrum"/>
+        <feComponentTransfer in="SourceAlpha" result="glyphs">
+          <feFuncA type="linear" slope="1.6"/>
+        </feComponentTransfer>
+        <feComposite in="spectrum" in2="glyphs" operator="in" result="color"/>
+        <feComposite in="color" in2="SourceGraphic" operator="over"/>
       </filter>
     </defs>
   </svg>

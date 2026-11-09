@@ -19,6 +19,7 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | Copy, semantic headings, profile links, wordmark paths, and search metadata | [index.html](index.html) |
 | Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
 | Opening outlines and one-time traces below the fold | [arrival-ink.js](arrival-ink.js) |
+| Pointer and touch refraction on ASCII illustrations and stills | [ascii-hover.js](ascii-hover.js), [ascii-refraction.js](ascii-refraction.js) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
 | Stars, clouds, supernova, and sailboat motion | [margin-sky.svg](assets/margin-sky.svg), [supernova-ascii.svg](assets/supernova-ascii.svg), [sailboat-motion.js](sailboat-motion.js) |
 | Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |
