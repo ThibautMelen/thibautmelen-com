@@ -18,6 +18,7 @@
   --coastal-blue: #2b36af;
   --ink: #161a23;
   --muted: #50596b;
+  --line: #e0e5ef;
   --white: #fff;
   --font: "Gilroy", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink);
@@ -39,14 +40,14 @@ a:focus-visible, button:focus-visible {
 .rail {
   width: min(calc(100% - 3rem), 30rem);
   margin-inline: auto;
-  padding-block: clamp(3rem, 35vw - 3rem, min(30vh, 12.5rem)) max(3.75rem, env(safe-area-inset-bottom));
+  padding-block: clamp(3rem, 35vw - 3rem, min(30vh, 12.5rem)) max(4.5rem, env(safe-area-inset-bottom));
 }
 
 .scene {
   position: relative;
   inset-inline-start: clamp(.5rem, 50vw - 14.5rem, 4rem);
   width: min(100%, 27.5rem);
-  margin: 0 auto 1.05rem;
+  margin: 0 auto 1.5rem;
 }
 
 .coastal-scene {
@@ -92,7 +93,7 @@ a:focus-visible, button:focus-visible {
   display: flex;
   align-items: center;
   gap: .75rem;
-  margin-block-end: 1.5rem;
+  margin-block-end: 1.75rem;
 }
 
 .portrait {
@@ -117,32 +118,39 @@ a:focus-visible, button:focus-visible {
 .pitch {
   margin: 0;
   font-size: clamp(1.6rem, 7.6vw, 2.5rem);
-  line-height: 1.1;
+  line-height: 1.12;
   font-weight: 600;
-  letter-spacing: -.042em;
+  letter-spacing: -.04em;
   text-wrap: balance;
 }
 
 .pitch span, .positioning span { display: block; }
 
 .positioning {
-  margin: .875rem 0 0;
-  color: var(--muted);
-  font-size: clamp(1rem, 3.4vw, 1.125rem);
+  margin: 1.25rem 0 0;
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.35;
 }
 
-.positioning span { color: var(--coastal-blue); }
+.positioning span {
+  margin-top: .25rem;
+  color: var(--coastal-blue);
+  font-size: .9375rem;
+  line-height: 1.4;
+}
+
+.background, .expertise-list {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
 
 .background {
   display: grid;
-  gap: .85rem;
-  max-width: 23.75rem;
-  margin: .85rem 0 0;
+  gap: 1rem;
+  max-width: 25rem;
+  margin: 1.5rem 0 0;
   color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.55;
   text-wrap: pretty;
 }
 
@@ -160,7 +168,7 @@ a:focus-visible, button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: .875rem;
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
 }
 
 .social-link {
@@ -199,7 +207,7 @@ a:focus-visible, button:focus-visible {
 .social-linkedin {
   color: var(--ink);
   background: #fff;
-  border-color: #d9e1f3;
+  border-color: var(--line);
   box-shadow: 0 2px 4px rgb(35 66 153 / 7%);
 }
 
@@ -220,40 +228,41 @@ a:focus-visible, button:focus-visible {
 }
 
 .expertise {
-  margin-top: clamp(3.25rem, 7.25vh, 4.75rem);
-  padding-top: 1.875rem;
-  border-top: 1px solid #dfe5f3;
+  margin-top: clamp(3.5rem, 8vh, 5rem);
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
 }
 
 .section-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -.025em;
 }
 
 .expertise-list {
   display: grid;
-  gap: 1.5rem 2.25rem;
-  margin: 1.5rem 0 0;
-  font-size: 1.125rem;
+  gap: 1.75rem 2rem;
+  margin: 1.75rem 0 0;
 }
 
-.expertise-list dt { font-weight: 600; }
+.expertise-list dt {
+  font-weight: 600;
+  line-height: 1.35;
+}
 
 .expertise-list dd {
-  margin: .35rem 0 0;
+  margin: .5rem 0 0;
   color: var(--muted);
-  line-height: 1.62;
   text-wrap: pretty;
 }
 
 .dock {
   width: min(100%, 16.5rem);
-  margin-top: clamp(2.125rem, 4vw, 2.5rem);
+  margin-top: clamp(2.5rem, 4.5vw, 3rem);
   padding: .625rem;
-  border: 1px solid #e0e5ef;
+  border: 1px solid var(--line);
   border-radius: 1.125rem;
   background: #f3f5f9;
   box-shadow: inset 0 1px #fff, 0 2px 6px rgb(25 37 70 / 6%);
@@ -325,8 +334,7 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (max-width: 31rem) {
-  .scene { margin-bottom: .7rem; }
-  .expertise { margin-top: 3.25rem; }
+  .scene { margin-bottom: 1.125rem; }
 }
 
 @media (max-width: 22rem) {
