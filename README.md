@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with five app links. The ASCII windmill animates briefly when the page opens and remains still with reduced motion enabled.
+Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. The ASCII windmill animates briefly when the page opens and remains still with reduced motion enabled.
 
 ## Preview
 
@@ -13,7 +13,7 @@ From this checkout, run `python3 -m http.server 8062 --bind 127.0.0.1` and open 
 ## Assets
 
 The portrait is a resized copy of the supplied original. App faces come from
-[SuperNovae](https://supernovae.studio/) (Chill, Gepeto, and Magic QR),
+[SuperNovae](https://supernovae.studio/) (Chill and Gepeto),
 [QR Code AI](https://qrcode-ai.com/), and [Nika](https://nika.sh/).
 The accent is SuperNovae’s primary brand blue, `#0400FF`.
 
