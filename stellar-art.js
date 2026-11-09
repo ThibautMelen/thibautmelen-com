@@ -2,6 +2,50 @@ const fieldMarks = ".:;~+*x/";
 const fieldClamp = value => Math.max(0, Math.min(1, value));
 const fieldFade = value => value * value * (3 - 2 * value);
 
+export function prepareStellarField({ width, height, sink, spectrum, seeds, palette, dark, anchors }) {
+  const reach = Math.hypot(Math.max(sink.x, width - sink.x), Math.max(sink.y, height - sink.y) / .74);
+  const count = width < 600 ? 6 : 9;
+  const ribbons = [];
+  for (let index = 0; index < count; index++) {
+    const { a, b, c, d } = seeds[index * 11];
+    const angle = (index + .6 * a) / count * Math.PI * 2;
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    const edge = Math.min((cosine >= 0 ? width - sink.x : -sink.x) / cosine,
+      (sine >= 0 ? height - sink.y : -sink.y) / sine);
+    ribbons.push({
+      angle, radius: Math.min(reach, Math.max(24, edge) * (1.05 + d * .15)),
+      delay: b * .115, lifetime: .66 + c * .12, tailOffset: a * .09,
+      twist: 2.20 + d * 1.16, hue: palette[2 + Math.floor(c * 13)],
+    });
+  }
+
+  // The visible anchors stay fixed for an activation. Scrolling or resizing stops the effect.
+  const stride = width < 600 ? 2 : 1;
+  const fragments = [];
+  for (let index = 0; index * stride < seeds.length; index++) {
+    const { a, b, c, d } = seeds[index * stride];
+    const anchor = index % 5 && anchors.length
+      ? anchors[(index - 1 - Math.floor(index / 5)) % anchors.length]
+      : undefined;
+    const x = anchor ? anchor.x + (a - .5) * Math.min(anchor.width, 520) * .91 : a * width;
+    const y = anchor ? anchor.y + (b - .5) * Math.min(anchor.height, 210) * .82 : b * height;
+    const dx = x - sink.x;
+    const dy = y - sink.y;
+    const radius = Math.hypot(dx, dy);
+    if (radius < 30) continue;
+    const mark = anchor?.marks?.[Math.floor(b * anchor.marks.length)];
+    fragments.push({
+      angle: Math.atan2(dy, dx), radius, delay: c * .19, lifetime: .46 + d * .24,
+      twist: 1.85 + c * 1.22, hueOffset: d * 10, opacity: .37 + c * .49,
+      glyph: mark?.trim() && b > .32 ? mark : fieldMarks[index % fieldMarks.length],
+      trail: index % 3 === 0 ? .014 + b * .021 : 0, trailOpacity: .14 + c * .24,
+    });
+  }
+
+  return { width, height, sink, spectrum, palette, dark, ribbons, fragments, point: { x: 0, y: 0 } };
+}
+
 // Every streamline tightens as it turns, so its motion reads inward even near the center.
 function fieldSpiral(sink, angle, radius, pull, twist, point) {
   const spin = angle + twist * pull ** 1.72;
@@ -11,22 +55,13 @@ function fieldSpiral(sink, angle, radius, pull, twist, point) {
 }
 
 function fieldRibbons(context, field, progress, point) {
-  const { width, height, reach, sink, spectrum, seeds, palette, dark } = field;
-  const count = width < 600 ? 6 : 9;
+  const { sink, spectrum, dark, ribbons } = field;
   context.lineCap = "round";
-  for (let index = 0; index < count; index++) {
-    const { a, b, c, d } = seeds[index * 11];
-    const age = (progress - .075 - b * .115) / (.66 + c * .12);
+  for (const { angle, radius, delay, lifetime, tailOffset, twist, hue } of ribbons) {
+    const age = (progress - .075 - delay) / lifetime;
     if (age <= 0 || age >= 1) continue;
-    const angle = (index + .6 * a) / count * Math.PI * 2;
-    const cosine = Math.cos(angle);
-    const sine = Math.sin(angle);
-    const edge = Math.min((cosine >= 0 ? width - sink.x : -sink.x) / cosine,
-      (sine >= 0 ? height - sink.y : -sink.y) / sine);
-    const radius = Math.min(reach, Math.max(24, edge) * (1.05 + d * .15));
     const head = age ** 1.19;
-    const tail = Math.max(0, head - .28 - a * .09);
-    const twist = 2.20 + d * 1.16;
+    const tail = Math.max(0, head - .28 - tailOffset);
     const opacity = fieldFade(fieldClamp(age / .16)) * (1 - fieldFade(fieldClamp((age - .64) / .36)));
     context.beginPath();
     fieldSpiral(sink, angle, radius, tail, twist, point);
@@ -35,7 +70,6 @@ function fieldRibbons(context, field, progress, point) {
       fieldSpiral(sink, angle, radius, tail + (head - tail) * step / 16, twist, point);
       context.lineTo(point.x, point.y);
     }
-    const hue = palette[2 + Math.floor(c * 13)];
     context.strokeStyle = hue;
     context.globalAlpha = opacity * (dark ? .16 : .12);
     context.lineWidth = 9 - age * 5;
@@ -52,52 +86,37 @@ function fieldRibbons(context, field, progress, point) {
 }
 
 function fieldFragments(context, field, progress, point) {
-  const { width, height, anchors = [], sink, seeds, palette, dark } = field;
-  const stride = width < 600 ? 2 : 1;
+  const { sink, palette, dark, fragments } = field;
   context.lineWidth = 1;
-  for (let index = 0; index * stride < seeds.length; index++) {
-    const { a, b, c, d } = seeds[index * stride];
-    const anchor = index % 5 && anchors.length
-      ? anchors[(index - 1 - Math.floor(index / 5)) % anchors.length]
-      : undefined;
-    const age = (progress - .025 - c * .19) / (.46 + d * .24);
+  for (const fragment of fragments) {
+    const { angle, radius, delay, lifetime, twist, hueOffset, glyph, trail, trailOpacity } = fragment;
+    const age = (progress - .025 - delay) / lifetime;
     if (age <= 0 || age >= 1) continue;
-    const x = anchor ? anchor.x + (a - .5) * Math.min(anchor.width, 520) * .91 : a * width;
-    const y = anchor ? anchor.y + (b - .5) * Math.min(anchor.height, 210) * .82 : b * height;
-    const dx = x - sink.x;
-    const dy = y - sink.y;
-    const radius = Math.hypot(dx, dy);
-    if (radius < 30) continue;
-    const angle = Math.atan2(dy, dx);
     const pull = age ** 1.25;
-    const twist = 1.85 + c * 1.22;
     const opacity = fieldFade(fieldClamp(age / .135)) * (1 - fieldFade(fieldClamp((age - .61) / .39)));
-    const hue = palette[2 + Math.floor((d * 10 + pull * 6) % 13)];
-    const mark = anchor?.marks?.[Math.floor(b * anchor.marks.length)];
-    const glyph = mark?.trim() && b > .32 ? mark : fieldMarks[index % fieldMarks.length];
+    const hue = palette[2 + Math.floor((hueOffset + pull * 6) % 13)];
     fieldSpiral(sink, angle, radius, pull, twist, point);
-    if (index % 3 === 0) {
+    const { x, y } = point;
+    if (trail) {
       context.beginPath();
-      context.moveTo(point.x, point.y);
+      context.moveTo(x, y);
       for (let step = 1; step <= 4; step++) {
-        fieldSpiral(sink, angle, radius, Math.max(0, pull - step * (.014 + b * .021)), twist, point);
+        fieldSpiral(sink, angle, radius, Math.max(0, pull - step * trail), twist, point);
         context.lineTo(point.x, point.y);
       }
-      context.globalAlpha = opacity * (.14 + c * .24);
+      context.globalAlpha = opacity * trailOpacity;
       context.strokeStyle = hue;
       context.stroke();
-      fieldSpiral(sink, angle, radius, pull, twist, point);
     }
-    context.globalAlpha = opacity * (.37 + c * .49) * (dark ? 1 : .86);
+    context.globalAlpha = opacity * fragment.opacity * (dark ? 1 : .86);
     context.fillStyle = hue;
-    context.fillText(glyph, point.x, point.y);
+    context.fillText(glyph, x, y);
   }
 }
 
 export function paintStellarField(context, field, progress) {
-  const { width, height, spectrum, dark } = field;
+  const { width, height, spectrum, dark, point } = field;
   const wash = fieldFade(fieldClamp(progress / .19)) * (1 - fieldFade(fieldClamp((progress - .39) / .58)));
-  const point = { x: 0, y: 0 };
   context.save();
   context.textAlign = "center";
   context.textBaseline = "middle";

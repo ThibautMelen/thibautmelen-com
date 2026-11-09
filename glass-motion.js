@@ -4,22 +4,36 @@ const surfaces = document.querySelectorAll(".dock, .social-link");
 const motion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
 const properties = ["--dock-scale", "--dock-shift", "--dock-rise", "--dock-label-rise"];
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+const weights = new Float64Array(links.length);
+const growth = new Float64Array(links.length);
+const shifts = new Float64Array(links.length);
+let dockGeometry;
 let surface;
 let pointerX;
 let pointerY;
 let frame = 0;
 
-function magnifyDock() {
-  // Measure the stationary link boxes, never the moving artwork inside them.
+function readDock(bounds) {
+  // Relative centers remain valid when the dock moves with the page or the stellar effect.
   const tiles = links.map((link) => {
     const { left, width, height } = link.getBoundingClientRect();
-    return { center: left + width / 2, width, height };
+    return { center: left + width / 2 - bounds.left, width, height };
   });
   const pitch = (tiles.at(-1).center - tiles[0].center) / (tiles.length - 1);
-  const reach = pitch * 1.62;
-  const weights = tiles.map(({ center }) => (1 + Math.cos(Math.PI * clamp(Math.abs(pointerX - center) / reach))) / 2);
-  const growth = tiles.map(({ width }, index) => width * .24 * weights[index]);
-  const shifts = [0];
+  return { tiles, reach: pitch * 1.62, width: bounds.width, height: bounds.height };
+}
+
+function magnifyDock(bounds) {
+  if (!dockGeometry || bounds.width !== dockGeometry.width || bounds.height !== dockGeometry.height) {
+    dockGeometry = readDock(bounds);
+  }
+  const { tiles, reach } = dockGeometry;
+  const x = pointerX - bounds.left;
+  for (const [index, { center, width }] of tiles.entries()) {
+    const weight = (1 + Math.cos(Math.PI * clamp(Math.abs(x - center) / reach))) / 2;
+    weights[index] = weight;
+    growth[index] = width * .24 * weight;
+  }
   let anchor = 0;
 
   for (let index = 1; index < tiles.length; index++) {
@@ -28,8 +42,8 @@ function magnifyDock() {
     const distance = right.center - left.center;
     const gap = distance - (left.width + right.width) / 2;
     const push = Math.max(0, (growth[index - 1] + growth[index]) / 2 - (gap - 6));
-    shifts.push(shifts[index - 1] + push);
-    anchor += push * clamp((pointerX - left.center) / distance);
+    shifts[index] = shifts[index - 1] + push;
+    anchor += push * clamp((x - left.center) / distance);
   }
 
   for (const [index, link] of links.entries()) {
@@ -46,10 +60,10 @@ function magnifyDock() {
 function paint() {
   frame = 0;
   const bounds = surface.getBoundingClientRect();
-  if (surface === dock) magnifyDock();
+  if (surface === dock) magnifyDock(bounds);
   surface.style.setProperty("--glass-x", (clamp((pointerX - bounds.left) / bounds.width) * 100).toFixed(1) + "%");
   surface.style.setProperty("--glass-y", (clamp((pointerY - bounds.top) / bounds.height) * 100).toFixed(1) + "%");
-  surface.setAttribute("data-glass-hover", "");
+  surface.toggleAttribute("data-glass-hover", true);
 }
 
 function track(event) {
@@ -81,6 +95,11 @@ function reset() {
 function updateMotion() {
   dock.toggleAttribute("data-dock-motion", motion.matches);
   if (!motion.matches) reset();
+}
+
+if ("ResizeObserver" in window) {
+  const resize = new ResizeObserver(() => { dockGeometry = undefined; });
+  for (const link of links) resize.observe(link);
 }
 
 for (const element of surfaces) {

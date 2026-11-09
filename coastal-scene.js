@@ -199,15 +199,14 @@ function createCamera(yaw, pitch) {
   const sinYaw = Math.sin(yaw);
   const cosPitch = Math.cos(pitch);
   const sinPitch = Math.sin(pitch);
-  return ([x, y, z]) => {
+  return (x, y, z, point) => {
     const viewDepth = x * sinYaw + z * cosYaw;
     const depth = viewDepth * cosPitch + y * sinPitch;
     const scale = 42 / (1 - depth * .049);
-    return [
-      224 + (x * cosYaw - z * sinYaw) * scale,
-      173 - (y * cosPitch - viewDepth * sinPitch) * scale,
-      depth,
-    ];
+    point[0] = 224 + (x * cosYaw - z * sinYaw) * scale;
+    point[1] = 173 - (y * cosPitch - viewDepth * sinPitch) * scale;
+    point[2] = depth;
+    return point;
   };
 }
 
@@ -228,6 +227,8 @@ function createMeshBuffer(columns, rows) {
     rows,
     depth: new Float32Array(columns * rows),
     density: new Float32Array(columns * rows),
+    projected: new Map(),
+    samples: [],
   };
 }
 
@@ -238,16 +239,22 @@ function writeTriangle(a, b, c, density, buffer) {
   if (Math.abs(area) < .002) return;
   const left = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
   const right = Math.min(buffer.columns - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+  if (left > right) return;
   const top = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
   const bottom = Math.min(buffer.rows - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+  const uDx = c[0] - b[0], uDy = c[1] - b[1];
+  const vDx = a[0] - c[0], vDy = a[1] - c[1];
   for (let y = top; y <= bottom; y += 1) {
+    const uRow = uDx * (y + .5 - b[1]);
+    const vRow = vDx * (y + .5 - c[1]);
+    const row = y * buffer.columns;
     for (let x = left; x <= right; x += 1) {
-      const u = edge(b, c, x + .5, y + .5) / area;
-      const v = edge(c, a, x + .5, y + .5) / area;
+      const u = (uRow - uDy * (x + .5 - b[0])) / area;
+      const v = (vRow - vDy * (x + .5 - c[0])) / area;
       const w = 1 - u - v;
       if (Math.min(u, v, w) < -.0001) continue;
       const depth = u * a[2] + v * b[2] + w * c[2];
-      const offset = y * buffer.columns + x;
+      const offset = row + x;
       if (depth <= buffer.depth[offset]) continue;
       buffer.depth[offset] = depth;
       buffer.density[offset] = density;
@@ -263,22 +270,31 @@ function sampleMesh(buffer, faces, project, base) {
     buffer.depth.fill(-Infinity);
     buffer.density.fill(0);
   }
-  const projected = new Map();
+  const { projected, samples } = buffer;
+  projected.clear();
+  let nextSample = 0;
   const samplePoint = (point) => {
     let sample = projected.get(point);
     if (!sample) {
-      const [x, y, depth] = project(point);
-      sample = [x * buffer.columns / width, y * buffer.rows / height, depth];
+      sample = samples[nextSample] ??= [0, 0, 0];
+      nextSample += 1;
+      project(point[0], point[1], point[2], sample);
+      sample[0] = sample[0] * buffer.columns / width;
+      sample[1] = sample[1] * buffer.rows / height;
       projected.set(point, sample);
     }
     return sample;
   };
   for (const face of faces) {
-    const points = face.points.map(samplePoint);
+    const { points } = face;
     const density = face.density ?? shade(face);
+    const first = samplePoint(points[0]);
+    let previous = samplePoint(points[1]);
     // Fan-triangulate the face so each glyph sample has its own occlusion depth.
-    for (let index = 1; index < points.length - 1; index += 1) {
-      writeTriangle(points[0], points[index], points[index + 1], density, buffer);
+    for (let index = 2; index < points.length; index += 1) {
+      const current = samplePoint(points[index]);
+      writeTriangle(first, previous, current, density, buffer);
+      previous = current;
     }
   }
 }
@@ -289,7 +305,9 @@ function waveHeight(x, z, time) {
 }
 
 function drawSea(context, project, time, breeze, wake) {
-  const [shadowX, shadowY] = project([.27, 0, .12]);
+  // Water paths consume one projected point at a time.
+  const point = [0, 0, 0];
+  const [shadowX, shadowY] = project(.27, 0, .12, point);
   context.save();
   context.translate(shadowX, shadowY);
   context.rotate(-.24);
@@ -314,7 +332,7 @@ function drawSea(context, project, time, breeze, wake) {
         const currentZ = z + (.26 + .18 * bend) * Math.sin(x * 1.16 + z * .78 + time * .57)
           + .074 * Math.sin(x * 2.38 - time * .43);
         const y = waveHeight(x, currentZ, time) * (1 + .46 * bend);
-        return project([x, y, currentZ]);
+        return project(x, y, currentZ, point);
       };
       const density = (.12 + .41 * strength + .13 * bend) * fade;
       drawWaterStroke(context, start, end, 7, crest, density, 1.55 + 2.4 * strength);
@@ -328,7 +346,7 @@ function drawSea(context, project, time, breeze, wake) {
       const distance = radius + .077 * Math.sin(angle * 4.1 - phase);
       const x = distance * Math.cos(angle) * 1.15;
       const z = distance * Math.sin(angle) * .73;
-      return project([x, waveHeight(x, z, time) * .75 + .015, z]);
+      return project(x, waveHeight(x, z, time) * .75 + .015, z, point);
     };
     drawWaterStroke(context, .21 + ripple * .07, 1.48 + ripple * .08, 12, shore, .39 - ripple * .062, 1.7);
     drawWaterStroke(context, 1.61, 2.98 - ripple * .08, 12, shore, .44 - ripple * .059, 2);
@@ -343,7 +361,7 @@ function drawSea(context, project, time, breeze, wake) {
       const wakeLine = (angle) => {
         const u = x + radius * Math.cos(angle);
         const z = wake.z + radius * Math.sin(angle) * .64;
-        return project([u, waveHeight(u, z, time) + .05 * envelope, z]);
+        return project(u, waveHeight(u, z, time) + .05 * envelope, z, point);
       };
       drawWaterStroke(context, .18, 2.95, 18, wakeLine, envelope * (.34 - ring * .07), 2.0 - ring * .22);
     }
@@ -478,7 +496,7 @@ function mount(holding = false) {
   const windmill = buildWindmill().map((face) => ({ ...face, density: shade(face) }));
   const reflectedWindmill = windmill.filter(({ detail }) => !detail);
   const view = createCamera(.41, .45);
-  const waterline = view([0, 0, 0])[1];
+  const waterline = view(0, 0, 0, [0, 0, 0])[1];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const intro = document.querySelector(".introduction");
   const glint = createCoastalGlint(figure, intro, width, height);
@@ -513,11 +531,11 @@ function mount(holding = false) {
     if (!samples || sampledTime !== time) {
       const sails = buildSails(reduced ? stillAngle : angle);
       for (const face of sails) face.density = shade(face);
-      const reflect = ([x, y, z]) => view([
+      const reflect = (x, y, z, point) => view(
         x + .073 * Math.sin(y * 7.7 - time * 1.54) + .044 * Math.sin(y * 15 + time * .71),
         -.41 * Math.max(0, y) + .34 * waveHeight(x, z, time),
-        z + .11,
-      ]);
+        z + .11, point,
+      );
       sampler.clearRect(0, 0, width, height);
       const activeBreeze = !reduced && breeze.level > .008 ? breeze : null;
       drawSea(sampler, view, time, activeBreeze, reduced ? null : wake);

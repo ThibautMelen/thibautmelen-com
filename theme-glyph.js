@@ -16,6 +16,28 @@ const craters = [
   return { x: radius * Math.sin(longitude), y, z: radius * Math.cos(longitude), edge };
 });
 
+// Screen-space geometry and lighting stay fixed while the relief rotates.
+const globe = Array.from({ length: 15 }, (_, row) => Array.from({ length: 23 }, (_, column) => {
+  const x = (column - 11) * .14;
+  const y = (row - 7) * .192;
+  const radius = Math.hypot(x, y);
+  if (radius > 1) {
+    const nightInk = row === 3 && column === 19 ? "+" : row === 6 && column === 21 ? "." : " ";
+    return { radius, rayAngle: 8 * Math.atan2(y, x), nightInk };
+  }
+
+  const z = Math.sqrt(1 - radius * radius);
+  const dayLight = -.44 * x - .42 * y + .78 * z;
+  const nightLight = -.92 * x - .09 * y - .28 * z;
+  const crescentInk = radius > .93 && (row + column) % 3 === 0 ? "." : " ";
+  return {
+    x, y, z, radius,
+    nightInk: nightLight < -.06 ? crescentInk : null,
+    dayBase: .24 + .66 * Math.max(0, dayLight),
+    nightBase: .12 + .87 * Math.sqrt(Math.max(0, nightLight)),
+  };
+}));
+
 function glyphAt(light) {
   return shades[Math.round(Math.max(0, Math.min(1, light)) * (shades.length - 1))];
 }
@@ -29,43 +51,35 @@ function draw(dark, angle) {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const lines = [];
-  for (let row = 0; row < 15; row++) {
+  for (const row of globe) {
     let line = "";
-    for (let column = 0; column < 23; column++) {
-      const x = (column - 11) * .14;
-      const y = (row - 7) * .192;
-      const radius = Math.hypot(x, y);
+    for (const cell of row) {
+      const { radius, nightInk } = cell;
+      if (dark && nightInk !== null) {
+        line += nightInk;
+        continue;
+      }
       if (radius > 1) {
-        if (dark) {
-          line += row === 3 && column === 19 ? "+" : row === 6 && column === 21 ? "." : " ";
-        } else {
-          const ray = Math.cos(8 * Math.atan2(y, x) - angle);
-          line += radius < 1.37 && ray > .66 ? glyphAt((1.41 - radius) * ray * 1.65) : " ";
-        }
+        const ray = radius < 1.37 ? Math.cos(cell.rayAngle - angle) : 0;
+        line += ray > .66 ? glyphAt((1.41 - radius) * ray * 1.65) : " ";
         continue;
       }
 
       // Sample the front hemisphere while its surface turns around the vertical axis.
-      const z = Math.sqrt(1 - radius * radius);
+      const { x, y, z } = cell;
       const surfaceX = x * cos - z * sin;
       const surfaceZ = x * sin + z * cos;
       if (dark) {
-        const light = -.92 * x - .09 * y - .28 * z;
-        if (light < -.06) {
-          line += radius > .93 && (row + column) % 3 === 0 ? "." : " ";
-          continue;
-        }
         let relief = .09 * Math.sin(12 * surfaceX + 9 * y) * Math.cos(11 * surfaceZ - 4 * y);
         for (const crater of craters) {
           const depth = surfaceX * crater.x + y * crater.y + surfaceZ * crater.z;
           if (depth > crater.edge) relief += depth > crater.edge + .014 ? -.27 : .15;
         }
-        line += glyphAt(.12 + .87 * Math.sqrt(Math.max(0, light)) + relief);
+        line += glyphAt(cell.nightBase + relief);
       } else {
         const longitude = Math.atan2(surfaceX, surfaceZ);
-        const light = -.44 * x - .42 * y + .78 * z;
         const grain = .18 * Math.sin(5 * longitude + 8 * y) * Math.cos(8 * y - 2 * longitude);
-        line += glyphAt(.24 + .66 * Math.max(0, light) + grain);
+        line += glyphAt(cell.dayBase + grain);
       }
     }
     lines.push(line);

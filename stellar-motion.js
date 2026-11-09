@@ -148,7 +148,7 @@ function pullTowardLink({ element, x, y }, sink) {
   ], { duration: holeDuration, easing: "linear" });
 }
 
-function prepareField(draw, appearance, sink, anchors) {
+function prepareField({ paintStellarField, prepareStellarField }, appearance, sink, anchors) {
   const surface = surfaceFor(root);
   if (!surface) return null;
   const { canvas, context } = surface;
@@ -162,8 +162,8 @@ function prepareField(draw, appearance, sink, anchors) {
   for (const [stop, index] of [[0, 2], [.24, 3], [.5, 13], [.73, 11], [.91, 8], [1, 4]]) {
     spectrum.addColorStop(stop, appearance.palette[index]);
   }
-  const reach = Math.hypot(Math.max(sink.x, width - sink.x), Math.max(sink.y, height - sink.y) / .74);
-  return { ...surface, draw, scene: { ...appearance, width, height, sink, reach, spectrum, anchors } };
+  const scene = prepareStellarField({ ...appearance, width, height, sink, spectrum, anchors });
+  return { ...surface, draw: paintStellarField, scene };
 }
 
 function stop() {
@@ -236,16 +236,16 @@ async function play(target, requirePresence = true) {
         return glyphs;
       });
     }
-    const [{ paintNova, paintBlackHole, paintStellarField }, glyphs] = await Promise.all([
+    const [art, glyphs] = await Promise.all([
       renderers, exploding ? novaGlyphs : [],
     ]);
     if (token !== request || !allowed()) return;
     if (requirePresence && !target.matches(":hover, :focus-visible")) return;
     const appearance = { palette: currentPalette(), dark: root.dataset.theme === "dark", seeds: seeds ??= sampleSeeds() };
-    const local = prepareScene(target, exploding ? paintNova : paintBlackHole, appearance, glyphs);
+    const local = prepareScene(target, exploding ? art.paintNova : art.paintBlackHole, appearance, glyphs);
     if (!local) return;
     const anchors = exploding ? [] : collectGravityTargets();
-    const field = exploding ? null : prepareField(paintStellarField, appearance, local.center, anchors);
+    const field = exploding ? null : prepareField(art, appearance, local.center, anchors);
     const duration = exploding ? novaDuration : holeDuration;
     active = { local, field, duration, animations: [], started: performance.now() };
     for (const anchor of anchors) {
