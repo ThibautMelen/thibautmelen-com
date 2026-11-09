@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thibaut Mélen — Consumer apps, design &amp; engineering</title>
-  <meta name="description" content="I design and build consumer apps. Co-founder of SuperNovae, working across product, design and engineering.">
+  <title>Thibaut Mélen — I build apps worth coming back to</title>
+  <meta name="description" content="Thibaut Mélen, co-founder of SuperNovae. I build consumer apps, from the first sketch through launch.">
   <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://thibautmelen.com/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://thibautmelen.com/">
-  <meta property="og:title" content="Thibaut Mélen — Consumer apps, design &amp; engineering">
-  <meta property="og:description" content="I design and build consumer apps. Co-founder of SuperNovae.">
+  <meta property="og:title" content="Thibaut Mélen — I build apps worth coming back to">
+  <meta property="og:description" content="I co-founded SuperNovae and take consumer products from first sketch to launch.">
   <meta property="og:image" content="https://thibautmelen.com/assets/og-portfolio.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -18,50 +18,77 @@
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./coastal-scene.js"></script>
+  <script type="module" src="./app-orbits.js"></script>
 </head>
 <body>
   <main class="rail">
-    <header class="introduction">
-      <div class="identity">
-        <img class="portrait" src="./assets/thibaut-avatar.webp" width="56" height="56" alt="">
-        <h1>Thibaut Mélen</h1>
-      </div>
-      <p class="pitch"><span>I design and build</span> <span>consumer apps.</span></p>
-      <p class="background">Co-founder of SuperNovae.<br>Product, design &amp; engineering.</p>
-    </header>
-
     <figure class="coastal-scene" aria-hidden="true">
       <img class="scene-poster" src="./assets/coastal-still.svg" width="440" height="250" alt="">
       <canvas class="scene-canvas" width="880" height="500" hidden></canvas>
     </figure>
 
-    <footer class="connections">
+    <header class="introduction">
+      <div class="identity">
+        <img class="portrait" src="./assets/thibaut-avatar.webp" width="44" height="44" alt="">
+        <h1>Thibaut Mélen</h1>
+      </div>
+      <p class="pitch"><span>I build apps worth</span> <span>coming back to.</span></p>
+      <p class="background">I co-founded <a href="https://supernovae.studio/">SuperNovae</a> and take consumer products from first sketch to launch.</p>
       <a class="follow" href="https://x.com/ThibautMelen">Follow on X
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
           <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </a>
-      <ul class="dock" aria-label="Selected apps">
-        <li>
-          <a class="app-link app-chill" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" aria-label="Visit Chill on the App Store">
-            <span class="app-face"><img src="./assets/chill.webp" width="44" height="44" alt=""></span>
-            <span class="app-label" aria-hidden="true">Chill</span>
-          </a>
-        </li>
-        <li>
-          <a class="app-link app-qr" href="https://qrcode-ai.com/" aria-label="Visit QR Code AI">
-            <span class="app-face"><img src="./assets/qr-code-ai.webp" width="44" height="44" alt=""></span>
-            <span class="app-label" aria-hidden="true">QR Code AI</span>
-          </a>
-        </li>
-        <li>
-          <a class="app-link app-nika" href="https://nika.sh/" aria-label="Visit Nika">
-            <span class="app-face"><img src="./assets/nika.webp" width="44" height="44" alt=""></span>
-            <span class="app-label" aria-hidden="true">Nika</span>
-          </a>
-        </li>
-      </ul>
-    </footer>
+    </header>
+
+    <section class="apps" aria-labelledby="apps-title">
+      <div class="orbit-heading">
+        <h2 id="apps-title">Apps in orbit</h2>
+        <button class="motion-toggle" type="button" aria-label="Pause motion" title="Pause motion" hidden>
+          <svg class="pause-icon" viewBox="0 0 18 18" width="17" height="17" fill="none" aria-hidden="true">
+            <path d="M7 5v8m4-8v8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+          </svg>
+          <svg class="play-icon" viewBox="0 0 18 18" width="17" height="17" fill="none" aria-hidden="true">
+            <path d="m7 5 6 4-6 4V5Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="orbit-field">
+        <span class="orbit-core" aria-hidden="true"></span>
+        <ul class="orbit-system">
+          <li class="planet planet-chill">
+            <a class="app-link" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" aria-label="Visit Chill on the App Store">
+              <span class="planet-face"><img src="./assets/chill.webp" width="52" height="52" alt=""></span>
+              <span class="app-label" aria-hidden="true">Chill</span>
+            </a>
+          </li>
+          <li class="planet planet-qr">
+            <a class="app-link" href="https://qrcode-ai.com/" aria-label="Visit QR Code AI">
+              <span class="planet-face"><img src="./assets/qr-code-ai.webp" width="52" height="52" alt=""></span>
+              <span class="app-label" aria-hidden="true">QR Code AI</span>
+            </a>
+          </li>
+          <li class="planet planet-gepeto">
+            <a class="app-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" aria-label="Visit Gepeto on the App Store">
+              <span class="planet-face"><img src="./assets/gepeto.webp" width="52" height="52" alt=""></span>
+              <span class="app-label" aria-hidden="true">Gepeto</span>
+            </a>
+          </li>
+          <li class="planet planet-nika">
+            <a class="app-link" href="https://nika.sh/" aria-label="Visit Nika">
+              <span class="planet-face"><img src="./assets/nika.webp" width="52" height="52" alt=""></span>
+              <span class="app-label" aria-hidden="true">Nika</span>
+            </a>
+          </li>
+          <li class="planet planet-magic">
+            <a class="app-link" href="https://magic-qr.com/" aria-label="Visit Magic QR">
+              <span class="planet-face"><img src="./assets/magic-qr.webp" width="52" height="52" alt=""></span>
+              <span class="app-label" aria-hidden="true">Magic QR</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
   </main>
 </body>
 </html>
