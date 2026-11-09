@@ -361,6 +361,18 @@ a:focus-visible, button:focus-visible {
 
 .background p { margin: 0; }
 
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) and (color: color-mix(in srgb, black, white)) {
+    .coastal-glint {
+      background-image: var(--glint-ink);
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .background > p { --glint-chroma: 55%; }
+  }
+}
+
 :is(.background, .expertise-list) a {
   color: var(--ink);
   text-decoration-color: var(--underline);

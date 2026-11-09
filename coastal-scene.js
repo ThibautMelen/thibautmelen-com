@@ -1,5 +1,6 @@
 import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
 import { traceArrival } from "./arrival-ink.js";
+import { createCoastalGlint, sampleCoastalGlint } from "./coastal-glint.js";
 
 const figure = document.querySelector(".coastal-scene");
 const canvas = figure?.querySelector(".scene-canvas");
@@ -11,9 +12,6 @@ const turn = Math.PI * 2;
 const glyphs = ".:~-=+*x%#@";
 const stillAngle = .70;
 const wakeDuration = 1.25;
-const glintDelay = 5.5;
-const glintInterval = 14;
-const glintDuration = 1.55;
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const smooth = (value) => {
@@ -194,19 +192,6 @@ function buildSails(angle) {
   prism(faces, hub(.179, .88), .26, .96);
   prism(faces, hub(.087, .924), .048, .42);
   return faces;
-}
-
-function passingGlint(time) {
-  const age = (time - glintDelay) % glintInterval;
-  if (age <= 0 || age >= glintDuration) return null;
-  const progress = age / glintDuration;
-  return {
-    x: 127 + 200 * progress,
-    y: 72 + 73 * progress,
-    level: .38 * Math.sin(Math.PI * progress) ** 2,
-    phase: progress * 1.4,
-    ambient: true,
-  };
 }
 
 function createCamera(yaw, pitch) {
@@ -402,7 +387,7 @@ function cacheGlyphs(context, fontSize, scaleX, scaleY, palette) {
   return { image, cellWidth, cellHeight, glyphWidth, glyphHeight, palette };
 }
 
-function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, lens) {
+function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, lens, wave) {
   const columns = solid.columns / 2;
   const rows = solid.rows / 2;
   const stepX = width / columns;
@@ -412,8 +397,8 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
   const density = (offset, opacity) => solid.density[offset] || sampleWater(data, reflection, offset, opacity);
   const { image, cellWidth, cellHeight, glyphWidth, glyphHeight } = atlas;
   const refraction = {};
-  const radiusX = lens?.ambient ? 59 : lens?.touch ? 96 : 84;
-  const radiusY = lens?.ambient ? 76 : lens?.touch ? 82 : 72;
+  const radiusX = lens?.touch ? 96 : 84;
+  const radiusY = lens?.touch ? 82 : 72;
   context.clearRect(0, 0, width, height);
 
   for (let row = 0; row < rows; row += 1) {
@@ -440,13 +425,20 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
       let glyphY = y - glyphHeight / 2;
       let chroma = 0;
       let colorRow;
-      if (lensYSquared < 1 && (!lens.ambient || hasSolid)) {
+      if (wave) {
+        sampleCoastalGlint(wave, x, y, hasSolid, refraction);
+        chroma = refraction.chroma;
+        colorRow = refraction.row;
+      }
+      if (lensYSquared < 1) {
         const lensX = (x - lens.x) / radiusX;
         const distance = lensX * lensX + lensYSquared;
         if (distance < 1) {
           sampleRefraction(lens, lensX, lensY, distance, refraction);
-          chroma = refraction.chroma;
-          colorRow = refraction.row;
+          if (refraction.chroma > chroma) {
+            chroma = refraction.chroma;
+            colorRow = refraction.row;
+          }
           glyphX += refraction.dx;
           glyphY += refraction.dy;
         }
@@ -457,7 +449,7 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
           glyphX, glyphY, glyphWidth, glyphHeight);
       }
       if (chroma > .015) {
-        const shimmer = lens.touch || hasSolid ? 1 : 1 + chroma * .34;
+        const shimmer = lens?.touch || hasSolid ? 1 : 1 + chroma * .34;
         context.globalAlpha = Math.min(.99, opacity * chroma * shimmer);
         context.drawImage(image, index * cellWidth, colorRow * cellHeight, cellWidth, cellHeight,
           glyphX, glyphY, glyphWidth, glyphHeight);
@@ -481,6 +473,8 @@ function mount(holding = false) {
   const view = createCamera(.41, .45);
   const waterline = view([0, 0, 0])[1];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const intro = document.querySelector(".introduction");
+  const glint = createCoastalGlint(figure, intro, width, height);
   const events = new AbortController();
   const listener = { signal: events.signal };
   const breeze = { x: 0, z: 0, aimX: 0, aimZ: 0, level: 0, target: 0 };
@@ -495,6 +489,7 @@ function mount(holding = false) {
   let samples;
   let sampledTime;
   let visible = false;
+  let introVisible = false;
   let reduced = motion.matches;
   let dirty = true;
   let angle = stillAngle;
@@ -506,6 +501,7 @@ function mount(holding = false) {
 
   function render() {
     const time = reduced ? 0 : elapsed;
+    const wave = !holding && !reduced ? glint.draw(time, palette) : null;
     // Theme and refraction can repaint a still frame without resampling its geometry.
     if (!samples || sampledTime !== time) {
       const sails = buildSails(reduced ? stillAngle : angle);
@@ -526,12 +522,8 @@ function mount(holding = false) {
     if (atlas.palette !== palette) {
       atlas = cacheGlyphs(glyphContext, height / rows * 1.38, canvas.width / width, canvas.height / height, palette);
     }
-    let light = null;
-    if (!reduced) {
-      if (lens.level > .01) light = lens;
-      else if (!lensActive() && !touch && !wake) light = passingGlint(time);
-    }
-    drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, light);
+    const light = !reduced && lens.level > .01 ? lens : null;
+    drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, light, wave);
   }
 
   function resize() {
@@ -560,6 +552,10 @@ function mount(holding = false) {
     context.imageSmoothingEnabled = false;
     dirty = true;
     schedule();
+  }
+
+  function inView() {
+    return visible || (introVisible && glint.active);
   }
 
   function safeRender() {
@@ -607,7 +603,7 @@ function mount(holding = false) {
 
   function tick(now) {
     frame = 0;
-    if (!visible || document.hidden || !atlas) return;
+    if (!inView() || document.hidden || !atlas) return;
     const coloring = lensActive();
     if (holding || reduced) {
       if (dirty) safeRender();
@@ -622,14 +618,19 @@ function mount(holding = false) {
       previous = now;
       const delta = Math.min(gap / 1000, .08);
       if (coloring) advanceLens(now, delta);
-      advanceScene(delta);
-      safeRender();
+      if (visible) {
+        advanceScene(delta);
+        safeRender();
+      } else {
+        elapsed += delta;
+        glint.draw(elapsed, palette);
+      }
     }
     schedule();
   }
 
   function schedule() {
-    if (frame || !atlas || !visible || document.hidden || events.signal.aborted) return;
+    if (frame || !atlas || !inView() || document.hidden || events.signal.aborted) return;
     if (dirty || (!holding && !reduced)) frame = requestAnimationFrame(tick);
   }
 
@@ -638,6 +639,7 @@ function mount(holding = false) {
     frame = 0;
     previous = null;
     if (events.signal.aborted) return;
+    if (!inView() || document.hidden || reduced) glint.clear();
     if (!visible || document.hidden || reduced) {
       breeze.target = 0;
       breeze.level = 0;
@@ -664,14 +666,21 @@ function mount(holding = false) {
     else schedule();
   }
 
-  const visibility = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  const visibility = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target === figure) visible = entry.isIntersecting;
+      else introVisible = entry.isIntersecting;
+    }
     update();
   });
-  const sizeObserver = new ResizeObserver(resize);
+  const sizeObserver = new ResizeObserver(() => {
+    glint.remeasure();
+    resize();
+  });
 
   function dispose() {
     if (frame) cancelAnimationFrame(frame);
+    glint.clear();
     events.abort();
     motion.removeEventListener("change", updateMotion);
     visibility.disconnect();
@@ -775,7 +784,9 @@ function mount(holding = false) {
   }, listener);
 
   visibility.observe(figure);
+  visibility.observe(intro);
   sizeObserver.observe(figure);
+  sizeObserver.observe(intro);
   update();
   return () => {
     holding = false;
