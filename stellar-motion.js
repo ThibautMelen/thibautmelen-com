@@ -7,6 +7,8 @@ const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-c
 const novaDuration = 1640;
 const holeDuration = 1080;
 const returnDuration = 680;
+const fieldFrame = 1000 / 30;
+const radians = Math.PI / 180;
 const gravityArt = ".margin-sky-art, .theme-glyph, .theme-fallback, .scene, .margin-supernova, .sailboat-art, .storm-image";
 const gravityText = ".identity-name, .pitch, .background > p:first-child, .dock-title, .section-title";
 const gravityTargets = [
@@ -184,7 +186,7 @@ function sampleArtwork(element) {
       if (data[index * 4 + 3] < 14) continue;
       const x = bounds.left + ((index % inkColumns + .5) / inkColumns) * bounds.width;
       const y = bounds.top + ((Math.floor(index / inkColumns) + .5) / inkRows) * bounds.height;
-      if (visiblePoint(x, y)) points.push({ x, y });
+      if (visiblePoint(x, y)) points.push({ x, y, density: data[index * 4 + 3] / 255 });
     }
   } catch {
     inkSampler = undefined;
@@ -225,24 +227,31 @@ function collectGravityTargets() {
     const points = artwork ? sampleArtwork(element) : element.matches(gravityText) ? sampleLetters(element, range) : [];
     anchors.push({
       element, width, height, x: left + width / 2, y: top + height / 2, artwork, points,
+      originX: bounds.left + bounds.width / 2, originY: bounds.top + bounds.height / 2,
     });
   }
   return anchors;
 }
 
-function pullTowardLink({ element, x, y, artwork }, sink) {
+function pullTowardLink(anchor, sink) {
+  const { element, x, y, artwork } = anchor;
   const dx = sink.x - x;
   const dy = sink.y - y;
   const distance = Math.max(1, Math.hypot(dx, dy));
-  const amount = artwork ? Math.min(.28, 96 / distance) : Math.min(.11, 42 / distance);
+  const amount = artwork ? Math.min(.24, 82 / distance) : Math.min(.095, 30 / distance);
   const position = (pull, twist = 0) =>
     `${((dx * pull - dy * twist) * amount).toFixed(2)}px ${((dy * pull + dx * twist) * amount).toFixed(2)}px`;
   const opacity = artwork ? Number(getComputedStyle(element).opacity) : 1;
+  if (artwork) {
+    anchor.tide = { dx: dx * amount, dy: dy * amount, phase: Math.atan2(dy, dx) };
+    anchor.pose = { a: 1, b: 0, c: 0, d: 1, x: 0, y: 0 };
+    element.classList.add("stellar-distorted");
+  }
   const keyframes = artwork ? [
-    { translate: "0 0", opacity },
-    { translate: position(-.12, -.15), opacity: opacity * .66, offset: .14 },
-    { translate: position(.42, .13), opacity: 0, offset: .32 },
-    { translate: position(1, .12), opacity: 0 },
+    { opacity },
+    { opacity: opacity * .93, offset: .18 },
+    { opacity: opacity * .72, offset: .64 },
+    { opacity: opacity * .82 },
   ] : [
     { translate: "0 0" },
     { translate: position(-.09, -.14), offset: .14 },
@@ -253,6 +262,32 @@ function pullTowardLink({ element, x, y, artwork }, sink) {
   animation.pause();
   animation.currentTime = 0;
   return { animation, span: holeDuration };
+}
+
+function distortArtwork(artwork, progress, orbit) {
+  const strength = progress * progress * (3 - 2 * progress);
+  for (const anchor of artwork) {
+    const { element, pose, tide: { dx, dy, phase } } = anchor;
+    const swell = Math.sin(orbit * 2.6 + phase);
+    const curl = Math.cos(orbit * 3.1 + phase * 2);
+    const pull = strength * (.81 + .19 * swell);
+    const turn = strength * (.15 + .14 * curl);
+    const stretch = 1 + strength * (.067 + .085 * swell);
+    const squeeze = 1 - strength * (.091 + .05 * curl);
+    const shear = Math.tan(strength * (9 * curl + 4 * Math.sin(phase)) * radians);
+    const angle = strength * (4 * swell + 3 * Math.cos(phase)) * radians;
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    // The particles use the same matrix as the drawing they split from.
+    pose.a = cosine * stretch;
+    pose.b = sine * stretch;
+    pose.c = (cosine * shear - sine) * squeeze;
+    pose.d = (sine * shear + cosine) * squeeze;
+    pose.x = dx * pull - dy * turn;
+    pose.y = dy * pull + dx * turn;
+    element.style.setProperty("--stellar-deform",
+      `matrix(${pose.a.toFixed(4)}, ${pose.b.toFixed(4)}, ${pose.c.toFixed(4)}, ${pose.d.toFixed(4)}, ${pose.x.toFixed(2)}, ${pose.y.toFixed(2)})`);
+  }
 }
 
 function prepareField({ paintStellarField, prepareStellarField }, appearance, sink, anchors) {
@@ -270,7 +305,7 @@ function prepareField({ paintStellarField, prepareStellarField }, appearance, si
     spectrum.addColorStop(stop, appearance.palette[index]);
   }
   const scene = prepareStellarField({ ...appearance, width, height, sink, spectrum, anchors });
-  return { ...surface, draw: paintStellarField, scene };
+  return { ...surface, draw: paintStellarField, scene, nextFrame: 0 };
 }
 
 function stop() {
@@ -284,6 +319,10 @@ function stop() {
   target.removeAttribute("data-stellar-lit");
   canvas.hidden = true;
   for (const { animation } of active.animations) animation.cancel();
+  for (const { element } of active.artwork) {
+    element.classList.remove("stellar-distorted");
+    element.style.removeProperty("--stellar-deform");
+  }
   if (active.field) {
     const { canvas } = active.field;
     canvas.hidden = true;
@@ -340,10 +379,11 @@ function paint(now) {
     return;
   }
   try {
-    if (field && field.progress !== progress) {
+    if (field && now >= field.nextFrame) {
+      distortArtwork(active.artwork, progress, active.orbit);
       field.context.clearRect(0, 0, field.scene.width, field.scene.height);
-      field.draw(field.context, field.scene, progress);
-      field.progress = progress;
+      field.draw(field.context, field.scene, progress, active.orbit);
+      field.nextFrame = now + fieldFrame - 2;
     }
     const { target, draw, scene, extent, context } = local;
     context.clearRect(-extent, -extent, extent * 2, extent * 2);
@@ -392,9 +432,10 @@ async function play(target, requirePresence = true) {
     const field = exploding ? null : prepareField(art, appearance, local.center, anchors);
     const duration = exploding ? novaDuration : holeDuration;
     const started = performance.now();
-    active = { local, field, animations: [], started, last: started, progress: 0, direction: 1, orbit: 0 };
+    active = { local, field, artwork: [], animations: [], started, last: started, progress: 0, direction: 1, orbit: 0 };
     for (const anchor of field ? anchors : []) {
       const animation = pullTowardLink(anchor, local.center);
+      if (anchor.tide) active.artwork.push(anchor);
       if (animation) active.animations.push(animation);
     }
     target.setAttribute("data-stellar-active", "");

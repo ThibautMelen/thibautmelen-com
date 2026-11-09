@@ -3,30 +3,26 @@ const fieldInk = "/\\|=~+x#%";
 const fieldClamp = value => Math.max(0, Math.min(1, value));
 const fieldFade = value => value * value * (3 - 2 * value);
 const fieldTurn = Math.PI * 2;
+const fieldCycle = (clock, period, offset) => (clock / period + offset) % 1;
+const fieldPull = age => fieldClamp((age - .10) / .90) ** 1.27;
 
 export function prepareStellarField({ width, height, sink, spectrum, seeds, palette, dark, anchors }) {
-  const reach = Math.hypot(Math.max(sink.x, width - sink.x), Math.max(sink.y, height - sink.y) / .74);
-  const count = width < 600 ? 5 : 7;
-  const ribbons = [];
-  for (let index = 0; index < count; index++) {
-    const { a, b, c, d } = seeds[index * 11];
-    const angle = (index + .6 * a) / count * fieldTurn;
-    const cosine = Math.cos(angle);
-    const sine = Math.sin(angle);
-    const edge = Math.min((cosine >= 0 ? width - sink.x : -sink.x) / cosine,
-      (sine >= 0 ? height - sink.y : -sink.y) / sine);
-    ribbons.push({
-      angle, radius: Math.min(reach, Math.max(24, edge) * (1.05 + d * .15)),
-      delay: b * .09, lifetime: .68 + c * .12, tailOffset: a * .09,
-      twist: 2.20 + d * 1.16, hue: palette[2 + Math.floor(c * 13)],
-    });
-  }
-
-  const fragments = [];
   const artwork = anchors.filter(anchor => anchor.artwork);
   const other = anchors.filter(anchor => !anchor.artwork);
   const narrow = width < 600;
-  const quota = Math.min(64, Math.ceil((narrow ? 104 : 192) / Math.max(1, artwork.length)));
+  const sources = [...artwork].sort((a, b) => b.width * b.height - a.width * a.height).slice(0, narrow ? 3 : 6);
+  const ribbons = sources.map((anchor, index) => {
+    const { a, b, c, d } = seeds[index * 11];
+    const sample = anchor.points[Math.floor((.37 + .28 * a) * anchor.points.length)] ?? anchor;
+    return {
+      anchor, x: sample.x, y: sample.y,
+      period: 1.85 + d * .66, offset: (index + b * .45) / sources.length, length: .13 + a * .10,
+      twist: 4.5 + b * 1.15, hue: palette[[3, 13, 11, 4, 8, 14][index]],
+    };
+  });
+
+  const fragments = [];
+  const quota = Math.min(54, Math.ceil((narrow ? 82 : 155) / Math.max(1, artwork.length)));
   let sequence = 0;
 
   // Give each visible drawing its own packet of ink, sampled across the source.
@@ -40,19 +36,18 @@ export function prepareStellarField({ width, height, sink, spectrum, seeds, pale
     const spread = Math.sqrt(a);
     const x = sample?.x ?? anchor.x + Math.cos(bearing) * anchor.width * .46 * spread;
     const y = sample?.y ?? anchor.y + Math.sin(bearing) * anchor.height * .42 * spread;
-    const dx = x - sink.x;
-    const dy = y - sink.y;
-    const radius = Math.hypot(dx, dy);
     const marks = isArt ? fieldInk : fieldMarks;
-    const delay = .016 + c * (isArt ? .12 : .19);
-    const kick = (isArt ? 13 : 9) + b * (isArt ? 28 : 15);
+    const kick = (isArt ? 6 : 5) + b * (isArt ? 20 : 12);
     const scatterAngle = d * fieldTurn;
+    const mark = marks[index % marks.length];
+    // Slightly stagger three packets per artwork so the silhouettes appear to shed ink in gusts.
+    const offset = isArt ? (bin % 3 / 3 + .13 * c + .29 * (anchor.x / width + anchor.y / height)) % 1 : c;
     fragments.push({
-      angle: Math.atan2(dy, dx), radius, delay, lifetime: .94 - delay - b * .12,
-      twist: 1.92 + c * 1.14, hueOffset: d * 10, opacity: isArt || sample ? .64 + c * .34 : .36 + c * .40,
-      glyph: sample?.glyph, mark: marks[index % marks.length], split: .50 + b * .17,
+      anchor, x, y, period: isArt ? 2.02 + b * .44 : 1.35 + b * .79, offset,
+      twist: 4.45 + d * 1.25, hueOffset: d * 12, opacity: isArt || sample ? .62 + c * .35 : .28 + c * .38,
+      glyph: sample?.glyph ?? (sample?.density > .48 ? "#" : mark), mark, split: .42 + b * .17,
       scatterX: Math.cos(scatterAngle) * kick, scatterY: Math.sin(scatterAngle) * kick,
-      trail: index % 3 === 0 ? .018 + b * .021 : 0, trailOpacity: .18 + c * .24,
+      trail: index % 3 === 0 ? .015 + b * .017 : 0, trailOpacity: .16 + c * .24,
     });
   }
 
@@ -62,7 +57,7 @@ export function prepareStellarField({ width, height, sink, spectrum, seeds, pale
     }
   }
   if (other.length) {
-    for (let index = 0; index < (narrow ? 32 : 56); index++) {
+    for (let index = 0; index < (narrow ? 27 : 46); index++) {
       addFragment(other[index % other.length]);
     }
   }
@@ -70,67 +65,89 @@ export function prepareStellarField({ width, height, sink, spectrum, seeds, pale
   return { width, height, sink, spectrum, palette, dark, ribbons, fragments, point: { x: 0, y: 0 } };
 }
 
-// Every streamline tightens as it turns, so its motion reads inward even near the center.
-function fieldSpiral(sink, angle, radius, pull, twist, point) {
-  const spin = angle + twist * pull ** 2.34;
-  const distance = radius * (1 - pull) ** 1.08;
-  point.x = sink.x + Math.cos(spin) * distance;
-  point.y = sink.y + Math.sin(spin) * distance;
+function fieldOrigin({ anchor, x, y }, point) {
+  const { pose, originX, originY } = anchor;
+  if (!pose) {
+    point.x = x;
+    point.y = y;
+    return;
+  }
+  const dx = x - originX;
+  const dy = y - originY;
+  point.x = originX + pose.x + pose.a * dx + pose.c * dy;
+  point.y = originY + pose.y + pose.b * dx + pose.d * dy;
 }
 
-function fieldRibbons(context, field, progress, point) {
+// Rotate the deformed source position into a progressively flatter, tighter orbit.
+function fieldSpiral(sink, dx, dy, pull, twist, point) {
+  const spin = twist * pull ** 1.72;
+  const squeeze = (1 - pull) ** 1.19;
+  const cosine = Math.cos(spin);
+  const sine = Math.sin(spin);
+  point.x = sink.x + (dx * cosine - dy * sine) * squeeze;
+  point.y = sink.y + (dx * sine + dy * cosine) * squeeze * (1 - pull * .50);
+}
+
+function fieldRibbons(context, field, strength, clock, point) {
   const { sink, spectrum, dark, ribbons } = field;
   context.lineCap = "round";
-  for (const { angle, radius, delay, lifetime, tailOffset, twist, hue } of ribbons) {
-    const age = (progress - .075 - delay) / lifetime;
-    if (age <= 0 || age >= 1) continue;
-    const head = age ** 1.19;
-    const tail = Math.max(0, head - .28 - tailOffset);
-    const opacity = fieldFade(fieldClamp(age / .16)) * (1 - fieldFade(fieldClamp((age - .64) / .36)));
+  for (const ribbon of ribbons) {
+    const { period, offset, length, twist, hue } = ribbon;
+    const age = fieldCycle(clock, period, offset);
+    const head = fieldPull(age);
+    if (head === 0) continue;
+    const tail = Math.max(0, head - length);
+    const opacity = strength * fieldFade(fieldClamp((age - .10) / .18)) * (1 - fieldFade(fieldClamp((age - .80) / .20)));
+    fieldOrigin(ribbon, point);
+    const dx = point.x - sink.x;
+    const dy = point.y - sink.y;
     context.beginPath();
-    fieldSpiral(sink, angle, radius, tail, twist, point);
+    fieldSpiral(sink, dx, dy, tail, twist, point);
     context.moveTo(point.x, point.y);
-    for (let step = 1; step <= 16; step++) {
-      fieldSpiral(sink, angle, radius, tail + (head - tail) * step / 16, twist, point);
+    for (let step = 1; step <= 12; step++) {
+      fieldSpiral(sink, dx, dy, tail + (head - tail) * step / 12, twist, point);
       context.lineTo(point.x, point.y);
     }
     context.strokeStyle = hue;
-    context.globalAlpha = opacity * (dark ? .095 : .064);
-    context.lineWidth = 9 - age * 5;
+    context.globalAlpha = opacity * (dark ? .14 : .093);
+    context.lineWidth = 5.5 - age * 2;
     context.stroke();
     context.strokeStyle = spectrum;
-    context.globalAlpha = opacity * (dark ? .34 : .27);
-    context.lineWidth = 2.1 - age * .9;
+    context.globalAlpha = opacity * (dark ? .42 : .34);
+    context.lineWidth = 1.35;
     context.stroke();
     context.strokeStyle = hue;
-    context.globalAlpha = opacity * .23;
-    context.lineWidth = .75;
+    context.globalAlpha = opacity * .48;
+    context.lineWidth = 1.1;
+    context.setLineDash([1.2, 4]);
+    context.lineDashOffset = -age * 30;
     context.stroke();
+    context.setLineDash([]);
   }
 }
 
-function fieldFragments(context, field, progress, point) {
+function fieldFragments(context, field, strength, clock, point) {
   const { sink, palette, dark, fragments } = field;
   context.lineWidth = 1;
   for (const fragment of fragments) {
-    const { angle, radius, delay, lifetime, twist, hueOffset, glyph, mark, split, scatterX, scatterY, trail, trailOpacity } = fragment;
-    const age = (progress - delay) / lifetime;
-    if (age <= 0 || age >= 1) continue;
-    const scatter = Math.sin(Math.PI * fieldClamp(age / .32));
-    const spreadX = scatterX * scatter;
-    const spreadY = scatterY * scatter;
-    const pull = fieldClamp((age - .11) / .89) ** 1.26;
-    const opacity = fieldFade(fieldClamp(age / .075)) * (1 - fieldFade(fieldClamp((age - .84) / .16)));
-    const hue = palette[2 + Math.floor((hueOffset + pull * 6) % 13)];
-    fieldSpiral(sink, angle, radius, pull, twist, point);
-    const x = point.x + spreadX;
-    const y = point.y + spreadY;
+    const { anchor, period, offset, twist, hueOffset, glyph, mark, split, scatterX, scatterY, trail, trailOpacity } = fragment;
+    const age = fieldCycle(clock, period, offset);
+    const scatter = Math.sin(Math.PI * fieldClamp(age / .31));
+    const pull = fieldPull(age);
+    const opacity = strength * fieldFade(fieldClamp(age / .073)) * (1 - fieldFade(fieldClamp((age - .89) / .11)));
+    const hue = anchor.artwork && age < .17 ? palette[1 + Math.floor(hueOffset % 3)]
+      : palette[2 + Math.floor((hueOffset + pull * 7) % 13)];
+    fieldOrigin(fragment, point);
+    const dx = point.x - sink.x + scatterX * scatter;
+    const dy = point.y - sink.y + scatterY * scatter;
+    fieldSpiral(sink, dx, dy, pull, twist, point);
+    const { x, y } = point;
     if (trail && pull > .03) {
       context.beginPath();
       context.moveTo(x, y);
-      for (let step = 1; step <= 4; step++) {
-        fieldSpiral(sink, angle, radius, Math.max(0, pull - step * trail), twist, point);
-        context.lineTo(point.x + spreadX, point.y + spreadY);
+      for (let step = 1; step <= 3; step++) {
+        fieldSpiral(sink, dx, dy, Math.max(0, pull - step * trail), twist, point);
+        context.lineTo(point.x, point.y);
       }
       context.globalAlpha = opacity * trailOpacity;
       context.strokeStyle = hue;
@@ -138,29 +155,27 @@ function fieldFragments(context, field, progress, point) {
     }
     context.globalAlpha = opacity * fragment.opacity * (dark ? 1 : .86);
     context.fillStyle = hue;
-    context.fillText(glyph && age < split ? glyph : mark, x, y);
-    if (glyph && age < .28) {
+    context.fillText(age < split ? glyph : mark, x, y);
+    if (glyph !== mark && age < .28) {
       context.globalAlpha *= .7 * scatter;
-      context.fillText(mark, x - spreadX * .64, y - spreadY * .64);
+      context.fillText(mark, x - scatterX * scatter * .64, y - scatterY * scatter * .64);
     }
   }
 }
 
-export function paintStellarField(context, field, progress) {
+export function paintStellarField(context, field, progress, clock) {
   if (progress <= 0) return;
   const { width, height, spectrum, dark, point } = field;
-  const wash = fieldFade(fieldClamp(progress / .27)) * (1 - .62 * fieldFade(fieldClamp((progress - .45) / .55)));
+  const strength = fieldFade(fieldClamp(progress / .45));
   context.save();
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.font = `650 ${width < 600 ? 11 : 13}px ui-monospace, Menlo, monospace`;
   context.fillStyle = spectrum;
-  context.globalAlpha = wash * (dark ? .10 : .081);
+  context.globalAlpha = strength * (dark ? .045 : .027);
   context.fillRect(0, 0, width, height);
-  if (progress < .97) {
-    fieldRibbons(context, field, progress, point);
-    fieldFragments(context, field, progress, point);
-  }
+  fieldRibbons(context, field, strength, clock, point);
+  fieldFragments(context, field, strength, clock, point);
   context.restore();
 }
 
@@ -428,11 +443,20 @@ const holeSine = Math.sin(holeTilt);
 const holeMarks = "...::;~~-=+*x%/";
 const holeCool = [1, 2, 3, 4, 13, 14];
 const holeWarm = [8, 9, 10, 11, 12];
-const holeRibbons = [
-  [1.16, 1.28, .17, 2.72, 1.1, .43],
-  [1.025, 1.02, .08, 2.98, 2.1, .92],
-  [.96, .89, .24, 2.74, 1.1, .70],
+const holeArms = [
+  { angle: -.38, sweep: 4.62, reach: 1, lift: 1, color: 3, light: .86 },
+  { angle: 1.72, sweep: 5.15, reach: .76, lift: .83, color: 13, light: .61 },
+  { angle: 3.96, sweep: 4.47, reach: .91, lift: 1.13, color: 11, light: .73 },
 ];
+const holeRibbons = [
+  [1.12, 1.23, .28, 2.82, .76, .34, true],
+  [1.065, 1.12, .12, 2.89, .65, .64, true],
+  [1.03, 1.06, .08, 2.96, 1.25, .71, false],
+  [1, 1, .18, 2.91, 2.15, .26, false],
+  [.975, .91, .09, 2.77, .89, .86, true],
+  [.94, .86, .44, 2.72, .61, .58, true],
+];
+const holeFilaments = [14, 3, 2, 6, 9, 4, 3, 9];
 
 function holeEase(progress, start, end) {
   const t = Math.max(0, Math.min(1, (progress - start) / (end - start)));
@@ -494,7 +518,7 @@ function holeArc(context, xRadius, yRadius, y, start, end, color, width, opacity
 }
 
 // Slightly warped, torn lanes make the plasma feel turbulent rather than solid.
-function holeRibbon(context, xRadius, yRadius, drop, start, end, phase, color, width, opacity) {
+function holeRibbon(context, xRadius, yRadius, drop, start, end, phase, color, width, opacity, broken = false) {
   context.globalAlpha = opacity;
   context.strokeStyle = color;
   context.lineWidth = width;
@@ -502,30 +526,62 @@ function holeRibbon(context, xRadius, yRadius, drop, start, end, phase, color, w
   const steps = Math.max(3, Math.ceil((end - start) * 10));
   for (let step = 0; step <= steps; step++) {
     const angle = start + (end - start) * step / steps;
-    const ripple = .026 * Math.sin(angle * 9 - phase) + .013 * Math.sin(angle * 17 + phase * .63);
+    const fold = .68 + .32 * Math.cos(angle * 3 + phase * .39);
+    const ripple = fold * (.031 * Math.sin(angle * 9 - phase) + .011 * Math.sin(angle * 17 + phase * .63));
     const x = Math.cos(angle) * xRadius * (1 + ripple);
     const y = Math.sin(angle) * yRadius * (1 + ripple * 2) + drop;
     if (step) context.lineTo(x, y);
     else context.moveTo(x, y);
   }
+  if (broken) {
+    context.setLineDash(holeFilaments);
+    context.lineDashOffset = -phase * 7;
+  }
   context.stroke();
+  if (broken) context.setLineDash([]);
 }
 
-function holeFold(context, x, y, drop, phase, color, opacity) {
-  // A continuous plasma sheet tapers at the edges and folds across the near side.
-  const curl = Math.sin(phase * .38) * .12;
-  const near = drop + y * (1.14 + curl);
-  const underside = drop + y * (1.40 + curl);
-  context.globalAlpha = opacity;
-  context.fillStyle = color;
-  context.beginPath();
-  context.moveTo(-x * 1.02, drop);
-  context.bezierCurveTo(-x * 1.08, drop + y * .65, -x * .63, near, -x * .10, near);
-  context.bezierCurveTo(x * .48, near, x * 1.11, drop + y * .54, x * 1.01, drop - y * .11);
-  context.bezierCurveTo(x * 1.18, drop + y * .65, x * .52, drop + y * (1.45 - curl), -x * .12, underside);
-  context.bezierCurveTo(-x * .71, underside, -x * 1.14, drop + y * .56, -x * 1.02, drop);
-  context.closePath();
-  context.fill();
+function holeFlowPoint(flow, arm, pull, spread, point) {
+  const drift = (1 - pull) ** 1.25;
+  const bearing = flow.spin + arm.angle + arm.sweep * pull ** 1.24 + spread * (.26 + .74 * drift);
+  const ripple = Math.sin(5 * bearing - flow.spin * 3) * drift;
+  const x = flow.innerX + flow.reachX * arm.reach * drift * (1 + ripple * .055);
+  const y = flow.innerY + flow.reachY * arm.lift * drift * (1 + ripple * .086);
+  const depth = Math.sin(bearing);
+  point.x = Math.cos(bearing) * x;
+  point.y = depth * y + flow.drop * drift;
+  point.depth = depth;
+}
+
+function holeVortex(context, flow, spectrum, palette, visible, front, point) {
+  for (const arm of holeArms) {
+    context.beginPath();
+    let drawing = false;
+    for (let step = 0; step <= 33; step++) {
+      holeFlowPoint(flow, arm, step / 33, 0, point);
+      const onSide = front ? point.depth >= -.09 : point.depth <= .09;
+      if (onSide) {
+        if (drawing) context.lineTo(point.x, point.y);
+        else context.moveTo(point.x, point.y);
+      }
+      drawing = onSide;
+    }
+    const opacity = visible * arm.light * (front ? 1 : .68);
+    context.strokeStyle = palette[arm.color];
+    context.globalAlpha = opacity * .068;
+    context.lineWidth = front ? 10 : 7;
+    context.stroke();
+    context.strokeStyle = spectrum;
+    context.globalAlpha = opacity * .18;
+    context.lineWidth = front ? 3.8 : 2.5;
+    context.stroke();
+    context.globalAlpha = opacity * .73;
+    context.lineWidth = front ? 1.06 : .74;
+    context.setLineDash(holeFilaments);
+    context.lineDashOffset = -flow.phase * 6 - arm.angle * 17;
+    context.stroke();
+    context.setLineDash([]);
+  }
 }
 
 function holeSpectrum(context, width, dark) {
@@ -558,43 +614,58 @@ function holeFlare(context, x, y, radius, opacity, cool, dark) {
   context.restore();
 }
 
-function holeStream(context, scene, clock, opacity, front, diskX, diskY, diskDrop, fontSize) {
+function holeHotspots(context, { diskX, diskY, diskDrop, radius, dark }, clock, visible, spectrum) {
+  for (let index = 0; index < 2; index++) {
+    const orbit = (clock * (.78 + .09 * index) + .25 + .52 * index) % 1;
+    const angle = .13 + orbit * 2.82;
+    const bloom = visible * holeEase(orbit, 0, .21) * (1 - holeEase(orbit, .80, 1));
+    const x = diskX * (1.028 - index * .08);
+    const y = diskY * (1.073 - index * .15);
+    const trailing = angle - .28 - .09 * Math.sin(orbit * Math.PI);
+    const cool = Math.cos(angle) < 0;
+    holeArc(context, x, y, diskDrop, trailing, angle + .09, spectrum, 7 - index * 2, bloom * .22);
+    holeArc(context, x, y, diskDrop, trailing + .06, angle + .045,
+      dark ? (cool ? "#e2fcff" : "#fff0d5") : (cool ? "#36a9ce" : "#d97159"), 1.2, bloom * .96);
+    if (index === 0) {
+      holeFlare(context, Math.cos(angle) * x, Math.sin(angle) * y + diskDrop, radius * .094,
+        bloom * .62, cool, dark);
+    }
+  }
+}
+
+function holeStream(context, scene, flow, clock, opacity, front, fontSize, point) {
   const { palette, seeds, linkWidth, linkHeight } = scene;
   context.font = `${front ? 700 : 500} ${fontSize * (front ? 1 : .84)}px ui-monospace, Menlo, monospace`;
   context.textAlign = "center";
   context.textBaseline = "middle";
 
-  for (let index = 0; index < Math.min(124, seeds.length); index++) {
+  for (let index = 0; index < Math.min(104, seeds.length); index++) {
     const { a, b, c, d } = seeds[index];
-    const age = (clock * (.56 + c * .28) + b) % 1;
-    const pull = age ** 1.42;
-    const stream = d < .30;
-    const origin = stream ? (a < .5 ? 0 : Math.PI) + (b - .5) * .84 : a * holeTurn;
-    const angle = origin + 3.4 * age + pull * (3.6 + c * 1.1);
-    const direction = Math.sin(angle);
-    if ((direction >= 0) !== front) continue;
-    const side = Math.cos(angle);
-    const orbit = (1.05 + (stream ? .48 : .23) * c) * (1 - pull) + (.14 + .17 * d) * pull;
-    const scatter = (d - .5) * diskY * .86 * (1 - pull);
-    const x = side * diskX * orbit;
-    const drop = diskDrop * (1 - pull * .65);
-    const y = direction * diskY * orbit + scatter + drop;
+    const arm = holeArms[index % holeArms.length];
+    const age = (clock * (.38 + c * .25) + b) % 1;
+    const pull = age ** 1.32;
+    const spread = (a - .5) * (.26 + d * .87);
+    holeFlowPoint(flow, arm, pull, spread, point);
+    if ((point.depth >= 0) !== front) continue;
+    const fall = 1 - .57 * holeEase(age, .73, 1);
+    const x = point.x * fall;
+    const y = point.y * fall + (d - .5) * 13 * (1 - pull);
     // Foreground fragments can cross the shadow, with the label's text band kept clear.
     if (front && Math.abs(x * holeCosine - y * holeSine) < linkWidth * .55
       && Math.abs(x * holeSine + y * holeCosine) < linkHeight * .60 + 7) continue;
 
-    const flare = holeEase(age, 0, .12) * (1 - holeEase(age, .76, 1));
-    const blueshift = side < 0;
+    const flare = holeEase(age, 0, .14) * (1 - holeEase(age, .80, 1));
+    const blueshift = x < 0;
     const colors = blueshift ? holeCool : holeWarm;
-    const flicker = .76 + .24 * Math.sin(clock * 15 + b * 18);
-    context.globalAlpha = opacity * flare * (front ? 1 : .69) * (blueshift ? 1 : .79) * flicker;
+    const flicker = .72 + .28 * Math.sin(clock * 15 + b * 18);
+    const heat = .64 + .36 * holeEase(pull, .24, .65);
+    context.globalAlpha = opacity * flare * (front ? 1 : .59) * (blueshift ? 1 : .84) * flicker * heat;
     context.fillStyle = palette[colors[Math.floor(d * colors.length)]];
     context.fillText(holeMarks[Math.floor(c * holeMarks.length)], x, y);
-    if (front && (stream || d > .72)) {
-      const tail = angle - .09 - .17 * c;
-      const trailOrbit = orbit + .09 + pull * .07;
-      const tailX = Math.cos(tail) * diskX * trailOrbit;
-      const tailY = Math.sin(tail) * diskY * trailOrbit + scatter + drop;
+    if (front && d > .61) {
+      holeFlowPoint(flow, arm, Math.max(0, pull - .019 - .018 * c), spread, point);
+      const tailX = point.x * fall;
+      const tailY = point.y * fall + (d - .5) * 13 * (1 - pull);
       if (Math.abs(tailX * holeCosine - tailY * holeSine) < linkWidth * .55
         && Math.abs(tailX * holeSine + tailY * holeCosine) < linkHeight * .60 + 7) continue;
       context.globalAlpha *= .64;
@@ -604,7 +675,7 @@ function holeStream(context, scene, clock, opacity, front, diskX, diskY, diskDro
 }
 
 export function paintBlackHole(context, scene, progress, clock = progress) {
-  const { radius, dark, linkWidth, linkHeight } = scene;
+  const { radius, dark, linkWidth, linkHeight, palette } = scene;
   const visible = holeEase(progress, .012, .35);
   const shadow = holeEase(progress, .075, .34);
   if (visible <= 0) return false;
@@ -625,29 +696,36 @@ export function paintBlackHole(context, scene, progress, clock = progress) {
   const phase = clock * 13.5;
   const far = Math.PI;
   const glowWhite = dark ? "#edf8ff" : "#5980e0";
+  const flow = {
+    innerX: horizonX * 1.045, innerY: horizonY * 1.065,
+    reachX: Math.min(radius * 1.93, diskX * 1.54) - horizonX,
+    reachY: horizonY * .68 * build,
+    drop: diskDrop, spin: (clock * .79) % holeTurn, phase,
+  };
+  const point = { x: 0, y: 0, depth: 0 };
 
   context.save();
   context.lineCap = "round";
   context.rotate(holeTilt);
-  context.globalAlpha = visible * (dark ? .94 : .79);
+  context.globalAlpha = visible * (dark ? .78 : .64);
   holeGlow(context, diskX * 1.33, horizonY * 2.06, dark);
-  const spectrum = holeSpectrum(context, diskX * 1.22, dark);
+  const spectrum = holeSpectrum(context, radius * 1.86, dark);
 
   // Draw the far lanes and infalling dust before the event horizon occludes them.
-  holeRimHaze(context, diskX * 1.25, horizonY * 1.52, visible * (.81 + ignition * .16), dark);
-  holeArc(context, diskX * 1.10, diskY * 1.14, diskDrop, far + .09, holeTurn - .06, spectrum, 12, visible * .12);
+  holeRimHaze(context, diskX * 1.25, horizonY * 1.52, visible * (.61 + ignition * .16), dark);
+  holeVortex(context, flow, spectrum, palette, visible, false, point);
   holeRibbon(context, diskX * 1.05, diskY * 1.07, diskDrop, far + .09, holeTurn - .07,
-    phase, spectrum, 3.4, visible * .54);
+    phase, spectrum, 1.7, visible * .62, true);
   holeRibbon(context, diskX * .94, diskY * .90, diskDrop, far + .23, holeTurn - .15,
     phase + 2, spectrum, 1, visible * .42);
-  holeStream(context, scene, clock, visible, false, diskX, diskY, diskDrop, fontSize);
+  holeStream(context, scene, flow, clock, visible, false, fontSize, point);
 
   // Gravitational bending pulls the far disk up around the shadow as a set of unequal arcs.
   const lensY = -horizonY * .03;
-  holeArc(context, horizonX * 1.075, horizonY * 1.20, lensY, far + .02, holeTurn - .02, spectrum, 11, shadow * .16);
+  holeArc(context, horizonX * 1.075, horizonY * 1.20, lensY, far + .02, holeTurn - .02, spectrum, 7, shadow * .18);
   holeRibbon(context, horizonX * 1.075, horizonY * 1.17, lensY, far + .015, holeTurn - .08,
-    phase * .31, spectrum, 4.2, shadow * (.65 + ignition * .17));
-  holeArc(context, horizonX * 1.045, horizonY * 1.12, lensY, far + .10, holeTurn - .13, spectrum, 1.9, shadow * .94);
+    phase * .54, spectrum, 1.8, shadow * (.75 + ignition * .17), true);
+  holeArc(context, horizonX * 1.045, horizonY * 1.12, lensY, far + .10, holeTurn - .13, spectrum, 1.15, shadow * .84);
   holeArc(context, horizonX * 1.105, horizonY * 1.24, lensY, far + .12, far + 1.31 + pulse, glowWhite, 1.2, shadow * .66);
   const drift = (clock * .48 + .19) % 1;
   const glint = far + .34 + 2.14 * drift;
@@ -666,24 +744,14 @@ export function paintBlackHole(context, scene, progress, clock = progress) {
   holeArc(context, horizonX * 1.019, horizonY * 1.065, 0, .24, far - .18, spectrum, 3, shadow * .29);
   holeArc(context, horizonX * 1.036, horizonY * 1.103, 0, .48, far - .36, glowWhite, 1, shadow * .70);
 
-  holeArc(context, diskX * 1.07, diskY * 1.12, diskDrop, .03, far - .035, spectrum, 11, visible * .16);
-  holeFold(context, diskX, diskY, diskDrop, phase, spectrum, visible * (dark ? .56 : .43));
-  for (const [x, y, start, end, width, opacity] of holeRibbons) {
+  holeArc(context, diskX * 1.045, diskY * 1.07, diskDrop, .06, far - .05, spectrum, 8, visible * .11);
+  holeVortex(context, flow, spectrum, palette, visible, true, point);
+  for (const [x, y, start, end, width, opacity, broken] of holeRibbons) {
     holeRibbon(context, diskX * x, diskY * y, diskDrop, start, end, phase + x * 9, spectrum,
-      width, visible * opacity);
+      width, visible * opacity, broken);
   }
-  for (let index = 0; index < 4; index++) {
-    const flow = (clock * .59 + index * .25) % 1;
-    const start = .22 + flow * 2.56;
-    const shimmer = holeEase(flow, 0, .18) * (1 - holeEase(flow, .82, 1));
-    holeArc(context, diskX * (1.10 + index * .017), diskY * (1.18 + index * .06), diskDrop,
-      start, start + .13 + .035 * index, spectrum, 1.1, visible * shimmer * .84);
-  }
-  holeArc(context, diskX * .96, diskY * .87, diskDrop, 1.99 - pulse, far - .21, glowWhite, 1.5, visible * .85);
-  const flare = 2.24 + .42 * Math.cos(clock * 2.15);
-  holeFlare(context, Math.cos(flare) * diskX, Math.sin(flare) * diskY + diskDrop, radius * .14,
-    visible * (.58 + ignition * .24 + pulse), true, dark);
-  holeStream(context, scene, clock, visible, true, diskX, diskY, diskDrop, fontSize);
+  holeHotspots(context, { diskX, diskY, diskDrop, radius, dark }, clock, visible, spectrum);
+  holeStream(context, scene, flow, clock, visible, true, fontSize, point);
   context.restore();
   // Test both distinct corners in the tilted oval before switching the live label to white.
   if (shadow < .53) return false;

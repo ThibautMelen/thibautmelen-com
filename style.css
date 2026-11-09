@@ -297,7 +297,7 @@ a:focus-visible, button:focus-visible {
     inset-inline-end: calc(100% + clamp(2rem, 12vw - 4.5rem, 6rem));
     width: clamp(8rem, 50vw - 20rem, 14rem);
     height: auto;
-    transform: translateY(-40%);
+    translate: 0 -40%;
   }
 }
 
@@ -470,7 +470,7 @@ a:focus-visible, button:focus-visible {
   aspect-ratio: 44 / 25;
   margin: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 54% 56%, var(--scene-glow), transparent 70%);
+  background: radial-gradient(ellipse closest-side at 54% 56%, var(--scene-glow), transparent);
 }
 
 .scene-poster,
@@ -744,6 +744,10 @@ a:focus-visible, button:focus-visible {
 
 .stellar-layer canvas { position: absolute; }
 .stellar-field { inset: 0; width: 100%; height: 100%; }
+.stellar-distorted {
+  transform-origin: center;
+  transform: var(--stellar-deform, none);
+}
 
 @media (forced-colors: none) {
   .background .studio-link:is(:hover, :focus-visible) {
@@ -1385,6 +1389,14 @@ a:focus-visible, button:focus-visible {
   [data-theme="dark"] { --arrival-ink-light: 1.72; }
 
   .arrival-inked { filter: var(--arrival-outline); }
+
+  /* ASCII already has the sparse silhouette the engraving filter would extract. */
+  .arrival-inked:is(.theme-toggle, .margin-sky-art, .margin-sea, .margin-supernova, .storm-image),
+  .coastal-scene.arrival-inked > :is(.scene-poster, .scene-canvas) {
+    filter: url(#arrival-prism) brightness(var(--arrival-ink-light, 1));
+  }
+
+  .coastal-scene.arrival-inked { filter: none; }
 
   .arrival-material {
     --material-rim: #6256bd;

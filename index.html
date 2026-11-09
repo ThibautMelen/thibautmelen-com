@@ -53,7 +53,8 @@
         }, inputListener);
 
         const texture = theme === "dark" ? "./assets/arrival-spectrum-night.webp" : "./assets/arrival-spectrum.webp";
-        for (const href of [texture, "./assets/arrival-prism.svg"]) {
+        const halo = theme === "dark" ? "./assets/arrival-halo-night.webp" : "./assets/arrival-halo.webp";
+        for (const href of [texture, halo, "./assets/arrival-prism.svg"]) {
           const preload = document.createElement("link");
           preload.rel = "preload";
           preload.as = "image";
@@ -80,7 +81,7 @@
   <meta name="twitter:site" content="@ThibautMelen">
   <meta name="twitter:image" content="https://thibautmelen.com/assets/og-portfolio-coast.jpg">
   <meta name="twitter:image:alt" content="A moonlit ASCII windmill, terraced fields and a sailboat above Thibaut Mélen’s portrait and the words “I build apps worth coming back to.”">
-  <link rel="icon" href="./assets/avatar-icon.ico" type="image/x-icon" sizes="16x16 32x32 48x48 96x96">
+  <link rel="icon" href="./assets/avatar-icon.png" type="image/png" sizes="48x48">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -543,9 +544,6 @@
         <div class="arrival-colors"><span></span></div>
         <svg class="arrival-ribbon" width="1440" height="220" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
           <defs>
-            <filter id="arrival-ribbon-haze" filterUnits="userSpaceOnUse" x="-230" y="-115" width="1900" height="440" color-interpolation-filters="sRGB">
-              <feGaussianBlur stdDeviation="24"/>
-            </filter>
             <linearGradient id="arrival-ribbon-ink">
               <stop class="arrival-ribbon-cyan" stop-opacity="0"/>
               <stop class="arrival-ribbon-cyan" offset=".18"/>
@@ -566,11 +564,9 @@
             </linearGradient>
             <path id="arrival-ribbon-line" d="M-70 138C131 148 230 58 399 77S660 137 819 104 1081 44 1253 82 1436 104 1510 53"/>
           </defs>
+          <!-- The soft halo is pre-rendered; the crest and its ASCII spray stay live. -->
+          <image class="arrival-ribbon-aura" x="-230" y="-115" width="1900" height="440" preserveAspectRatio="none"/>
           <g fill="none" stroke="url(#arrival-ribbon-ink)" stroke-linecap="round">
-            <g class="arrival-ribbon-aura" filter="url(#arrival-ribbon-haze)">
-              <use href="#arrival-ribbon-line" stroke-width="146" opacity=".21"/>
-              <use href="#arrival-ribbon-line" stroke-width="69" opacity=".28"/>
-            </g>
             <use href="#arrival-ribbon-line" stroke-width="6" opacity=".36"/>
             <use href="#arrival-ribbon-line" stroke-width="2.6" opacity=".73"/>
             <use href="#arrival-ribbon-line" transform="translate(0 -14)" stroke-width="1.2" opacity=".48"/>
@@ -612,6 +608,8 @@
       const prism = document.querySelector("#arrival-prism feImage");
       prism.setAttribute("href", prism.dataset.href);
       const entrance = document.querySelector(".arrival-spectrum");
+      const halo = root.dataset.theme === "dark" ? "./assets/arrival-halo-night.webp" : "./assets/arrival-halo.webp";
+      entrance.querySelector(".arrival-ribbon-aura").setAttribute("href", halo);
       const sweep = entrance.querySelector(".arrival-curtain").getAnimations?.()
         .find(({ animationName }) => animationName === "arrival-sweep");
       const finish = () => {

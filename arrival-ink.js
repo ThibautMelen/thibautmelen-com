@@ -24,21 +24,16 @@ const controlWash = "data:image/svg+xml," + encodeURIComponent(`
     <rect width="100" height="100" fill="url(#wash)"/>
   </svg>`);
 
-function crestOffset(entrance, x, curtainTop, fallback) {
-  const ribbon = entrance.querySelector(".arrival-ribbon");
-  const crest = ribbon.querySelector("#arrival-ribbon-line");
-  const matrix = ribbon.getScreenCTM();
-  if (!matrix) return fallback;
-
+function crestHeight(crest, matrix, length, x) {
   // The crest advances monotonically across the viewport in x.
   let start = 0;
-  let end = crest.getTotalLength();
+  let end = length;
   for (let step = 0; step < 12; step += 1) {
     const middle = (start + end) / 2;
     if (crest.getPointAtLength(middle).matrixTransform(matrix).x < x) start = middle;
     else end = middle;
   }
-  return crest.getPointAtLength((start + end) / 2).matrixTransform(matrix).y - curtainTop;
+  return crest.getPointAtLength((start + end) / 2).matrixTransform(matrix).y;
 }
 
 function prepareControl(template, node, index, start, distance) {
@@ -65,6 +60,10 @@ function settleControl(node, filter) {
 
 export function traceArrival(entrance, sweep) {
   const curtain = entrance.querySelector(".arrival-curtain");
+  const ribbon = entrance.querySelector(".arrival-ribbon");
+  const crest = ribbon.querySelector("#arrival-ribbon-line");
+  const crestMatrix = ribbon.getScreenCTM();
+  const crestLength = crest.getTotalLength();
   const identity = document.querySelector(".identity");
   const controlFilter = document.querySelector("#arrival-control");
   const controls = new Map();
@@ -77,6 +76,9 @@ export function traceArrival(entrance, sweep) {
   // Allow for the highest point of the crest and its feather when mounting late.
   const curtainTop = curtain.getBoundingClientRect().top;
   const openingEdge = curtainTop - halfWidth * skew - viewportHeight * .045 - 16;
+  const crestOffset = (x) => crestMatrix
+    ? crestHeight(crest, crestMatrix, crestLength, x) - curtainTop
+    : viewportHeight * .024 + (halfWidth - x) * skew;
 
   for (const node of document.querySelectorAll(traceTargets)) {
     const { width, height, top, bottom, left } = node.getBoundingClientRect();
@@ -84,7 +86,7 @@ export function traceArrival(entrance, sweep) {
     if (node === identity) {
       const portrait = identity.querySelector(".portrait-bubble").getBoundingClientRect();
       const x = portrait.left + portrait.width / 2;
-      const offset = crestOffset(entrance, x, curtainTop, viewportHeight * .024 + (halfWidth - x) * skew);
+      const offset = crestOffset(x);
       const releaseEdge = portrait.top + portrait.height / 2 - offset;
       if (curtainTop >= releaseEdge) {
         visible.set(identity, releaseEdge);
@@ -97,10 +99,10 @@ export function traceArrival(entrance, sweep) {
     if (openingEdge < Math.min(bottom, viewportHeight)) continue;
     if (controlFilter && node.matches(controlTargets)) {
       const x = left + width / 2;
-      const offset = crestOffset(entrance, x, curtainTop, viewportHeight * .024 + (halfWidth - x) * skew);
+      const offset = crestOffset(x);
       const start = bottom - offset - viewportHeight * .035;
       const distance = Math.min(viewportHeight * .38, start + viewportHeight * .44);
-      if (distance > 0) controls.set(node, prepareControl(controlFilter, node, controls.size, start, distance));
+      if (distance > 0) controls.set(node, { start, distance });
       continue;
     }
     if (supportsMaterial && node.matches(materialTargets)) {
@@ -111,6 +113,11 @@ export function traceArrival(entrance, sweep) {
     // Restore the original artwork in the soft tail, at the target's own horizontal position.
     const washTail = viewportHeight * .19 + (halfWidth - left) * skew;
     visible.set(node, Math.max(0, top) - washTail);
+  }
+  // Measure every target before adding filters or classes that invalidate styles.
+  let controlIndex = 0;
+  for (const [node, { start, distance }] of controls) {
+    controls.set(node, prepareControl(controlFilter, node, controlIndex++, start, distance));
   }
   const materials = [...materialEdges.keys()];
   for (const node of materials) node.classList.add("arrival-material");
