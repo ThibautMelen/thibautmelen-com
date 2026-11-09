@@ -39,7 +39,7 @@ a:focus-visible, button:focus-visible {
 .rail {
   width: min(calc(100% - 3rem), 30rem);
   margin-inline: auto;
-  padding-block: clamp(3rem, 35vw - 3rem, min(21vh, 12.5rem)) max(3.75rem, env(safe-area-inset-bottom));
+  padding-block: clamp(3rem, 35vw - 3rem, min(30vh, 12.5rem)) max(3.75rem, env(safe-area-inset-bottom));
 }
 
 .coastal-scene {
@@ -66,7 +66,7 @@ a:focus-visible, button:focus-visible {
   display: flex;
   align-items: center;
   gap: .75rem;
-  margin-block-end: .85rem;
+  margin-block-end: 1.5rem;
 }
 
 .portrait {
