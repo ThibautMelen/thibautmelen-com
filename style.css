@@ -160,11 +160,29 @@ a:focus-visible, button:focus-visible {
   box-shadow: inset 0 1px #fff, 0 2px 6px rgb(25 37 70 / 6%);
 }
 
-.social-links {
+.social-primary, .social-secondary {
   display: flex;
   flex-wrap: wrap;
   gap: .875rem;
 }
+
+.social-secondary {
+  margin-block-start: .375rem;
+  gap: .25rem 1rem;
+}
+
+.social-secondary a {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: 2.75rem;
+  color: var(--muted);
+  font-size: .925rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.social-secondary a:hover { color: var(--supernovae-blue); }
 
 .social-link {
   display: inline-flex;
@@ -182,6 +200,7 @@ a:focus-visible, button:focus-visible {
 }
 
 .social-link svg { flex-shrink: 0; }
+.social-x-short { display: none; }
 
 .social-arrow {
   margin-inline-start: .13rem;
@@ -211,21 +230,49 @@ a:focus-visible, button:focus-visible {
   border-top: 1px solid var(--line);
 }
 
+.expertise-group { margin-block-start: 1.75rem; }
+.expertise-group + .expertise-group { margin-block-start: 2.5rem; }
+
+.expertise-group h3 {
+  margin: 0 0 .75rem;
+  color: var(--muted);
+  font-size: .9375rem;
+  font-weight: 800;
+}
+
 .expertise-list {
-  display: grid;
-  gap: 1.75rem 2rem;
-  margin: 1.75rem 0 0;
+  margin: 0;
+}
+
+.skill {
+  border-block-start: 1px solid var(--line);
+  padding-block: .875rem 1rem;
 }
 
 .expertise-list dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
   font-weight: 800;
   line-height: 1.35;
 }
 
 .expertise-list dd {
-  margin: .5rem 0 0;
+  max-width: 25rem;
+  margin: .375rem 0 0;
   color: var(--muted);
   text-wrap: pretty;
+}
+
+.skill-ascii {
+  flex: none;
+  inline-size: 13ch;
+  min-block-size: 4lh;
+  margin: 0;
+  color: #3349a6;
+  font: 400 .625rem/1.1 ui-monospace, "SF Mono", Menlo, monospace;
+  user-select: none;
 }
 
 .dock {
@@ -318,16 +365,14 @@ a:focus-visible, button:focus-visible {
   .dock-link:hover:not(:active, [data-pressed]) img { transform: translateY(-2px) scale(1.025); }
 }
 
-@media (min-width: 34rem) {
-  .expertise-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-width: 31rem) {
   .scene { margin-bottom: .75rem; }
+  .social-x-full, .social-arrow { display: none; }
+  .social-x-short { display: inline; }
 }
 
 @media (max-width: 22rem) {
-  .social-links { gap: .625rem; }
+  .social-primary { gap: .625rem; }
   .social-link { gap: .4rem; padding-inline: .55rem; font-size: .875rem; }
 }
 
