@@ -113,9 +113,9 @@ a:focus-visible {
 h1 {
   margin: 1.45rem 0 1.85rem;
   font-size: clamp(4.5rem, 9.6vw, 9.25rem);
-  line-height: .86;
+  line-height: .9;
   font-weight: 800;
-  letter-spacing: -.087em;
+  letter-spacing: -.059em;
 }
 
 h1 span, .footer h2 span { color: var(--blue); }
@@ -256,7 +256,7 @@ figcaption {
   margin: 0;
   font-size: clamp(1.8rem, 4vw, 3rem);
   font-weight: 800;
-  letter-spacing: -.065em;
+  letter-spacing: -.05em;
 }
 
 @media (max-width: 900px) {
@@ -266,7 +266,7 @@ figcaption {
   .work { grid-template-columns: .24fr .76fr; }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 680px) {
   .shell { width: calc(100% - 2.5rem); }
   .topbar { min-height: 4.75rem; }
   .topbar nav, .footer-links { gap: 1.1rem; }
