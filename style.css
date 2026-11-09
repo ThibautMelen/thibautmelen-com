@@ -36,7 +36,10 @@ a:focus-visible, button:focus-visible {
   outline-offset: 4px;
 }
 
+.arrival-spectrum { display: none; }
+
 .rail {
+  position: relative;
   width: min(calc(100% - 3rem), 30rem);
   margin-inline: auto;
   padding-block: clamp(3rem, 35vw - 3rem, min(30vh, 12.5rem)) max(4.5rem, env(safe-area-inset-bottom));
@@ -333,6 +336,30 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .arrival-spectrum {
+    --spectrum-duration: 1320ms;
+    display: block;
+    position: fixed;
+    inset: 15% 0 auto;
+    height: 70%;
+    pointer-events: none;
+    animation: spectrum-bounce var(--spectrum-duration) both;
+  }
+
+  /* The three color passes share one vertically stacked shader texture. */
+  .arrival-spectrum::before, .arrival-spectrum > span, .arrival-spectrum::after {
+    position: absolute;
+    inset: 0;
+    background: url("./assets/arrival-spectrum.webp") center top / 100% 300% no-repeat;
+    animation-duration: var(--spectrum-duration);
+    animation-fill-mode: both;
+  }
+
+  .arrival-spectrum::before, .arrival-spectrum::after { content: ""; }
+  .arrival-spectrum::before { animation-name: spectrum-cool; }
+  .arrival-spectrum > span { background-position: center; animation-name: spectrum-warm; }
+  .arrival-spectrum::after { background-position: center bottom; animation-name: spectrum-rose; }
+
   .introduction { --arrival-ease: cubic-bezier(.22, 1, .36, 1); }
 
   .identity, .background > p {
@@ -358,6 +385,31 @@ a:focus-visible, button:focus-visible {
   }
 }
 
+@keyframes spectrum-bounce {
+  0% { opacity: 0; transform: translate3d(0, 100%, 0) scaleY(.87); }
+  16% { opacity: 1; }
+  44% { transform: translate3d(0, -4%, 0); }
+  68% { transform: translate3d(0, -84%, 0) scaleY(.92); }
+  81% { opacity: .94; transform: translate3d(0, -53%, 0); }
+  100% { visibility: hidden; opacity: 0; transform: translate3d(0, -100%, 0) scaleY(.9); }
+}
+
+@keyframes spectrum-cool {
+  0%, 26% { opacity: 1; }
+  54%, 100% { opacity: 0; }
+}
+
+@keyframes spectrum-warm {
+  0%, 20% { opacity: 0; }
+  42%, 54% { opacity: 1; }
+  73%, 100% { opacity: 0; }
+}
+
+@keyframes spectrum-rose {
+  0%, 49% { opacity: 0; }
+  73%, 100% { opacity: 1; }
+}
+
 @keyframes intro-settle {
   from {
     opacity: .87;
@@ -375,6 +427,11 @@ a:focus-visible, button:focus-visible {
     opacity: .65;
     transform: translateY(.27em);
     clip-path: inset(-.2em -.15em .3em);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-.045em);
+    clip-path: inset(-.2em -.15em -.2em);
   }
   to { clip-path: inset(-.2em -.15em -.2em); }
 }
