@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. The ASCII windmill animates in view and responds to pointer movement and horizontal touch swipes. Activating the illustration toggles playback, and reduced motion displays a still frame.
+Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. Hovering over the ASCII windmill colors nearby characters. Touch bends those characters and sends a short ripple of color. A click or short tap toggles playback, and reduced motion displays a still frame.
 
 ## Preview
 

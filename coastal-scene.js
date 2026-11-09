@@ -8,6 +8,9 @@ const height = 250;
 const turn = Math.PI * 2;
 const ink = "#091887";
 const waterInk = "#1d47c9";
+const palette = [ink, waterInk,
+  "#1767bb", "#008dbd", "#039da8", "#009671", "#469a5a", "#818d32",
+  "#b17b0d", "#c96116", "#d64c3d", "#ce3c70", "#a841a1", "#7848c6", "#5653c4"];
 const glyphs = ".:~-=+*x%#@";
 const revealDuration = 1.08;
 const stillAngle = .70;
@@ -319,14 +322,14 @@ function cacheGlyphs(context, fontSize, scaleX, scaleY) {
   const cellWidth = Math.ceil(fontSize * scaleX * 1.5);
   const cellHeight = Math.ceil(fontSize * scaleY * 1.5);
   image.width = cellWidth * glyphs.length;
-  image.height = cellHeight * 2;
+  image.height = cellHeight * palette.length;
   const glyphWidth = cellWidth / scaleX;
   const glyphHeight = cellHeight / scaleY;
   context.scale(scaleX, scaleY);
   context.font = `500 ${fontSize}px ui-monospace, Menlo, monospace`;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  [ink, waterInk].forEach((color, row) => {
+  palette.forEach((color, row) => {
     context.fillStyle = color;
     for (let column = 0; column < glyphs.length; column += 1) {
       context.fillText(glyphs[column], (column + .5) * glyphWidth, (row + .5) * glyphHeight);
@@ -335,7 +338,7 @@ function cacheGlyphs(context, fontSize, scaleX, scaleY) {
   return { image, cellWidth, cellHeight, glyphWidth, glyphHeight };
 }
 
-function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, waterline) {
+function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, waterline, lens) {
   const columns = solid.columns / 2;
   const rows = solid.rows / 2;
   const stepX = width / columns;
@@ -345,6 +348,8 @@ function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, wa
   const revealing = reveal < 1;
   const density = (offset, opacity) => solid.density[offset] || sampleWater(data, reflection, offset, opacity);
   const { image, cellWidth, cellHeight, glyphWidth, glyphHeight } = atlas;
+  const radiusX = lens?.touch ? 96 : 84;
+  const radiusY = lens?.touch ? 82 : 72;
   context.clearRect(0, 0, width, height);
 
   for (let row = 0; row < rows; row += 1) {
@@ -353,6 +358,8 @@ function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, wa
     const edgeFade = clamp((height - y) / 17);
     const ripple = .48 + .43 * Math.cos(below * .52 - time * 1.53);
     const reflectionOpacity = clamp(below / 9) * clamp(1 - below / 71) * (.20 + .46 * ripple);
+    const lensY = lens ? (y - lens.y) / radiusY : 1;
+    const lensYSquared = lensY * lensY;
     for (let column = 0; column < columns; column += 1) {
       const offset = row * 2 * stride + column * 2;
       const tone = (density(offset, reflectionOpacity) + density(offset + 1, reflectionOpacity)
@@ -372,10 +379,37 @@ function drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, wa
         sheen = .58 * arrive * (1 - arrive);
       }
       const index = Math.min(glyphs.length - 1, Math.floor(glyphDensity * (.35 + .65 * arrive)));
-      context.globalAlpha = clamp(.16 + tone * 1.49 + sheen, 0, .99)
+      const opacity = clamp(.16 + tone * 1.49 + sheen, 0, .99)
         * (.18 + .82 * arrive) * edgeFade;
-      context.drawImage(image, index * cellWidth, hasSolid ? 0 : cellHeight, cellWidth, cellHeight,
-        x - glyphWidth / 2, y - glyphHeight / 2 + (1 - arrive) * 1.8, glyphWidth, glyphHeight);
+      let glyphX = x - glyphWidth / 2;
+      let glyphY = y - glyphHeight / 2 + (1 - arrive) * 1.8;
+      let chroma = 0;
+      let colorRow;
+      if (lensYSquared < 1) {
+        const lensX = (x - lens.x) / radiusX;
+        const distance = lensX * lensX + lensYSquared;
+        if (distance < 1) {
+          const feather = (1 - smooth(distance)) * lens.level;
+          const wave = Math.sin((distance * 1.48 - lens.phase) * turn + lensX * 1.9);
+          const color = clamp(.49 + lensX * .57 + lensY * .43 + wave * .21);
+          colorRow = 2 + Math.round(color * (palette.length - 3));
+          chroma = clamp(feather * 1.25);
+          const warp = feather * (lens.touch ? 21 : 2);
+          glyphX += warp * (lensX * wave - lensY * .18);
+          glyphY += warp * (lensY * wave * .82 + lensX * .18);
+        }
+      }
+      if (chroma < .98) {
+        context.globalAlpha = opacity * (1 - chroma);
+        context.drawImage(image, index * cellWidth, hasSolid ? 0 : cellHeight, cellWidth, cellHeight,
+          glyphX, glyphY, glyphWidth, glyphHeight);
+      }
+      if (chroma > .015) {
+        const shimmer = lens.touch || hasSolid ? 1 : 1 + chroma * .34;
+        context.globalAlpha = Math.min(.99, opacity * chroma * shimmer);
+        context.drawImage(image, index * cellWidth, colorRow * cellHeight, cellWidth, cellHeight,
+          glyphX, glyphY, glyphWidth, glyphHeight);
+      }
     }
   }
   context.globalAlpha = 1;
@@ -397,12 +431,14 @@ function mount() {
   const events = new AbortController();
   const listener = { signal: events.signal };
   const breeze = { x: 0, z: 0, aimX: 0, aimZ: 0, level: 0, target: 0 };
+  const lens = { x: 0, y: 0, aimX: 0, aimY: 0, level: 0, target: 0, touch: false, phase: 0, release: null };
   let columns = 94;
   let rows = 48;
   let solid;
   let fixedSolid;
   let reflection;
   let atlas;
+  let samples;
   let visible = false;
   let paused = false;
   let reduced = motion.matches;
@@ -418,21 +454,25 @@ function mount() {
 
   function render() {
     const time = reduced ? 0 : elapsed;
-    const sails = buildSails(reduced ? stillAngle : angle)
-      .map((face) => ({ ...face, density: shade(face) }));
-    const reflect = ([x, y, z]) => view([
-      x + .073 * Math.sin(y * 7.7 - time * 1.54) + .044 * Math.sin(y * 15 + time * .71),
-      -.41 * Math.max(0, y) + .34 * waveHeight(x, z, time),
-      z + .11,
-    ]);
-    sampler.clearRect(0, 0, width, height);
-    const activeBreeze = !reduced && breeze.level > .008 ? breeze : null;
-    drawSea(sampler, view, time, activeBreeze, reduced ? null : wake);
-    sampleMesh(solid, sails, view, fixedSolid);
-    sampleMesh(reflection, [...windmill, ...sails], reflect);
+    // A touch can refract the paused frame without restarting its water or rotor.
+    if (!paused || dirty || !samples) {
+      const sails = buildSails(reduced ? stillAngle : angle)
+        .map((face) => ({ ...face, density: shade(face) }));
+      const reflect = ([x, y, z]) => view([
+        x + .073 * Math.sin(y * 7.7 - time * 1.54) + .044 * Math.sin(y * 15 + time * .71),
+        -.41 * Math.max(0, y) + .34 * waveHeight(x, z, time),
+        z + .11,
+      ]);
+      sampler.clearRect(0, 0, width, height);
+      const activeBreeze = !reduced && breeze.level > .008 ? breeze : null;
+      drawSea(sampler, view, time, activeBreeze, reduced ? null : wake);
+      sampleMesh(solid, sails, view, fixedSolid);
+      sampleMesh(reflection, [...windmill, ...sails], reflect);
+      samples = sampler.getImageData(0, 0, raster.width, raster.height);
+    }
     const reveal = assembled || reduced ? 1 : clamp(time / revealDuration);
-    drawGlyphs(context, atlas, sampler.getImageData(0, 0, raster.width, raster.height),
-      solid, reflection, reveal, time, waterline);
+    drawGlyphs(context, atlas, samples, solid, reflection, reveal, time, waterline,
+      !reduced && lens.level > .01 ? lens : null);
   }
 
   function resize() {
@@ -477,28 +517,54 @@ function mount() {
     }
   }
 
+  function lensActive() {
+    return lens.target > 0 || lens.level > .01 || lens.release !== null;
+  }
+
+  function advanceLens(now, delta) {
+    if (lens.release) {
+      const { start, duration, level, x, drift } = lens.release;
+      const progress = clamp((now - start) / duration);
+      lens.level = level * (1 - smooth(progress));
+      lens.x = x + drift * smooth(progress);
+      if (progress === 1) lens.release = null;
+    } else {
+      const ease = 1 - Math.exp(-delta * 18);
+      lens.level += (lens.target - lens.level) * ease;
+      lens.x += (lens.aimX - lens.x) * ease;
+      lens.y += (lens.aimY - lens.y) * ease;
+    }
+    lens.phase = now * (lens.touch ? .00105 : .00036) % 1;
+  }
+
+  function advanceScene(delta) {
+    elapsed += delta;
+    const response = 1 - Math.exp(-delta * 9);
+    breeze.level += (breeze.target - breeze.level) * response;
+    breeze.x += (breeze.aimX - breeze.x) * response;
+    breeze.z += (breeze.aimZ - breeze.z) * response;
+    if (wake && elapsed - wake.start >= wakeDuration) wake = null;
+    const launch = assembled ? 1 : .48 + .52 * smooth(elapsed / revealDuration);
+    angle = (angle + delta * turn / 16 * (launch + breeze.level * .39)) % turn;
+    if (elapsed >= revealDuration) assembled = true;
+  }
+
   function tick(now) {
     frame = 0;
     if (!visible || document.hidden || !atlas) return;
-    if (reduced || paused) {
+    const coloring = lensActive();
+    if (reduced || (paused && !coloring)) {
       if (dirty) safeRender();
       return;
     }
     const gap = previous === null ? 0 : now - previous;
-    const interacting = breeze.target || breeze.level > .01 || wake;
+    const interacting = breeze.target || breeze.level > .01 || wake || coloring;
     const interval = columns < 74 || (assembled && !interacting) ? 31 : 16;
     if (dirty || previous === null || gap >= interval) {
       previous = now;
       const delta = Math.min(gap / 1000, .08);
-      elapsed += delta;
-      const response = 1 - Math.exp(-delta * 9);
-      breeze.level += (breeze.target - breeze.level) * response;
-      breeze.x += (breeze.aimX - breeze.x) * response;
-      breeze.z += (breeze.aimZ - breeze.z) * response;
-      if (wake && elapsed - wake.start >= wakeDuration) wake = null;
-      const launch = assembled ? 1 : .48 + .52 * smooth(elapsed / revealDuration);
-      angle = (angle + delta * turn / 16 * (launch + breeze.level * .39)) % turn;
-      if (elapsed >= revealDuration) assembled = true;
+      if (coloring) advanceLens(now, delta);
+      if (!paused) advanceScene(delta);
       safeRender();
     }
     schedule();
@@ -506,7 +572,7 @@ function mount() {
 
   function schedule() {
     if (frame || !atlas || !visible || document.hidden || events.signal.aborted) return;
-    if (dirty || (!reduced && !paused)) frame = requestAnimationFrame(tick);
+    if (dirty || (!reduced && (!paused || lensActive()))) frame = requestAnimationFrame(tick);
   }
 
   function update() {
@@ -521,6 +587,7 @@ function mount() {
       breeze.level = 0;
       wake = null;
       touch = null;
+      clearLens();
     }
     schedule();
   }
@@ -549,41 +616,74 @@ function mount() {
     toggle.hidden = true;
   }
 
-  function aimBreeze(event, strength) {
-    if (paused || reduced || !visible || document.hidden) return;
+  function clearLens() {
+    if (lens.level > .01) dirty = true;
+    lens.level = 0;
+    lens.target = 0;
+    lens.release = null;
+  }
+
+  function releaseLens(duration, drift = 0) {
+    lens.target = 0;
+    if (lens.level <= .01) return;
+    lens.release = { start: performance.now(), duration, level: lens.level, x: lens.x, drift };
+    schedule();
+  }
+
+  function aimAt(event, strength) {
+    const finger = event.pointerType === "touch";
+    if (reduced || !visible || document.hidden || (paused && !finger)) return;
     const bounds = toggle.getBoundingClientRect();
-    breeze.aimX = (clamp((event.clientX - bounds.left) / bounds.width) - .5) * 5.8;
-    breeze.aimZ = .13 + 1.4 * clamp((event.clientY - bounds.top) / bounds.height);
-    if (breeze.level < .008) {
-      breeze.x = breeze.aimX;
-      breeze.z = breeze.aimZ;
+    const x = clamp((event.clientX - bounds.left) / bounds.width);
+    const y = clamp((event.clientY - bounds.top) / bounds.height);
+    lens.aimX = x * width;
+    lens.aimY = y * height;
+    lens.touch = finger;
+    lens.target = finger ? .96 : .88;
+    lens.release = null;
+    if (finger || lens.level <= .01) {
+      lens.x = lens.aimX;
+      lens.y = lens.aimY;
+      if (finger) lens.level = lens.target;
     }
-    breeze.target = strength;
+    if (!paused && strength) {
+      breeze.aimX = (x - .5) * 5.8;
+      breeze.aimZ = .13 + 1.4 * y;
+      if (breeze.level < .008) {
+        breeze.x = breeze.aimX;
+        breeze.z = breeze.aimZ;
+      }
+      breeze.target = strength;
+    }
+    schedule();
   }
 
   function pointerMove(event) {
     if (!event.isPrimary) return;
     if (event.pointerType !== "touch") {
-      aimBreeze(event, .68);
+      aimAt(event, .68);
       return;
     }
     if (touch?.id !== event.pointerId) return;
     const dx = event.clientX - touch.x;
     const dy = event.clientY - touch.y;
     if (Math.abs(dx) > Math.max(12, Math.abs(dy) * 1.25)) touch.swipe = true;
-    if (touch.swipe) aimBreeze(event, clamp(Math.abs(dx) / 70, .32));
+    aimAt(event, touch.swipe ? clamp(Math.abs(dx) / 70, .32) : 0);
   }
 
   toggle.addEventListener("pointerenter", pointerMove, listener);
   toggle.addEventListener("pointermove", pointerMove, listener);
   toggle.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "touch") breeze.target = 0;
+    if (event.pointerType === "touch") return;
+    breeze.target = 0;
+    lens.target = 0;
   }, listener);
   toggle.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
     suppressClickUntil = 0;
     if (event.pointerType !== "touch") return;
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, swipe: false };
+    aimAt(event, 0);
   }, listener);
   toggle.addEventListener("pointerup", (event) => {
     if (touch?.id !== event.pointerId) return;
@@ -596,6 +696,7 @@ function mount() {
     if (touch.swipe && !paused && !reduced && visible && !document.hidden) {
       wake = { x: breeze.aimX * .76, z: breeze.aimZ, direction: Math.sign(dx), start: elapsed };
     }
+    releaseLens(touch.swipe ? 480 : 320, touch.swipe ? 29 * Math.sign(dx) : 0);
     touch = null;
     breeze.target = 0;
   }, listener);
@@ -604,6 +705,7 @@ function mount() {
       if (touch?.id !== event.pointerId) return;
       touch = null;
       breeze.target = 0;
+      releaseLens(145);
       suppressClickUntil = performance.now() + 450;
     }, listener);
   }
@@ -611,6 +713,8 @@ function mount() {
     if (event.detail && performance.now() < suppressClickUntil) return;
     paused = !paused;
     breeze.target = 0;
+    const tap = event.detail && (event.pointerType === "touch" || (!event.pointerType && lens.touch));
+    if (!tap) clearLens();
     update();
   }, listener);
   document.addEventListener("visibilitychange", update, listener);
