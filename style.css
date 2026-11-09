@@ -734,6 +734,7 @@ a:focus-visible, button:focus-visible {
 }
 
 .stellar-layer canvas { position: absolute; }
+.stellar-field { inset: 0; width: 100%; height: 100%; }
 
 @media (forced-colors: none) {
   @supports (background-clip: text) {
@@ -772,7 +773,15 @@ a:focus-visible, button:focus-visible {
   }
 
   .margin-supernova[data-stellar-active] {
-    animation: stellar-dispersal 1450ms ease-out both;
+    animation: stellar-dispersal var(--stellar-duration) ease-out both;
+  }
+
+  [data-stellar-wave] :is(.identity-name, .pitch, .dock-title, .section-title) {
+    animation: stellar-ink-echo var(--stellar-duration) ease-out both;
+  }
+
+  [data-stellar-wave] :is(.dock, .social-link)::after {
+    animation: stellar-glass-echo var(--stellar-duration) ease-out both;
   }
 }
 
@@ -792,6 +801,17 @@ a:focus-visible, button:focus-visible {
   0%, 100% { opacity: 1; }
   16% { opacity: .64; }
   30%, 77% { opacity: 0; }
+}
+
+@keyframes stellar-ink-echo {
+  0%, 20%, 100% { text-shadow: none; }
+  42% { text-shadow: -1px 0 rgb(44 179 233 / 56%), 1px 0 rgb(216 94 200 / 50%), 0 0 17px rgb(117 101 245 / 42%); }
+  71% { text-shadow: -.5px 0 rgb(113 149 246 / 27%), .5px 0 rgb(184 100 214 / 28%), 0 0 10px rgb(109 140 246 / 23%); }
+}
+
+@keyframes stellar-glass-echo {
+  0%, 24%, 100% { filter: none; }
+  49% { filter: saturate(2.6) hue-rotate(23deg) brightness(1.35) drop-shadow(0 0 7px #9b8dfb); }
 }
 
 .dock-title, .section-title {

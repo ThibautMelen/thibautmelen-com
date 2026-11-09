@@ -4,9 +4,9 @@ const root = document.documentElement;
 const mode = matchMedia("(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const transitionAttributes = ["data-arrival", "data-theme-transition", "data-theme-shift"];
 const transitionSelector = transitionAttributes.map(attribute => `[${attribute}]`).join(", ");
-const titleSelector = "h1, h2, h3, h4, h5, h6, .pitch, .dock-title";
 const textSelector = [
-  titleSelector, ".background > p", ".social-label", ".social-secondary a", ".skill dt", ".skill dd",
+  "h1, h2, h3, h4, h5, h6, .pitch, .dock-title",
+  ".background > p", ".social-label", ".social-secondary a", ".skill dt", ".skill dd",
 ].join(", ");
 const filter = document.querySelector("#cursor-etch");
 const glyphs = "+*:/x=<>~.%";
@@ -49,6 +49,9 @@ if (filter && "animate" in Element.prototype) {
   let frame = 0;
   let needsHitTest = false;
   let needsMeasure = false;
+  let hoverTarget = null;
+  let lastMouseX;
+  let lastMouseY;
   let settle;
   let direction;
   let turnAt = -Infinity;
@@ -79,6 +82,14 @@ if (filter && "animate" in Element.prototype) {
 
   function setEtch(node) {
     if (etched === node) return;
+    if (etched?.matches(".pitch")) {
+      lens.classList.remove("is-glitch");
+      for (const particle of particles) {
+        if (!particle.hoverConfetti) continue;
+        particle.animation?.cancel();
+        particle.hoverConfetti = false;
+      }
+    }
     etched?.classList.remove("cursor-ink");
     etched = node;
     cursor.toggleAttribute("data-etch", Boolean(node));
@@ -165,6 +176,7 @@ if (filter && "animate" in Element.prototype) {
   function hide() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
+    hoverTarget = null;
     clearTimeout(settle);
     resetOptics();
     resetScrollDrift();
@@ -198,6 +210,7 @@ if (filter && "animate" in Element.prototype) {
     for (let index = 0; index < burstSize; index += 1) {
       const particle = particles[burstOffset + index];
       const { node } = particle;
+      particle.hoverConfetti = !shatter;
       const angle = offset + index * 2 * Math.PI / burstSize;
       const distance = shatter ? 47 + (index * 17 % 50) : 36 + (index * 17 % 48);
       const xTravel = Math.cos(angle) * distance - dx * wake;
@@ -223,6 +236,8 @@ if (filter && "animate" in Element.prototype) {
 
   function paint(now) {
     frame = 0;
+    const hoverPitch = hoverTarget?.closest(".pitch");
+    hoverTarget = null;
     if (root.matches(transitionSelector)) return;
     const retarget = needsHitTest;
     needsHitTest = false;
@@ -242,8 +257,8 @@ if (filter && "animate" in Element.prototype) {
     candidate = text;
     if (!text) {
       geometry = undefined;
-    } else if (retarget || remeasure) {
-      // Scrolling moves the box, but its line breaks are reusable at the same size.
+    } else if (retarget || remeasure || root.hasAttribute("data-stellar-wave")) {
+      // Scrolling and the stellar pull move the box. Its line breaks stay reusable at the same size.
       const bounds = text.getBoundingClientRect();
       remeasure ||= bounds.width !== geometry.bounds.width || bounds.height !== geometry.bounds.height;
       if (remeasure) geometry = measure(text, bounds);
@@ -288,7 +303,7 @@ if (filter && "animate" in Element.prototype) {
       echo.setAttribute("dx", (.9 - dx * fringe) / width);
       echo.setAttribute("dy", (.45 - dy * fringe) / height);
       setEtch(text);
-      if (text.matches(titleSelector) && (!lastBurst || (now - lastBurst.time >= 102
+      if (hoverPitch === text && (!lastBurst || (now - lastBurst.time >= 102
         && (entering || Math.hypot(x - lastBurst.x, y - lastBurst.y) >= 18)))) burst(x, y, now, dx, dy, speed);
     } else {
       setEtch(null);
@@ -302,7 +317,12 @@ if (filter && "animate" in Element.prototype) {
   }
 
   function schedulePaint() {
-    if (pointer.target && !frame && !root.matches(transitionSelector)) frame = requestAnimationFrame(paint);
+    if (!pointer.target || frame) return;
+    if (root.matches(transitionSelector)) {
+      hoverTarget = null;
+      return;
+    }
+    frame = requestAnimationFrame(paint);
   }
 
   function refreshTarget() {
@@ -331,6 +351,12 @@ if (filter && "animate" in Element.prototype) {
       return;
     }
     if (event.type === "pointerup" && event.button === 0) lastMouseUp = event.timeStamp;
+    // Scrolling can dispatch a pointermove at the same coordinates in WebKit.
+    if (event.type === "pointermove" && (event.clientX !== lastMouseX || event.clientY !== lastMouseY)) {
+      lastMouseX = event.clientX;
+      lastMouseY = event.clientY;
+      hoverTarget = event.buttons === 0 ? event.target : null;
+    }
     aim(event);
   }
 
@@ -369,7 +395,11 @@ if (filter && "animate" in Element.prototype) {
   hand?.addEventListener("load", schedulePaint);
   for (const type of ["pointerover", "pointermove", "pointerdown", "pointerup"]) window.addEventListener(type, track, passive);
   window.addEventListener("wheel", event => {
-    if (!pointer.target && !event.ctrlKey && eligible(event.target)) aim(event);
+    if (!pointer.target && !event.ctrlKey && eligible(event.target)) {
+      lastMouseX = event.clientX;
+      lastMouseY = event.clientY;
+      aim(event);
+    }
   }, passive);
   window.addEventListener("click", pop, { ...passive, capture: true });
   window.addEventListener("pointerout", event => { if (!event.relatedTarget) hide(); }, passive);
@@ -377,7 +407,9 @@ if (filter && "animate" in Element.prototype) {
   window.addEventListener("scroll", refreshTarget, { ...passive, capture: true });
   window.addEventListener("resize", refreshGeometry, passive);
   // Keep the last pointer position while CSS shows the static glass cursor, then hit-test again.
-  new MutationObserver(refreshGeometry).observe(root, { attributeFilter: transitionAttributes });
+  new MutationObserver(refreshGeometry).observe(root, {
+    attributeFilter: [...transitionAttributes, "data-stellar-wave"],
+  });
   document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
   document.fonts?.ready.then(refreshGeometry);
   mode.addEventListener("change", hide);
