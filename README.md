@@ -20,7 +20,7 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
 | Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |
-| Dock and link feedback, expertise art, and footer surf | [glass-motion.js](glass-motion.js), [press-feedback.js](press-feedback.js), [skill-scenes.js](skill-scenes.js), [storm-ocean.js](storm-ocean.js), [storm-ocean.svg](assets/storm-ocean.svg) |
+| Dock and link feedback, footer wordmark, and footer surf | [glass-motion.js](glass-motion.js), [press-feedback.js](press-feedback.js), [footer-wordmark.js](footer-wordmark.js), [storm-ocean.js](storm-ocean.js), [storm-ocean.svg](assets/storm-ocean.svg) |
 
 ## Verification
 

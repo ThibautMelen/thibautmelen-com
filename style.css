@@ -559,94 +559,51 @@ a:focus-visible, button:focus-visible {
 }
 
 .expertise {
-  margin-top: clamp(3.5rem, 8vh, 5rem);
-  padding-top: 2rem;
-  border-top: 1px solid var(--line);
+  margin-block-start: clamp(3.5rem, 8vh, 5rem);
+  padding-block-start: 2rem;
+  border-block-start: 1px solid var(--line);
 }
 
 .expertise-columns {
   display: grid;
-  gap: 2.25rem;
+  gap: 1.75rem 2rem;
   margin-block-start: 1.75rem;
 }
 
 .expertise-group h3 {
   margin: 0 0 .75rem;
   color: var(--muted);
-  font-size: .9375rem;
+  font-size: .875rem;
   font-weight: 800;
+  line-height: 1.35;
 }
 
 .expertise-list {
   margin: 0;
-  font-size: 1rem;
+  font-size: .9375rem;
   line-height: 1.55;
 }
 
 .skill {
   border-block-start: 1px solid var(--line);
-  padding-block: 1.125rem 1.375rem;
+  padding-block: .875rem 1rem;
 }
 
+.skill:first-child { border-color: var(--line-hover); }
+.skill:last-child { padding-block-end: 0; }
+
 .expertise-list dt {
-  display: grid;
-  gap: .875rem;
   font-size: 1.0625rem;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.3;
+  letter-spacing: -.018em;
 }
 
 .expertise-list dd {
-  max-width: 25rem;
-  margin: .375rem 0 0;
+  margin: .3125rem 0 0;
   color: var(--muted);
+  overflow-wrap: anywhere;
   text-wrap: pretty;
-}
-
-.skill-ascii {
-  display: block;
-  inline-size: min(100%, 13.1875rem);
-  block-size: auto;
-  color: var(--ascii-ink);
-  user-select: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .skill-ascii.is-scanning {
-    mask-image: linear-gradient(var(--scan-angle, 90deg), #000 39%, #0005 61%);
-    mask-size: var(--scan-size, 250% 100%);
-    mask-repeat: no-repeat;
-    animation: skill-scan 620ms cubic-bezier(.24, .68, .31, 1) both;
-  }
-
-  .skill-ascii[data-sweep="up"] {
-    --scan-angle: 0deg;
-    --scan-size: 100% 250%;
-    --scan-start: left top;
-    --scan-end: left bottom;
-  }
-
-  .skill-ascii[data-sweep="diagonal"] {
-    --scan-angle: 135deg;
-    --scan-size: 250% 250%;
-    --scan-start: right bottom;
-  }
-
-  .skill-ascii[data-sweep="center"].is-scanning {
-    mask-image: radial-gradient(ellipse, #000 44%, transparent 67%), linear-gradient(#0005, #0005);
-    mask-position: center;
-    animation-name: skill-scan-center;
-  }
-}
-
-@keyframes skill-scan {
-  from { mask-position: var(--scan-start, right top); }
-  to { mask-position: var(--scan-end, left top); }
-}
-
-@keyframes skill-scan-center {
-  from { mask-size: 0 0, 100% 100%; }
-  to { mask-size: 280% 280%, 100% 100%; }
 }
 
 @media (min-width: 34rem) {
