@@ -68,29 +68,36 @@ a:focus-visible, button:focus-visible {
 }
 
 .theme-toggle {
-  position: fixed;
-  z-index: 5;
-  inset-block-start: max(.875rem, env(safe-area-inset-top));
-  inset-inline-start: max(.875rem, env(safe-area-inset-left));
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: -.875rem;
   display: grid;
   place-items: center;
-  inline-size: 3.25rem;
-  block-size: 3.25rem;
+  inline-size: 6.25rem;
+  block-size: 5.3rem;
   padding: 0;
-  border-radius: 50%;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
   color: var(--theme-ink);
   cursor: pointer;
   touch-action: manipulation;
+  transform: translate(-50%, -50%);
 }
 
 .theme-toggle[hidden], .theme-moon, [data-theme="dark"] .theme-sun { display: none; }
 [data-theme="dark"] .theme-moon { display: block; }
 
 .theme-glyph {
-  font: 600 .5rem/1.02 ui-monospace, "SF Mono", Menlo, monospace;
+  inline-size: 20ch;
+  font: 500 clamp(.4rem, 1.55vw, .51rem)/.93 ui-monospace, "SF Mono", Menlo, monospace;
+  text-align: start;
   white-space: pre;
   user-select: none;
 }
+
+.theme-toggle:active .theme-glyph { opacity: .8; }
 
 .arrival-spectrum { display: none; }
 
@@ -220,7 +227,7 @@ a:focus-visible, button:focus-visible {
 
 .dock-title, .dock, .social-links { margin-block-start: 1.75rem; }
 
-.dock, .social-link, .theme-toggle {
+.dock, .social-link {
   border: 1px solid var(--line);
   background-color: var(--surface);
   background-image: linear-gradient(180deg, var(--glass-shine), transparent 75%);
@@ -277,12 +284,12 @@ a:focus-visible, button:focus-visible {
   transition: transform 170ms ease, opacity 170ms ease;
 }
 
-.social-link:hover, .theme-toggle:hover {
+.social-link:hover {
   background-color: var(--surface-hover);
   border-color: var(--line-hover);
 }
 
-.social-link:is(:active, [data-pressed]), .theme-toggle:active { background-color: var(--surface-pressed); }
+.social-link:is(:active, [data-pressed]) { background-color: var(--surface-pressed); }
 
 .linkedin-mark { color: #0a66c2; }
 
@@ -513,10 +520,12 @@ a:focus-visible, button:focus-visible {
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .dock-link:hover:not(:active, [data-pressed]) img { transform: translateY(-2px) scale(1.025); }
+  .theme-glyph { transition: transform 180ms ease; }
+  .theme-toggle:hover .theme-glyph { transform: scale(1.05); }
 }
 
 @media (max-width: 39rem) {
-  .theme-toggle { position: absolute; }
+  .theme-toggle { inset-block-start: .5rem; inset-inline-start: 1.5rem; }
 }
 
 @media (max-width: 31rem) {
