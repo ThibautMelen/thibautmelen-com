@@ -17,9 +17,7 @@
   <meta property="og:image:alt" content="Thibaut Mélen’s portrait and a blue ASCII windmill above ocean waves.">
   <link rel="icon" href="./assets/windmill-icon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./orbit-effects.css">
   <script type="module" src="./coastal-scene.js"></script>
-  <script type="module" src="./app-orbits.js"></script>
 </head>
 <body>
   <main class="rail">
@@ -61,77 +59,40 @@
       </nav>
     </header>
 
-    <section class="apps" aria-labelledby="apps-title">
-      <div class="orbit-heading">
-        <h2 id="apps-title">Selected apps</h2>
-        <p class="orbit-hint" hidden><span class="mouse-hint">Drag to browse</span><span class="touch-hint">Swipe to browse</span></p>
-        <button class="motion-toggle" type="button" aria-label="Pause motion" title="Pause motion" hidden>
-          <svg class="pause-icon" viewBox="0 0 18 18" width="17" height="17" fill="none" aria-hidden="true">
-            <path d="M7 5v8m4-8v8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
-          </svg>
-          <svg class="play-icon" viewBox="0 0 18 18" width="17" height="17" fill="none" aria-hidden="true">
-            <path d="m7 5 6 4-6 4V5Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </div>
-      <p class="apps-description">From sharing music with friends to making QR codes and building with AI.</p>
-      <svg class="orbit-defs" width="0" height="0" aria-hidden="true" focusable="false">
-        <defs><clipPath id="app-squircle" clipPathUnits="objectBoundingBox"><path d="M.5 0C.9 0 1 .1 1 .5S.9 1 .5 1 0 .9 0 .5 .1 0 .5 0Z"/></clipPath></defs>
-      </svg>
-      <div class="orbit-field">
-        <ul class="orbit-system">
-          <li class="planet planet-chill">
-            <a class="app-link" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" aria-label="Visit Chill on the App Store">
-              <span class="planet-face"><img src="./assets/chill.webp" width="52" height="52" alt=""></span>
-              <span class="app-label" aria-hidden="true">Chill</span>
-            </a>
-          </li>
-          <li class="planet planet-qr">
-            <a class="app-link" href="https://qrcode-ai.com/" aria-label="Visit QR Code AI">
-              <span class="planet-face"><img src="./assets/qr-code-ai.webp" width="52" height="52" alt=""></span>
-              <span class="app-label" aria-hidden="true">QR Code AI</span>
-            </a>
-          </li>
-          <li class="planet planet-gepeto">
-            <a class="app-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" aria-label="Visit Gepeto on the App Store">
-              <span class="planet-face"><img src="./assets/gepeto.webp" width="52" height="52" alt=""></span>
-              <span class="app-label" aria-hidden="true">Gepeto</span>
-            </a>
-          </li>
-          <li class="planet planet-nika" data-selected>
-            <a class="app-link" href="https://nika.sh/" aria-label="Visit Nika" aria-current="true">
-              <span class="planet-face"><img src="./assets/nika.webp" width="52" height="52" alt=""></span>
-              <span class="app-label" aria-hidden="true">Nika</span>
-            </a>
-          </li>
-          <li class="planet planet-magic">
-            <a class="app-link" href="https://magic-qr.com/" aria-label="Visit Magic QR">
-              <span class="planet-face"><img src="./assets/magic-qr.webp" width="52" height="52" alt=""></span>
-              <span class="app-label" aria-hidden="true">Magic QR</span>
-            </a>
-          </li>
-        </ul>
-        <span class="orbit-reticle" aria-hidden="true"></span>
-      </div>
-      <div class="orbit-controls" hidden>
-        <button class="orbit-step" type="button" data-step="-1" aria-label="Previous app">
-          <svg viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true">
-            <path d="m10.5 5-4 4 4 4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <a class="orbit-current" href="https://nika.sh/">
-          <span class="orbit-current-name" aria-live="polite">Nika</span>
-          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
-            <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-        <button class="orbit-step" type="button" data-step="1" aria-label="Next app">
-          <svg viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true">
-            <path d="m7.5 5 4 4-4 4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </div>
-    </section>
+    <nav class="dock" aria-label="Selected apps">
+      <ul class="dock-apps" role="list">
+        <li>
+          <a class="dock-link" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" aria-label="Visit Chill on the App Store">
+            <img src="./assets/chill.webp" width="132" height="132" alt="">
+            <span class="dock-label" aria-hidden="true">Chill</span>
+          </a>
+        </li>
+        <li>
+          <a class="dock-link" href="https://qrcode-ai.com/" aria-label="Visit QR Code AI">
+            <img class="dock-icon-qr" src="./assets/qr-code-ai.webp" width="132" height="132" alt="">
+            <span class="dock-label" aria-hidden="true">QR Code AI</span>
+          </a>
+        </li>
+        <li>
+          <a class="dock-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" aria-label="Visit Gepeto on the App Store">
+            <img src="./assets/gepeto.webp" width="160" height="160" alt="">
+            <span class="dock-label" aria-hidden="true">Gepeto</span>
+          </a>
+        </li>
+        <li>
+          <a class="dock-link" href="https://nika.sh/" aria-label="Visit Nika">
+            <img src="./assets/nika.webp" width="132" height="132" alt="">
+            <span class="dock-label" aria-hidden="true">Nika</span>
+          </a>
+        </li>
+        <li>
+          <a class="dock-link" href="https://magic-qr.com/" aria-label="Visit Magic QR">
+            <img class="dock-icon-magic" src="./assets/magic-qr.webp" width="160" height="160" alt="">
+            <span class="dock-label" aria-hidden="true">Magic QR</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
   </main>
 </body>
 </html>

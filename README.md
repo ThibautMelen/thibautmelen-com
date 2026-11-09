@@ -1,16 +1,14 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. The HTML and CSS render the introduction and five app tiles. The scripts animate the ASCII windmill behind the headline and let visitors browse the tiles by dragging, swiping, or using the step buttons.
+Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with five app links. The ASCII windmill animates briefly when the page opens and remains still with reduced motion enabled.
 
 ## Preview
 
 From this checkout, run `python3 -m http.server 8062 --bind 127.0.0.1` and open `http://127.0.0.1:8062/`. The site is static and requires no build step or runtime dependencies.
 
 - Edit the English copy, social profiles, and app destinations in `index.html`.
-- Edit the palette, layout, and typography in `style.css`.
+- Edit the palette, layout, dock, and typography in `style.css`.
 - Edit the coastal model and motion in `coastal-scene.js`. The matching scene poster is `assets/coastal-still.svg`.
-- Edit drag, release, selection, and the motion toggle in `app-orbits.js`.
-- Edit the tile composition, glass, cursor reticle, and selector finish in `orbit-effects.css`.
 
 ## Assets
 
