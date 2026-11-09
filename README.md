@@ -8,6 +8,7 @@ From this checkout, run `python3 -m http.server 8062 --bind 127.0.0.1` and open 
 
 - Edit the English copy, social profiles, and app destinations in `index.html`.
 - Edit the palette, layout, dock, and typography in `style.css`.
+- Edit theme preferences and the switch transition in `theme.js`. The page follows the system theme until a theme is chosen.
 - Edit the coastal model and motion in `coastal-scene.js`. The matching scene poster is `assets/coastal-still.svg`.
 
 ## Assets

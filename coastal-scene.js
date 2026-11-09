@@ -6,11 +6,14 @@ const toggle = document.querySelector(".scene-toggle");
 const width = 440;
 const height = 250;
 const turn = Math.PI * 2;
-const ink = "#091887";
-const waterInk = "#1d47c9";
-const palette = [ink, waterInk,
-  "#1767bb", "#008dbd", "#039da8", "#009671", "#469a5a", "#818d32",
-  "#b17b0d", "#c96116", "#d64c3d", "#ce3c70", "#a841a1", "#7848c6", "#5653c4"];
+const palettes = {
+  light: ["#091887", "#1d47c9",
+    "#1767bb", "#008dbd", "#039da8", "#009671", "#469a5a", "#818d32",
+    "#b17b0d", "#c96116", "#d64c3d", "#ce3c70", "#a841a1", "#7848c6", "#5653c4"],
+  dark: ["#a5b7ff", "#7898f8",
+    "#83a7ff", "#51c5ff", "#3fd9e5", "#47e9bd", "#96e0ab", "#c6de84",
+    "#ffcf75", "#ffb080", "#ff9b88", "#ff8fbe", "#eaa1ff", "#b6a0ff", "#9cacf8"],
+};
 const glyphs = ".:~-=+*x%#@";
 const stillAngle = .70;
 const wakeDuration = 1.25;
@@ -20,6 +23,23 @@ const smooth = (value) => {
   const progress = clamp(value);
   return progress * progress * (3 - 2 * progress);
 };
+
+const currentPalette = () => document.documentElement.dataset.theme === "dark" ? palettes.dark : palettes.light;
+
+const seaLanes = Array.from({ length: 26 }, (_, lane) => {
+  const z = -3.7 + lane * .278;
+  const extent = 4.75 * Math.sqrt(clamp(1 - (z / 3.9) ** 2));
+  const fade = clamp(1 - (z / 4.05) ** 2) * (.64 + .36 * clamp((z + 3.7) / 6.6));
+  const left = -extent + .19 * Math.sin(lane * 7.2);
+  const right = extent - .47 + .23 * Math.cos(lane * 4.5);
+  const segments = Array.from({ length: 5 }, (_, segment) => ({
+    start: left + (right - left) * segment / 5,
+    end: left + (right - left) * (segment + 1) / 5 + .025,
+    phase: lane * 1.47 + segment * .73,
+    fade: fade * (segment % 4 === 0 ? .63 : 1),
+  }));
+  return { z, segments };
+});
 
 function ring(count, radius, y, rough = 0) {
   return Array.from({ length: count }, (_, index) => {
@@ -213,11 +233,18 @@ function sampleMesh(buffer, faces, project, base) {
     buffer.depth.fill(-Infinity);
     buffer.density.fill(0);
   }
-  for (const face of faces) {
-    const points = face.points.map((point) => {
+  const projected = new Map();
+  const samplePoint = (point) => {
+    let sample = projected.get(point);
+    if (!sample) {
       const [x, y, depth] = project(point);
-      return [x * buffer.columns / width, y * buffer.rows / height, depth];
-    });
+      sample = [x * buffer.columns / width, y * buffer.rows / height, depth];
+      projected.set(point, sample);
+    }
+    return sample;
+  };
+  for (const face of faces) {
+    const points = face.points.map(samplePoint);
     const density = face.density ?? shade(face);
     // Fan-triangulate the face so each glyph sample has its own occlusion depth.
     for (let index = 1; index < points.length - 1; index += 1) {
@@ -246,26 +273,19 @@ function drawSea(context, project, time, breeze, wake) {
   context.restore();
 
   context.lineCap = "round";
-  for (let lane = 0; lane < 26; lane += 1) {
-    const z = -3.7 + lane * .278;
-    const extent = 4.75 * Math.sqrt(clamp(1 - (z / 3.9) ** 2));
-    const fade = clamp(1 - (z / 4.05) ** 2) * (.64 + .36 * clamp((z + 3.7) / 6.6));
-    const left = -extent + .19 * Math.sin(lane * 7.2);
-    const right = extent - .47 + .23 * Math.cos(lane * 4.5);
+  for (const { z, segments } of seaLanes) {
     const lift = breeze ? breeze.level * clamp(1 - Math.abs(z - breeze.z) / 1.8) : 0;
 
-    for (let segment = 0; segment < 5; segment += 1) {
-      const start = left + (right - left) * segment / 5;
-      const end = left + (right - left) * (segment + 1) / 5 + .025;
+    for (const { start, end, phase, fade } of segments) {
       const bend = lift && lift * clamp(1 - Math.abs((start + end) * .5 - breeze.x) / 2.4);
-      const strength = .55 + .45 * Math.cos(lane * 1.47 + segment * .73 - time * .56);
+      const strength = .55 + .45 * Math.cos(phase - time * .56);
       const crest = (x) => {
         const currentZ = z + (.26 + .18 * bend) * Math.sin(x * 1.16 + z * .78 + time * .57)
           + .074 * Math.sin(x * 2.38 - time * .43);
         const y = waveHeight(x, currentZ, time) * (1 + .46 * bend);
         return project([x, y, currentZ]);
       };
-      const density = (.12 + .41 * strength + .13 * bend) * fade * (segment % 4 === 0 ? .63 : 1);
+      const density = (.12 + .41 * strength + .13 * bend) * fade;
       drawWaterStroke(context, start, end, 7, crest, density, 1.55 + 2.4 * strength);
     }
   }
@@ -316,7 +336,7 @@ function sampleWater(data, reflection, offset, opacity) {
   return wave + reflection.density[offset] * opacity * (1 - wave);
 }
 
-function cacheGlyphs(context, fontSize, scaleX, scaleY) {
+function cacheGlyphs(context, fontSize, scaleX, scaleY, palette) {
   const image = context.canvas;
   const cellWidth = Math.ceil(fontSize * scaleX * 1.5);
   const cellHeight = Math.ceil(fontSize * scaleY * 1.5);
@@ -334,7 +354,7 @@ function cacheGlyphs(context, fontSize, scaleX, scaleY) {
       context.fillText(glyphs[column], (column + .5) * glyphWidth, (row + .5) * glyphHeight);
     }
   });
-  return { image, cellWidth, cellHeight, glyphWidth, glyphHeight };
+  return { image, cellWidth, cellHeight, glyphWidth, glyphHeight, palette };
 }
 
 function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline, lens) {
@@ -345,7 +365,7 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
   const stride = solid.columns;
   const data = samples.data;
   const density = (offset, opacity) => solid.density[offset] || sampleWater(data, reflection, offset, opacity);
-  const { image, cellWidth, cellHeight, glyphWidth, glyphHeight } = atlas;
+  const { image, cellWidth, cellHeight, glyphWidth, glyphHeight, palette } = atlas;
   const radiusX = lens?.touch ? 96 : 84;
   const radiusY = lens?.touch ? 82 : 72;
   context.clearRect(0, 0, width, height);
@@ -426,8 +446,10 @@ function mount(holding = false) {
   let solid;
   let fixedSolid;
   let reflection;
+  let palette = currentPalette();
   let atlas;
   let samples;
+  let sampledTime;
   let visible = false;
   let paused = false;
   let reduced = motion.matches;
@@ -442,10 +464,10 @@ function mount(holding = false) {
 
   function render() {
     const time = reduced ? 0 : elapsed;
-    // A touch can refract the paused frame without restarting its water or rotor.
-    if (!paused || dirty || !samples) {
-      const sails = buildSails(reduced ? stillAngle : angle)
-        .map((face) => ({ ...face, density: shade(face) }));
+    // Theme and refraction can repaint a still frame without resampling its geometry.
+    if (!samples || sampledTime !== time) {
+      const sails = buildSails(reduced ? stillAngle : angle);
+      for (const face of sails) face.density = shade(face);
       const reflect = ([x, y, z]) => view([
         x + .073 * Math.sin(y * 7.7 - time * 1.54) + .044 * Math.sin(y * 15 + time * .71),
         -.41 * Math.max(0, y) + .34 * waveHeight(x, z, time),
@@ -457,6 +479,10 @@ function mount(holding = false) {
       sampleMesh(solid, sails, view, fixedSolid);
       sampleMesh(reflection, [...windmill, ...sails], reflect);
       samples = sampler.getImageData(0, 0, raster.width, raster.height);
+      sampledTime = time;
+    }
+    if (atlas.palette !== palette) {
+      atlas = cacheGlyphs(glyphContext, height / rows * 1.35, canvas.width / width, canvas.height / height, palette);
     }
     drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
       !reduced && lens.level > .01 ? lens : null);
@@ -473,6 +499,7 @@ function mount(holding = false) {
     rows = Math.round(columns * height / width * .90);
     raster.width = columns * 2;
     raster.height = rows * 2;
+    samples = null;
     solid = createMeshBuffer(raster.width, raster.height);
     fixedSolid = createMeshBuffer(raster.width, raster.height);
     sampleMesh(fixedSolid, windmill, view);
@@ -482,7 +509,7 @@ function mount(holding = false) {
     canvas.height = nextHeight;
     const scaleX = canvas.width / width;
     const scaleY = canvas.height / height;
-    atlas = cacheGlyphs(glyphContext, height / rows * 1.35, scaleX, scaleY);
+    atlas = cacheGlyphs(glyphContext, height / rows * 1.35, scaleX, scaleY, palette);
     context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     context.imageSmoothingEnabled = false;
     dirty = true;
@@ -581,6 +608,16 @@ function mount(holding = false) {
     reduced = event.matches;
     dirty = true;
     update();
+  }
+
+  function updateTheme() {
+    const next = currentPalette();
+    if (palette === next) return;
+    palette = next;
+    dirty = true;
+    // Paint before the browser captures the new theme for the view transition.
+    if (atlas && visible && !document.hidden && !canvas.hidden) safeRender();
+    else schedule();
   }
 
   const visibility = new IntersectionObserver(([entry]) => {
@@ -702,6 +739,7 @@ function mount(holding = false) {
     update();
   }, listener);
   document.addEventListener("visibilitychange", update, listener);
+  document.addEventListener("portfolio-theme-change", updateTheme, listener);
   motion.addEventListener("change", updateMotion);
   canvas.addEventListener("contextlost", dispose, listener);
   window.addEventListener("pagehide", (event) => {
