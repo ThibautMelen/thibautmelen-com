@@ -1,15 +1,25 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. Plain HTML, CSS and JavaScript with a custom vector illustration and self-hosted Manrope.
+Thibaut Mélen’s one-page portfolio. The HTML and CSS render the introduction immediately. The coastal scene progressively enhances a static illustration.
 
 ## Preview
 
-From the repository root, run `python3 -m http.server 8000` and open `http://localhost:8000`.
+From this checkout, run `python3 -m http.server 8062 --bind 127.0.0.1` and open `http://127.0.0.1:8062/`. The site is static and requires no build step or runtime dependencies.
 
-The repository root is the static site. No build step or runtime dependencies are required.
+- Edit the English copy and app destinations in `index.html`.
+- Edit the palette, layout, typography, and dock in `style.css`.
+- Edit the coastal model and motion in `coastal-scene.js`. The scene poster is `assets/coastal-still.svg`.
+- The preview uses locally installed Gilroy Light and SemiBold. It falls back to the system font when those faces are unavailable. Public self-hosting requires web-licensed Gilroy files.
 
-## Deploy
+## Assets
 
-GitHub Pages publishes the root of `main` on push. The site is hosted at
+The portrait is a resized copy of the supplied original. App faces come from
+[SuperNovae](https://supernovae.studio/) (Chill),
+[QR Code AI](https://qrcode-ai.com/) and [Nika](https://nika.sh/).
+The accent is SuperNovae’s primary brand blue, `#0400FF`.
+
+## Production
+
+GitHub Pages publishes the root of `main`. The production domain is
 [thibautmelen.com](https://thibautmelen.com/), with DNS managed at Scaleway.
-The `CNAME` file assigns the custom domain to this repository.
+This worktree is a local preview awaiting review.
