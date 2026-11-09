@@ -1,15 +1,16 @@
 const dock = document.querySelector(".dock");
 const links = [...dock.querySelectorAll(".dock-link")];
+const surfaces = document.querySelectorAll(".dock, .social-link");
 const motion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
 const properties = ["--dock-scale", "--dock-shift", "--dock-rise", "--dock-label-rise"];
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+let surface;
 let pointerX;
+let pointerY;
 let frame = 0;
 
-function paint() {
-  frame = 0;
+function magnifyDock() {
   // Measure the stationary link boxes, never the moving artwork inside them.
-  const bounds = dock.getBoundingClientRect();
   const tiles = links.map((link) => {
     const { left, width, height } = link.getBoundingClientRect();
     return { center: left + width / 2, width, height };
@@ -40,24 +41,41 @@ function paint() {
     link.style.setProperty("--dock-rise", rise.toFixed(2) + "px");
     link.style.setProperty("--dock-label-rise", (rise + tiles[index].height * (scale - 1)).toFixed(2) + "px");
   }
-  dock.style.setProperty("--dock-pointer", (clamp((pointerX - bounds.left) / bounds.width) * 100).toFixed(1) + "%");
-  dock.setAttribute("data-dock-hover", "");
+}
+
+function paint() {
+  frame = 0;
+  const bounds = surface.getBoundingClientRect();
+  if (surface === dock) magnifyDock();
+  surface.style.setProperty("--glass-x", (clamp((pointerX - bounds.left) / bounds.width) * 100).toFixed(1) + "%");
+  surface.style.setProperty("--glass-y", (clamp((pointerY - bounds.top) / bounds.height) * 100).toFixed(1) + "%");
+  surface.setAttribute("data-glass-hover", "");
 }
 
 function track(event) {
   if (!motion.matches || event.pointerType === "touch") return;
+  if (surface !== event.currentTarget) {
+    reset();
+    surface = event.currentTarget;
+  }
   pointerX = event.clientX;
+  pointerY = event.clientY;
   if (!frame) frame = requestAnimationFrame(paint);
 }
 
 function reset() {
   cancelAnimationFrame(frame);
   frame = 0;
-  dock.removeAttribute("data-dock-hover");
-  dock.style.removeProperty("--dock-pointer");
-  for (const link of links) {
-    for (const property of properties) link.style.removeProperty(property);
+  if (!surface) return;
+  surface.removeAttribute("data-glass-hover");
+  surface.style.removeProperty("--glass-x");
+  surface.style.removeProperty("--glass-y");
+  if (surface === dock) {
+    for (const link of links) {
+      for (const property of properties) link.style.removeProperty(property);
+    }
   }
+  surface = undefined;
 }
 
 function updateMotion() {
@@ -65,10 +83,15 @@ function updateMotion() {
   if (!motion.matches) reset();
 }
 
-dock.addEventListener("pointerenter", track);
-dock.addEventListener("pointermove", track);
-dock.addEventListener("pointerleave", reset);
-dock.addEventListener("pointercancel", reset);
+for (const element of surfaces) {
+  element.addEventListener("pointerenter", track);
+  element.addEventListener("pointermove", track);
+  for (const type of ["pointerleave", "pointercancel"]) {
+    element.addEventListener(type, () => {
+      if (surface === element) reset();
+    });
+  }
+}
 window.addEventListener("blur", reset);
 motion.addEventListener("change", updateMotion);
 updateMotion();

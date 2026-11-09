@@ -22,8 +22,6 @@
   --underline: #a4b1ea;
   --ascii-ink: #3349a6;
   --surface: #f3f5f9;
-  --surface-hover: #eef2f8;
-  --surface-pressed: #e4ebf6;
   --line-hover: #c7d1e4;
   --glass-shine: rgb(255 255 255 / 75%);
   --glass-rim: #fff;
@@ -45,8 +43,6 @@
   --underline: #6b85da;
   --ascii-ink: #a0b3fc;
   --surface: #151f34;
-  --surface-hover: #202f4a;
-  --surface-pressed: #2b3b5c;
   --line-hover: #51668c;
   --glass-shine: rgb(132 159 229 / 16%);
   --glass-rim: rgb(132 159 229 / 24%);
@@ -370,10 +366,91 @@ a:focus-visible, button:focus-visible {
 .dock-title, .social-links { margin-block-start: 1.75rem; }
 
 .dock, .social-link {
-  border: 1px solid var(--line);
-  background-color: var(--surface);
-  background-image: linear-gradient(180deg, var(--glass-shine), transparent 75%);
-  box-shadow: inset 0 1px var(--glass-rim), 0 2px 6px var(--glass-shadow);
+  --glass-body: rgb(233 243 255 / 76%);
+  --glass-hover: rgb(218 236 255 / 88%);
+  --glass-pressed: rgb(208 226 250 / 94%);
+  --glass-edge: rgb(111 145 198 / 34%);
+  --glass-sky: rgb(255 255 255 / 96%);
+  --glass-blue: rgb(116 171 240 / 27%);
+  --glass-violet: rgb(160 133 236 / 18%);
+  --glass-specular: rgb(255 255 255 / 94%);
+  --glass-moving: rgb(143 191 255 / 35%);
+  --glass-inner: rgb(78 113 175 / 15%);
+  --glass-contact: rgb(48 77 129 / 14%);
+  --glass-ambient: rgb(62 100 160 / 17%);
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--glass-edge);
+  background-color: var(--glass-body);
+  background-image:
+    radial-gradient(ellipse 96% 88% at 14% 0%, var(--glass-sky), transparent 75%),
+    radial-gradient(ellipse 91% 70% at 83% 108%, var(--glass-blue), transparent 90%),
+    radial-gradient(ellipse 50% 80% at 110% 65%, var(--glass-violet), transparent 90%);
+  box-shadow: inset 0 1px var(--glass-sky), inset 0 -2px 5px var(--glass-inner),
+    0 1px 2px var(--glass-contact), 0 6px 14px -5px var(--glass-ambient);
+}
+
+[data-theme="dark"] :is(.dock, .social-link) {
+  --glass-body: rgb(22 33 56 / 88%);
+  --glass-hover: rgb(28 47 76 / 94%);
+  --glass-pressed: rgb(15 24 43 / 96%);
+  --glass-edge: rgb(116 151 218 / 35%);
+  --glass-sky: rgb(171 204 255 / 30%);
+  --glass-blue: rgb(79 130 246 / 33%);
+  --glass-violet: rgb(158 122 246 / 23%);
+  --glass-specular: rgb(206 229 255 / 85%);
+  --glass-moving: rgb(135 191 255 / 34%);
+  --glass-inner: rgb(3 8 23 / 56%);
+  --glass-contact: rgb(1 4 12 / 45%);
+  --glass-ambient: rgb(1 5 16 / 72%);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .dock, .social-link { backdrop-filter: blur(12px) saturate(1.35); }
+}
+
+.dock::before, .social-link::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse var(--glass-spot, 3rem) 64% at var(--glass-x, 50%) var(--glass-y, 15%), var(--glass-moving), transparent 95%),
+    radial-gradient(ellipse var(--glass-spot, 3rem) .6rem at var(--glass-x, 50%) 96%, var(--glass-blue), transparent 92%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@supports (mask-composite: exclude) {
+  .dock::after, .social-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background:
+      radial-gradient(ellipse var(--glass-spot, 3rem) 70% at var(--glass-x, 22%) var(--glass-y, 10%), var(--glass-specular), transparent),
+      linear-gradient(148deg, var(--glass-sky) 8%, transparent 48%, var(--glass-blue) 76%, var(--glass-violet));
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: .66;
+    pointer-events: none;
+  }
+}
+
+.social-link:is(:hover, :focus-visible, :active, [data-pressed])::before { opacity: .7; }
+.social-link:is(:hover, :focus-visible, :active, [data-pressed])::after { opacity: 1; }
+
+@media (forced-colors: active) {
+  .dock, .social-link {
+    background: Canvas;
+    border-color: ButtonBorder;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .dock::before, .dock::after, .social-link::before, .social-link::after { display: none; }
 }
 
 .social-primary, .social-secondary {
@@ -426,12 +503,15 @@ a:focus-visible, button:focus-visible {
   transition: transform 170ms ease, opacity 170ms ease;
 }
 
-.social-link:hover {
-  background-color: var(--surface-hover);
+.social-link:is(:hover, :focus-visible) {
+  background-color: var(--glass-hover);
   border-color: var(--line-hover);
 }
 
-.social-link:is(:active, [data-pressed]) { background-color: var(--surface-pressed); }
+.social-link:is(:active, [data-pressed]) {
+  background-color: var(--glass-pressed);
+  box-shadow: inset 0 2px 6px var(--glass-inner), inset 0 -1px var(--glass-sky), 0 1px 2px var(--glass-contact);
+}
 
 .linkedin-mark { color: #0a66c2; }
 
@@ -556,27 +636,11 @@ a:focus-visible, button:focus-visible {
 }
 
 .dock {
-  --dock-glint: rgb(105 143 236 / 38%);
-  position: relative;
-  isolation: isolate;
+  --glass-spot: 4.2rem;
   width: min(100%, 16.5rem);
   margin-block-start: 2.25rem;
   padding: .625rem;
   border-radius: 1.125rem;
-}
-
-[data-theme="dark"] .dock { --dock-glint: rgb(149 186 255 / 58%); }
-
-.dock::before {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: inherit;
-  background:
-    radial-gradient(ellipse 2.6rem .65rem at var(--dock-pointer, 50%) 3%, var(--dock-glint), transparent),
-    radial-gradient(ellipse 3rem .85rem at var(--dock-pointer, 50%) 96%, var(--dock-glint), transparent);
-  opacity: 0;
-  pointer-events: none;
 }
 
 .dock-apps {
@@ -734,8 +798,11 @@ a:focus-visible, button:focus-visible {
   .arrival-colors > span { background-position: center; animation-name: spectrum-warm; }
   .arrival-colors::after { background-position: center bottom; animation-name: spectrum-rose; }
 
-  .dock::before, .dock-tile::after { transition: opacity 160ms ease; }
-  .dock[data-dock-hover]::before { opacity: 1; }
+  .dock::before, .dock::after, .social-link::before, .social-link::after, .dock-tile::after {
+    transition: opacity 160ms ease;
+  }
+  :is(.dock, .social-link)[data-glass-hover]::before,
+  :is(.dock, .social-link)[data-glass-hover]::after { opacity: 1; }
 
   .dock-tile {
     transform: translate3d(var(--dock-shift, 0px), calc(var(--dock-drop, 0px) - var(--dock-rise, 0px)), 0)
