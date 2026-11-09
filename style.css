@@ -317,11 +317,34 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .identity, .pitch > span, .positioning, .background {
+    animation: intro-settle 520ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+
+  .identity { animation-delay: 70ms; }
+
+  .pitch > span {
+    --intro-rise: 10px;
+    animation-duration: 600ms;
+    animation-delay: 130ms;
+  }
+
+  .pitch > span + span { animation-delay: 200ms; }
+  .positioning { animation-delay: 255ms; }
+  .background { animation-delay: 330ms; }
+
   .dock-link img { transition: transform 240ms cubic-bezier(.2, .75, .3, 1); }
 
   .dock-link:is(:active, [data-pressed]) img {
     transform: scale(.94);
     transition-duration: 90ms;
+  }
+}
+
+@keyframes intro-settle {
+  from {
+    opacity: .78;
+    transform: translateY(var(--intro-rise, 5px));
   }
 }
 

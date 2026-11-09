@@ -9,6 +9,7 @@ const turn = Math.PI * 2;
 const ink = "#091887";
 const waterInk = "#2249cf";
 const glyphs = ".:~-=+*x%#@";
+const revealDuration = .9;
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 
@@ -280,6 +281,7 @@ function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline
   const stepY = height / rows;
   const stride = solid.columns;
   const data = samples.data;
+  const revealing = reveal < 1;
   const density = (offset, opacity) => solid.density[offset] || sampleWater(data, reflection, offset, opacity);
   context.clearRect(0, 0, width, height);
   context.font = `500 ${stepY * 1.35}px ui-monospace, Menlo, monospace`;
@@ -302,9 +304,14 @@ function drawGlyphs(context, samples, solid, reflection, reveal, time, waterline
         + solid.density[offset + stride] + solid.density[offset + stride + 1] > .16;
       const x = (column + .5) * stepX;
       const index = Math.min(glyphs.length - 1, Math.floor(tone * (hasSolid ? 13.1 : 12.1)));
-      const wave = .67 - y / height * .59 + x / width * .28;
-      const arrive = clamp((reveal - wave) * 3.5);
-      const sheen = reveal < 1 ? .09 * clamp(1 - Math.abs(reveal - wave - .18) * 6) : 0;
+      let arrive = 1;
+      let sheen = 0;
+      if (revealing) {
+        const wave = .60 - y / height * .54 + x / width * .14;
+        const progress = clamp((reveal - wave) / .26);
+        arrive = progress * progress * (3 - 2 * progress);
+        sheen = .28 * arrive * (1 - arrive);
+      }
       context.fillStyle = hasSolid ? ink : waterInk;
       context.globalAlpha = clamp(.16 + tone * 1.49 + sheen, 0, .99)
         * (.32 + .68 * arrive) * edgeFade;
@@ -348,7 +355,7 @@ function mount() {
     drawSea(sampler, view, time);
     sampleMesh(solid, model, view);
     sampleMesh(reflection, model, reflect);
-    const reveal = motion.matches ? 1 : clamp(time / 1.13);
+    const reveal = motion.matches ? 1 : clamp(time / revealDuration);
     drawGlyphs(context, sampler.getImageData(0, 0, raster.width, raster.height),
       solid, reflection, reveal, time, view([0, 0, 0])[1]);
   }
