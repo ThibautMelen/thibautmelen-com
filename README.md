@@ -1,6 +1,6 @@
 # thibautmelen-com
 
-Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. The ASCII windmill animates in view, has a pause control, and stays still with reduced motion enabled.
+Thibaut Mélen’s one-page portfolio. HTML and CSS render the introduction and a dock with four app links. The ASCII windmill animates in view, can be paused by activating the illustration, and stays still with reduced motion enabled.
 
 ## Preview
 

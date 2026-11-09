@@ -15,7 +15,6 @@
 :root {
   color-scheme: light;
   --supernovae-blue: #0400ff;
-  --coastal-blue: #2b36af;
   --ink: #161a23;
   --muted: #50596b;
   --line: #e0e5ef;
@@ -47,7 +46,7 @@ a:focus-visible, button:focus-visible {
   position: relative;
   inset-inline-start: clamp(.5rem, 50vw - 14.5rem, 4rem);
   width: min(100%, 27.5rem);
-  margin: 0 auto 1.5rem;
+  margin: 0 auto 1.125rem;
 }
 
 .coastal-scene {
@@ -71,29 +70,21 @@ a:focus-visible, button:focus-visible {
 
 .scene-toggle {
   position: absolute;
-  inset-inline-end: 0;
-  inset-block-end: 0;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: .75rem;
   background: transparent;
-  color: var(--muted);
   cursor: pointer;
 }
-
-.scene-toggle:hover { background: #f3f5f9; }
-.scene-toggle[hidden], .scene-play, .scene-toggle[data-paused] .scene-pause { display: none; }
-.scene-toggle[data-paused] .scene-play { display: block; }
 
 .identity {
   display: flex;
   align-items: center;
   gap: .75rem;
-  margin-block-end: 1.75rem;
+  margin-block-end: 2.125rem;
 }
 
 .portrait {
@@ -107,7 +98,7 @@ a:focus-visible, button:focus-visible {
   box-shadow: 0 0 0 1px rgb(22 26 35 / 7%);
 }
 
-.identity-name {
+.identity-name, .dock-title {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 600;
@@ -124,21 +115,7 @@ a:focus-visible, button:focus-visible {
   text-wrap: balance;
 }
 
-.pitch span, .positioning span { display: block; }
-
-.positioning {
-  margin: 1.25rem 0 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.positioning span {
-  margin-top: .25rem;
-  color: var(--coastal-blue);
-  font-size: .9375rem;
-  line-height: 1.4;
-}
+.pitch span { display: block; }
 
 .background, .expertise-list {
   font-size: 1.0625rem;
@@ -164,11 +141,12 @@ a:focus-visible, button:focus-visible {
 
 .background a:hover { color: var(--supernovae-blue); }
 
+.dock-title, .dock, .social-links { margin-block-start: 1.75rem; }
+
 .social-links {
   display: flex;
   flex-wrap: wrap;
   gap: .875rem;
-  margin-top: 1.5rem;
 }
 
 .social-link {
@@ -260,7 +238,6 @@ a:focus-visible, button:focus-visible {
 
 .dock {
   width: min(100%, 16.5rem);
-  margin-top: clamp(2.5rem, 4.5vw, 3rem);
   padding: .625rem;
   border: 1px solid var(--line);
   border-radius: 1.125rem;
@@ -296,16 +273,17 @@ a:focus-visible, button:focus-visible {
 
 .dock-label {
   position: absolute;
-  bottom: calc(100% + .625rem);
+  bottom: calc(100% + .5rem);
   left: 50%;
   display: none;
   transform: translateX(-50%);
-  padding: .3rem .6rem;
+  padding: .25rem .5rem;
   border-radius: .5rem;
   color: var(--white);
   background: var(--ink);
   font-size: .8rem;
   font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -317,7 +295,7 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .identity, .pitch > span, .positioning, .background {
+  .identity, .pitch > span, .background {
     animation: intro-settle 520ms cubic-bezier(.22, 1, .36, 1) backwards;
   }
 
@@ -330,8 +308,7 @@ a:focus-visible, button:focus-visible {
   }
 
   .pitch > span + span { animation-delay: 200ms; }
-  .positioning { animation-delay: 255ms; }
-  .background { animation-delay: 330ms; }
+  .background { animation-delay: 260ms; }
 
   .dock-link img { transition: transform 240ms cubic-bezier(.2, .75, .3, 1); }
 
@@ -357,7 +334,7 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (max-width: 31rem) {
-  .scene { margin-bottom: 1.125rem; }
+  .scene { margin-bottom: .75rem; }
 }
 
 @media (max-width: 22rem) {

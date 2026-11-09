@@ -406,8 +406,9 @@ function mount() {
     previous = null;
     if (events.signal.aborted) return;
     toggle.hidden = motion.matches;
-    toggle.toggleAttribute("data-paused", paused);
-    toggle.setAttribute("aria-label", paused ? "Resume windmill animation" : "Pause windmill animation");
+    const action = paused ? "Resume windmill animation" : "Pause windmill animation";
+    toggle.setAttribute("aria-label", action);
+    toggle.title = action;
     if (!visible || document.hidden) return;
     if (motion.matches || paused) {
       safeRender();
