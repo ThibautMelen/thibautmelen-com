@@ -4,7 +4,7 @@ const lifted = 2;
 const highlightNames = ["", "stellar-letter-carried", "stellar-letter-lifted"];
 const flecks = ".:;~+x";
 const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-const firstLaunch = .28;
+const firstLaunch = .60;
 const lastLaunch = 9.6;
 const captureEnd = 11.68;
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -45,7 +45,11 @@ function pullAt(seconds) {
   return .34 * ease((seconds - .04) / 1.45) + .66 * clamp(seconds / 10.4) ** .87;
 }
 
-function prepareBlock(letters, sink, maxReach, index) {
+function pullBlockAt(block, seconds, pull = pullAt(seconds)) {
+  return pull * ease((seconds - block.arrival) / .78);
+}
+
+function prepareBlock(letters, sink, maxReach, index, arrivalAt) {
   let x = 0;
   let y = 0;
   for (const letter of letters) {
@@ -67,10 +71,13 @@ function prepareBlock(letters, sink, maxReach, index) {
   const b = (along - across) * nx * ny - shear * ny * ny;
   const c = (along - across) * nx * ny + shear * nx * nx;
   const d = along * ny * ny + across * nx * nx + shear * nx * ny;
-  return { a, b, c, d, reach, tx: nx * reach - a * x - c * y, ty: ny * reach - b * x - d * y, routes: [] };
+  return {
+    a, b, c, d, reach, tx: nx * reach - a * x - c * y, ty: ny * reach - b * x - d * y,
+    arrival: arrivalAt(x, y), routes: [],
+  };
 }
 
-export function prepareStellarLetters({ letters, width, sink, tints, dark }) {
+export function prepareStellarLetters({ letters, width, sink, tints, dark, gravity }) {
   const routes = [];
   const blocks = [];
   const fragments = [];
@@ -85,10 +92,12 @@ export function prepareStellarLetters({ letters, width, sink, tints, dark }) {
     if (block) block.push(letter);
     else sourceBlocks.set(letter.block, [letter]);
   }
+  const { onset, duration, origin, span } = gravity;
+  const arrivalAt = (x, y) => onset + duration * clamp((Math.hypot(x - sink.x, (y - sink.y) / .64) - origin) / span);
   const candidates = [];
   const compact = width < 600;
   for (const blockLetters of sourceBlocks.values()) {
-    const block = prepareBlock(blockLetters, sink, compact ? 86 : 156, blocks.length);
+    const block = prepareBlock(blockLetters, sink, compact ? 86 : 156, blocks.length, arrivalAt);
     blocks.push(block);
     for (let index = blockLetters.length - 1; index > 0; index--) {
       const other = Math.floor(Math.random() * (index + 1));
@@ -96,29 +105,32 @@ export function prepareStellarLetters({ letters, width, sink, tints, dark }) {
     }
     const bearing = Math.random() * Math.PI * 2;
     for (let index = 0; index < blockLetters.length; index++) {
+      const letter = blockLetters[index];
+      const arrival = arrivalAt(letter.x, letter.y);
+      const beat = (index + Math.random() * .72) / blockLetters.length;
       candidates.push({
-        block,
-        letter: blockLetters[index],
-        beat: (index + Math.random() * .72) / blockLetters.length,
+        block, letter, arrival,
+        beat: .76 * beat + .24 * (arrival - onset) / duration,
         bearing: bearing + index * goldenAngle + (Math.random() - .5) * .56,
       });
     }
   }
-  // Interleave progress from each text block so the first flights leave only a few gaps.
+  // Stagger across blocks, with the advancing field reaching nearby letters first.
   candidates.sort((a, b) => a.beat - b.beat);
   const spread = compact ? 53 : 96;
   const lastIndex = Math.max(1, candidates.length - 1);
   const fragmentStride = Math.max(1, Math.ceil(candidates.length / (compact ? 24 : 40)));
   for (let index = 0; index < candidates.length; index++) {
-    const { block, letter, bearing } = candidates[index];
+    const { block, letter, arrival, bearing } = candidates[index];
     const jitter = index > 0 && index < lastIndex ? Math.random() * .72 : 0;
     const beat = ((index + jitter) / lastIndex) ** .80;
-    const delay = firstLaunch + (lastLaunch - firstLaunch) * beat;
+    const launch = Math.max(firstLaunch, arrival + .10);
+    const delay = launch + (lastLaunch - launch) * beat;
     const reach = 12 + spread * (.28 + .72 * Math.random()) + letter.size * .30;
     const tint = tints[Math.floor(Math.random() * tints.length)];
     const route = {
       block, letter, delay, shade: native,
-      launchPull: pullAt(delay),
+      launchPull: pullBlockAt(block, delay),
       driftX: block.a * letter.x + block.c * letter.y + block.tx,
       driftY: block.b * letter.x + block.d * letter.y + block.ty,
       duration: Math.min(captureEnd - delay, 1.66 + Math.random() * .76),
@@ -171,22 +183,23 @@ function deformType(context, block, pull, tx, ty) {
   context.transform(1 + block.a * pull, block.b * pull, block.c * pull, 1 + block.d * pull, tx, ty);
 }
 
-function paintAttached(context, scene, pull, cue) {
+function paintAttached(context, scene, { age: seconds, restore }) {
   const { blocks, groups, flights } = scene;
+  const commonPull = pullAt(seconds);
+  const returning = restore * 1.30;
   flights.length = 0;
   for (const block of blocks) {
+    const pull = pullBlockAt(block, seconds, commonPull) * (1 - restore);
+    block.pull = pull;
     const displaced = pull * block.reach > .55;
-    if (displaced) {
-      context.save();
-      deformType(context, block, pull, block.tx * pull, block.ty * pull);
-    }
+    let drawing = false;
     let font;
     let fill;
     let stroke;
     let strokeInk;
     for (const route of block.routes) {
-      const returnAge = clamp(cue.restore * 1.30 - route.returnDelay);
-      const age = clamp((cue.age - route.delay) / route.duration) * (1 - returnAge);
+      const returnAge = clamp(returning - route.returnDelay);
+      const age = clamp((seconds - route.delay) / route.duration) * (1 - returnAge);
       if (age > 0) {
         shadeSource(groups, route, lifted);
         if (age < 1) {
@@ -197,6 +210,11 @@ function paintAttached(context, scene, pull, cue) {
       }
       shadeSource(groups, route, displaced ? carried : native);
       if (!displaced) continue;
+      if (!drawing) {
+        context.save();
+        deformType(context, block, pull, block.tx * pull, block.ty * pull);
+        drawing = true;
+      }
       const { letter } = route;
       const ink = letter.fill || letter.ink;
       if (font !== letter.font) context.font = font = letter.font;
@@ -209,7 +227,7 @@ function paintAttached(context, scene, pull, cue) {
         context.strokeText(letter.glyph, letter.x, letter.y);
       }
     }
-    if (displaced) context.restore();
+    if (drawing) context.restore();
   }
 }
 
@@ -230,14 +248,13 @@ function paintFragments(context, scene, pop, progress) {
 export function paintStellarLetters(context, scene, progress, cue) {
   const { routes, flights, sink, dark, point } = scene;
   if (!routes.length || !cue) return;
-  const pull = pullAt(cue.age) * (1 - cue.restore);
   context.save();
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.globalAlpha = 1;
-  paintAttached(context, scene, pull, cue);
+  paintAttached(context, scene, cue);
   for (const route of flights) {
-    const age = route.flightAge;
+    const { flightAge: age, block: { pull } } = route;
     const opacity = 1 - ease((age - .80) / .20);
     if (opacity < .025) continue;
 

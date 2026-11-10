@@ -76,11 +76,21 @@ export function traceArrival(entrance, sweep) {
   const released = [];
   const materialEdges = new Map();
   let nameWash;
+  let portraitPop;
   const viewportHeight = innerHeight;
   const halfWidth = innerWidth / 2;
   const skew = crestMatrix?.a ? -crestMatrix.b / crestMatrix.a : Math.tan(4 * Math.PI / 180);
   // Allow for the highest point of the crest and its feather when mounting late.
   const curtainTop = curtain.getBoundingClientRect().top;
+  const feather = curtain.querySelector(".arrival-cover-feather");
+  const coverMatrix = feather?.ownerSVGElement.getScreenCTM();
+  const left = Number(feather?.getAttribute("x"));
+  const right = left + Number(feather?.getAttribute("width"));
+  const top = Number(feather?.getAttribute("y"));
+  const featherTop = coverMatrix
+    ? Math.min(new DOMPoint(left, top).matrixTransform(coverMatrix).y,
+      new DOMPoint(right, top).matrixTransform(coverMatrix).y) - curtainTop
+    : -Infinity;
   const openingEdge = curtainTop - halfWidth * skew - viewportHeight * .045 - 16;
   const crestOffset = (x) => crestMatrix
     ? crestHeight(crest, crestMatrix, crestLength, x) - curtainTop
@@ -95,16 +105,19 @@ export function traceArrival(entrance, sweep) {
       continue;
     }
     if (controlFilter && node.matches(controlTargets)) {
+      // The cover is still opaque above the feather. Arm the expensive SVG
+      // graph just ahead of its earliest possible contact, including its bleed.
+      const armEdge = bottom - featherTop + height * .45 + 32;
       if (node.matches(".portrait-lens")) {
         controls.set(node, {
           // Start the soft mask just before the crest reaches the bottom of the lens.
-          start: bottom - offset + height * .34, distance: height * 1.65, film: node.parentElement,
+          start: bottom - offset + height * .34, distance: height * 1.65, armEdge, film: node.parentElement,
         });
         continue;
       }
       const start = bottom - offset - viewportHeight * .035;
       const distance = Math.min(viewportHeight * .38, start + viewportHeight * .44);
-      if (distance > 0) controls.set(node, { start, distance });
+      if (distance > 0) controls.set(node, { start, distance, armEdge });
       continue;
     }
     if (supportsMaterial && node.matches(materialTargets)) {
@@ -116,26 +129,36 @@ export function traceArrival(entrance, sweep) {
     visible.set(node, Math.max(0, top) - washTail);
   }
   // Measure every target before adding filters or classes that invalidate styles.
-  let controlIndex = 0;
-  for (const [node, control] of controls) {
-    controls.set(node, prepareControl(controlFilter, node, controlIndex++, control));
-  }
   const materials = [...materialEdges.keys()];
   nameWash?.node.classList.add("arrival-material");
   for (const node of materials) node.classList.add("arrival-material");
   for (const node of visible.keys()) node.classList.add("arrival-inked");
 
   const sweepEnd = sweep.effect.getComputedTiming().endTime;
+  let controlIndex = 0;
   let frame;
   function paint() {
     const edge = curtain.getBoundingClientRect().top;
-    for (const [node, control] of controls) {
+    for (const [node, pending] of controls) {
+      let control = pending;
+      if (!control.filter) {
+        if (edge > control.armEdge) continue;
+        control = prepareControl(controlFilter, node, controlIndex++, control);
+        controls.set(node, control);
+      }
       const { front, start, distance, film } = control;
       if (edge >= start) continue;
       const progress = (start - edge) / distance;
       if (progress >= 1) {
         settleControl(node, control);
         controls.delete(node);
+        const remaining = sweepEnd - sweep.currentTime - 24;
+        if (film && remaining >= 170 && node.querySelector(".portrait")?.naturalWidth) {
+          // Rebound only after the moving mask has restored the photograph.
+          portraitPop = film;
+          film.style.setProperty("--arrival-portrait-pop-time", `${Math.min(380, remaining)}ms`);
+          film.setAttribute("data-arrival-portrait-pop", "");
+        }
       } else {
         front.setAttribute("y", (1.43 - progress * 2.45).toFixed(4));
         film?.style.setProperty("--arrival-portrait-shine", Math.sin(progress * Math.PI).toFixed(3));
@@ -175,7 +198,13 @@ export function traceArrival(entrance, sweep) {
   return () => {
     cancelAnimationFrame(frame);
     if (nameWash) settleName(nameWash.node);
-    for (const [node, control] of controls) settleControl(node, control);
+    if (portraitPop) {
+      portraitPop.removeAttribute("data-arrival-portrait-pop");
+      portraitPop.style.removeProperty("--arrival-portrait-pop-time");
+    }
+    for (const [node, control] of controls) {
+      if (control.filter) settleControl(node, control);
+    }
     for (const node of visible.keys()) node.classList.remove("arrival-inked");
     for (const node of released) node.classList.remove("arrival-released");
     for (const node of materials) {

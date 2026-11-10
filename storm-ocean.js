@@ -78,6 +78,21 @@ function triangle(buffer, a, b, c, tone, foam, crest = false) {
   }
 }
 
+function makeRipples(columns, rows) {
+  // The spatial ripples stay fixed while the wave phase travels through them.
+  const ripples = new Float64Array(columns * rows * 2);
+  for (let row = 0; row < rows; row += 1) {
+    const y = (row + .5) / rows;
+    for (let column = 0; column < columns; column += 1) {
+      const x = (column + .5) / columns;
+      const offset = (row * columns + column) * 2;
+      ripples[offset] = 1.8 * Math.sin(24 * x - 17 * y);
+      ripples[offset + 1] = 1.6 * Math.sin(20 * x - 6 * y);
+    }
+  }
+  return ripples;
+}
+
 function makeBuffer(columns, rows) {
   const width = columns * 2;
   const height = rows * 2;
@@ -90,6 +105,7 @@ function makeBuffer(columns, rows) {
     crest: new Uint8Array(width * height),
     splash: new Float32Array(columns * rows),
     splashDepth: new Float32Array(columns * rows),
+    ripples: makeRipples(columns, rows),
     sections: Array.from({ length: 2 }, () => nearProfile.map(() => [0, 0, 0])),
   };
 }
@@ -283,6 +299,7 @@ function rasterOcean(buffer, columns, rows, aspect, time, bleed = false) {
 
 function oceanCells(buffer, columns, rows, aspect, time, paint, field, bleed = false) {
   const { splash, barrel } = field ?? rasterOcean(buffer, columns, rows, aspect, time, bleed);
+  const { ripples } = buffer;
   for (let row = 0; row < rows; row += 1) {
     const y = (row + .5) / rows;
     const floor = smooth((.995 - y) / .19);
@@ -304,8 +321,8 @@ function oceanCells(buffer, columns, rows, aspect, time, paint, field, bleed = f
       const x = (column + .5) / columns;
       const frameFade = bleed ? 1 : smooth(x / .19) * smooth((1 - x) / .24) * floor;
       const edgeFade = frameFade * (.55 + .45 * Math.max(sky, crest * .43));
-      const current = .5 + .5 * Math.sin(6.8 * x + 7.3 * y - time * .81 + 1.8 * Math.sin(24 * x - 17 * y));
-      const ribbon = .5 + .5 * Math.sin(55 * y + 18 * x + time * .94 + 1.6 * Math.sin(20 * x - 6 * y));
+      const current = .5 + .5 * Math.sin(6.8 * x + 7.3 * y - time * .81 + ripples[particle * 2]);
+      const ribbon = .5 + .5 * Math.sin(55 * y + 18 * x + time * .94 + ripples[particle * 2 + 1]);
       const body = tone * (.49 + .51 * ribbon) * (.63 + .37 * current);
       const breaking = Math.max(foam, spray);
       if (crest < .25 && breaking < .38 && (body < .105 || (ribbon < .29 && tone < .49))) continue;

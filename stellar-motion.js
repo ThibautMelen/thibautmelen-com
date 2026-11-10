@@ -299,14 +299,15 @@ function prepareArtwork(anchor, sink) {
 
 function distortArtwork(anchors, cue, clock) {
   const draw = clamp((cue.age - .25) / (holeDuration / 1000 - .25));
-  const collapse = cue.collapse ?? 0;
+  const collapse = cue.collapse;
   const dissolved = smooth((collapse - .18) / .78);
   for (const { element, artwork, pose, tide } of anchors) {
     const { dx, dy, phase, radius, opacity, left, right, top, bottom } = tide;
     const direction = Math.cos(phase);
     const swell = Math.sin(clock * 1.9 + phase);
     const curl = Math.cos(clock * 2.35 + phase * 2);
-    const pull = (artwork ? draw ** .82 : smooth((draw - .12) / .88)) * (1 - cue.restore);
+    const grip = smooth((cue.reach - radius + 30) / 136);
+    const pull = (artwork ? draw ** .82 * grip : smooth((draw - .12) / .88)) * (1 - cue.restore);
     const tension = pull * (artwork ? 1 - .72 * collapse : 1 - smooth((pull - .72) / .28));
     const turn = artwork ? Math.sin(Math.PI * pull) * (.125 + .035 * curl) * (1 - collapse)
       : tension * (.045 + .045 * curl);
@@ -398,10 +399,13 @@ function collectGlassSurfaces(anchors) {
   return shells;
 }
 
-function prepareField({ paintStellarField, prepareStellarField }, appearance, sink, anchors, letters) {
+function prepareField({ paintStellarField, prepareStellarField }, appearance, state) {
   const surface = surfaceFor(root);
   if (!surface) return null;
   const { canvas, context } = surface;
+  const { center: sink } = state.local;
+  const anchors = collectGravityTargets();
+  const letters = collectStellarLetters();
   const width = innerWidth;
   const height = innerHeight;
   const scale = Math.min(1, 1120 / width, 880 / height);
@@ -410,9 +414,12 @@ function prepareField({ paintStellarField, prepareStellarField }, appearance, si
   context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
   const rail = introduction?.getBoundingClientRect();
   const scene = prepareStellarField({
-    ...appearance, width, height, sink, rail, anchors, letters,
+    ...appearance, width, height, sink, rail, anchors, letters, gravity: state.gravity,
     appIcons: collectAppIcons(), glassSurfaces: collectGlassSurfaces(anchors),
   });
+  state.artwork = anchors;
+  for (const anchor of anchors) prepareArtwork(anchor, sink);
+  canvas.hidden = false;
   return { ...surface, draw: paintStellarField, scene, nextFrame: 0, paintCost: 0, relaxUntil: 0 };
 }
 
@@ -502,10 +509,15 @@ function advanceStudio(now) {
   cue.restore = smooth(state.recovery);
   const held = state.held / holeDuration;
   const engagement = 1 - cue.restore;
+  const { onset, duration, origin, span } = state.gravity;
+  cue.grip = clamp((cue.age - onset) / duration);
+  cue.reach = origin + span * cue.grip;
   cue.collapse = smooth((cue.age - 7.9) / 3.9) * engagement;
   cue.growth = (.48 * held ** 1.16 + .52 * smooth((held - .49) / .51)) * engagement;
-  cue.spin = (cue.spin ?? 0) + elapsed / 1000 * (.68 + 1.44 * cue.growth + 1.36 * cue.collapse);
   cue.pop = state.popElapsed < 0 ? -1 : state.popElapsed / popDuration;
+  cue.tension = smooth((cue.age - 10.75) / 1.05) * engagement * (1 - smooth(cue.pop / .22));
+  const rotation = (.68 + 1.44 * cue.growth + 1.36 * cue.collapse) * (1 - .44 * cue.tension);
+  cue.spin = (cue.spin ?? 0) + elapsed / 1000 * rotation;
   const shock = clamp((cue.pop - .075) / .925);
   cue.front = 70 + (state.releaseReach * 1.06 - 70) * (1 - (1 - shock) ** 1.62);
   cue.impulse = smooth(shock / .12) * (1 - smooth((shock - .24) / .76));
@@ -524,7 +536,7 @@ function paint(now) {
     stop();
     return;
   }
-  const { local, field, started, cue } = active;
+  const { local, started, cue } = active;
   const studioScene = local.target === studio;
   const progress = studioScene ? advanceStudio(now) : Math.min(1, (now - started) / novaDuration);
   if (studioScene ? active.recovery === 1 : progress >= 1) {
@@ -534,6 +546,12 @@ function paint(now) {
     return;
   }
   try {
+    // Let the first visible frames belong to the core before measuring the page.
+    if (active.openField && cue.grip > 0 && active.direction > 0 && cue.restore === 0) {
+      active.field = active.openField();
+      active.openField = undefined;
+    }
+    const field = active.field;
     const updateField = field && now + 1.5 >= field.nextFrame;
     const fieldStarted = updateField ? performance.now() : 0;
     if (updateField) {
@@ -600,28 +618,22 @@ async function play(target, requirePresence = true) {
     const started = performance.now();
     const labelRoom = 2 * Math.min(local.center.x, innerWidth - local.center.x) - 24;
     const labelExpansion = Math.max(0, Math.min(.84, labelRoom / local.scene.linkWidth - 1));
-    active = {
+    const releaseReach = Math.hypot(
+      Math.max(local.center.x, innerWidth - local.center.x),
+      Math.max(local.center.y, innerHeight - local.center.y) / .64,
+    );
+    const gravity = { onset: .42, duration: 2.13, origin: 72, span: Math.max(1, releaseReach - 72) };
+    const state = active = {
       local, field: null, artwork: [], started, last: started, direction: 1,
-      held: 0, clock: 0, popElapsed: -1, recovery: 0, labelExpansion, cue: {},
-      releaseReach: Math.hypot(
-        Math.max(local.center.x, innerWidth - local.center.x),
-        Math.max(local.center.y, innerHeight - local.center.y) / .64,
-      ),
+      held: 0, clock: 0, popElapsed: -1, recovery: 0, labelExpansion, cue: {}, releaseReach, gravity,
     };
     if (!exploding) {
       document.dispatchEvent(new Event("portfolio-stellar-will-start"));
       root.setAttribute("data-stellar-wave", "");
-      const anchors = collectGravityTargets();
-      active.field = prepareField(art, appearance, local.center, anchors, collectStellarLetters());
-      if (active.field) {
-        active.artwork = anchors;
-        for (const anchor of anchors) prepareArtwork(anchor, local.center);
-      }
-      active.started = active.last = performance.now();
+      state.openField = () => prepareField(art, appearance, state);
     }
     target.setAttribute("data-stellar-active", "");
     local.canvas.hidden = false;
-    if (active.field) active.field.canvas.hidden = false;
     root.style.setProperty("--stellar-duration", `${duration}ms`);
     layer.hidden = false;
     frame = requestAnimationFrame(paint);

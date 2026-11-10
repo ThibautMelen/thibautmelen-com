@@ -1593,14 +1593,17 @@ a:focus-visible, button:focus-visible {
     -webkit-text-stroke: calc(.55px * (1 - var(--material-settle)) + var(--stroke) * var(--material-settle)) var(--material-edge);
   }
 
-  [data-arrival] .portrait-lens.arrival-inked + .portrait-pop {
+  [data-arrival] :is(.portrait-lens.arrival-inked + .portrait-pop, [data-arrival-portrait-pop] .portrait-pop) {
     position: absolute;
     inset: calc(-1 * var(--avatar-rim));
     z-index: 1;
     display: block;
-    opacity: var(--arrival-portrait-shine, 0);
-    scale: calc(1.04 + .12 * var(--arrival-portrait-shine, 0));
     pointer-events: none;
+  }
+
+  [data-arrival] .portrait-lens.arrival-inked + .portrait-pop {
+    opacity: calc(.52 * var(--arrival-portrait-shine, 0));
+    scale: 1.045;
   }
 
   .portrait-pop::before, .portrait-pop::after {
@@ -1621,10 +1624,43 @@ a:focus-visible, button:focus-visible {
     inset: calc(50% - 1px) auto auto calc(50% - 1px);
     width: 2px;
     height: 2px;
-    opacity: .66;
+    opacity: 0;
     box-shadow: -22px -14px #44b4ee, -9px -27px #8a8ff7, 17px -22px #b181f5,
       26px -5px #ec85cc, 21px 15px #f69c99, 3px 26px #b381e8,
       -16px 21px #7c9af9, -26px 4px #55c5dd;
+  }
+
+  [data-arrival] [data-arrival-portrait-pop] .portrait-lens {
+    animation: portrait-lens-pop var(--arrival-portrait-pop-time) ease-out both;
+  }
+
+  [data-arrival] [data-arrival-portrait-pop] .portrait-pop::before {
+    animation: portrait-pop-wave var(--arrival-portrait-pop-time) ease-out both;
+  }
+
+  [data-arrival] [data-arrival-portrait-pop] .portrait-pop::after {
+    animation: portrait-pop-grains var(--arrival-portrait-pop-time) ease-out both;
+  }
+
+  @keyframes portrait-lens-pop {
+    0%, 100% { scale: 1; }
+    28% { scale: 1.16 1.12; }
+    58% { scale: .976 .985; }
+    80% { scale: 1.023 1.017; }
+  }
+
+  @keyframes portrait-pop-wave {
+    0% { opacity: .08; scale: 1.03; }
+    27% { opacity: .86; scale: 1.14; }
+    62% { opacity: .29; scale: 1.37; }
+    100% { opacity: 0; scale: 1.54; }
+  }
+
+  @keyframes portrait-pop-grains {
+    0% { opacity: 0; scale: .97; rotate: -5deg; }
+    34% { opacity: .83; }
+    65% { opacity: .38; }
+    100% { opacity: 0; scale: 1.59; rotate: 13deg; }
   }
 
   @keyframes arrival-release {
