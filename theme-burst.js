@@ -1,8 +1,10 @@
-import { currentPalette } from "./ascii-refraction.js";
-
 const duration = 850;
 const turn = Math.PI * 2;
 const symbols = ".:~-=+*x<>%";
+const ink = {
+  light: ["#486ee5", "#258fae", "#7764d7", "#a15cbb", "#b96a74", "#c4824e"],
+  dark: ["#82a7ff", "#73def4", "#9c9af7", "#bf9aee", "#eca4b8", "#f3bf9c"],
+};
 
 export function createThemeBurst(x, y, onStop) {
   const radius = Math.min(238, Math.max(136, Math.min(innerWidth, innerHeight) * .3));
@@ -53,24 +55,30 @@ export function createThemeBurst(x, y, onStop) {
   const centerX = x - left;
   const centerY = y - top;
   const dark = document.documentElement.dataset.theme === "dark";
-  const palette = currentPalette().slice(2);
+  const palette = dark ? ink.dark : ink.light;
   const halo = context.createRadialGradient(centerX, centerY, 4, centerX, centerY, 72);
-  halo.addColorStop(0, palette[dark ? 1 : 6] + "99");
-  halo.addColorStop(.42, palette[dark ? 11 : 7] + "33");
-  halo.addColorStop(1, palette[dark ? 11 : 7] + "00");
+  halo.addColorStop(0, palette[1] + "99");
+  halo.addColorStop(.42, palette[3] + "33");
+  halo.addColorStop(1, palette[3] + "00");
+  const hue = angle => {
+    const sector = angle / turn + (dark ? .2 : .05);
+    return palette[Math.floor((sector - Math.floor(sector)) * palette.length)];
+  };
 
   const count = radius < 150 ? 40 : 62;
-  const particles = Array.from({ length: count }, (_, index) => ({
-    angle: index * 2.39996 + (Math.random() - .5) * .32,
-    start: 10 + Math.random() * 23,
-    reach: radius * (.37 + Math.random() * .51),
-    drift: (dark ? -.35 : .26) + (Math.random() - .5) * .46,
-    delay: (index % 7) * .017,
-    size: 8 + Math.random() * 7,
-    life: .62 + Math.random() * .27,
-    color: palette[(index * 5) % palette.length],
-    glyph: symbols[Math.floor(Math.random() * symbols.length)],
-  }));
+  const particles = Array.from({ length: count }, (_, index) => {
+    const angle = index * 2.39996 + (Math.random() - .5) * .32;
+    return {
+      angle, color: hue(angle),
+      start: 13 + Math.random() * 17,
+      reach: radius * (.37 + Math.random() * .51),
+      drift: (dark ? -.43 : .33) + (Math.random() - .5) * .46,
+      delay: (index % 7) * .017,
+      size: 8 + Math.random() * 7,
+      life: .62 + Math.random() * .27,
+      glyph: symbols[Math.floor(Math.random() * symbols.length)],
+    };
+  });
 
   function draw(now) {
     started ??= now;
@@ -92,7 +100,7 @@ export function createThemeBurst(x, y, onStop) {
     for (let index = 0; index < 27; index++) {
       const angle = index * turn / 27 + progress * (dark ? -.64 : .49);
       const distance = ring + (index % 3) * 4;
-      context.fillStyle = palette[index % palette.length];
+      context.fillStyle = hue(angle);
       context.fillText(index % 3 === 0 ? "+" : ".", centerX + Math.cos(angle) * distance, centerY + Math.sin(angle) * distance);
     }
 
@@ -100,7 +108,7 @@ export function createThemeBurst(x, y, onStop) {
       const age = (progress - particle.delay) / particle.life;
       if (age <= 0 || age >= 1) continue;
       const ease = 1 - (1 - age) ** 2.6;
-      const angle = particle.angle + particle.drift * age;
+      const angle = particle.angle + particle.drift * (1 - (1 - age) ** 1.5);
       const distance = particle.start + particle.reach * ease;
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);
@@ -109,8 +117,9 @@ export function createThemeBurst(x, y, onStop) {
       const alpha = Math.min(1, age / .13) * (1 - age) ** 1.35;
       context.fillStyle = particle.color;
       context.font = `600 ${(particle.size * (1 - age * .38)).toFixed(1)}px ui-monospace, "SF Mono", Menlo, monospace`;
-      context.globalAlpha = alpha * .33;
-      context.fillText("·", px - dx * 13, py - dy * 13);
+      const trail = 5 + 11 * (1 - age);
+      context.globalAlpha = alpha * .27;
+      context.fillText("·", px - dx * trail - dy * 3, py - dy * trail + dx * 3);
       context.globalAlpha = alpha;
       context.fillText(particle.glyph, px, py);
     }

@@ -1,9 +1,9 @@
 const materialTargets = [
   ".pitch", ".background > p", ".dock-title", ".social-secondary a", ".section-title", ".expertise-group h3", ".skill",
 ].join(", ");
-const controlTargets = ".dock, .social-primary .social-link";
+const controlTargets = ".dock, .social-primary .social-link, .portrait-lens";
 const traceTargets = [
-  ".identity", materialTargets, controlTargets,
+  ".identity-name", materialTargets, controlTargets,
   ".theme-toggle", ".coastal-scene", ".margin-sky-art", ".margin-sea", ".margin-supernova",
   ".storm-image",
 ].join(", ");
@@ -36,7 +36,7 @@ function crestHeight(crest, matrix, length, x) {
   return crest.getPointAtLength((start + end) / 2).matrixTransform(matrix).y;
 }
 
-function prepareControl(template, node, index, start, distance) {
+function prepareControl(template, node, index, control) {
   const filter = template.cloneNode(true);
   filter.id = `arrival-control-${index}`;
   const spectrum = filter.querySelector('[result="spectrum"]');
@@ -49,13 +49,19 @@ function prepareControl(template, node, index, start, distance) {
   template.after(filter);
   node.style.setProperty("--arrival-outline", `url(#${filter.id})`);
   node.classList.add("arrival-inked");
-  return { filter, front, start, distance };
+  return { ...control, filter, front };
 }
 
-function settleControl(node, filter) {
+function settleControl(node, { filter, film }) {
   node.classList.remove("arrival-inked");
   node.style.removeProperty("--arrival-outline");
+  film?.style.removeProperty("--arrival-portrait-shine");
   filter.remove();
+}
+
+function settleName(node) {
+  node.classList.remove("arrival-material");
+  node.style.removeProperty("--material-settle");
 }
 
 export function traceArrival(entrance, sweep) {
@@ -64,12 +70,12 @@ export function traceArrival(entrance, sweep) {
   const crest = ribbon.querySelector("#arrival-ribbon-line");
   const crestMatrix = ribbon.getScreenCTM();
   const crestLength = crest.getTotalLength();
-  const identity = document.querySelector(".identity");
   const controlFilter = document.querySelector("#arrival-control");
   const controls = new Map();
   const visible = new Map();
   const released = [];
   const materialEdges = new Map();
+  let nameWash;
   const viewportHeight = innerHeight;
   const halfWidth = innerWidth / 2;
   const skew = crestMatrix?.a ? -crestMatrix.b / crestMatrix.a : Math.tan(4 * Math.PI / 180);
@@ -79,48 +85,43 @@ export function traceArrival(entrance, sweep) {
   const crestOffset = (x) => crestMatrix
     ? crestHeight(crest, crestMatrix, crestLength, x) - curtainTop
     : viewportHeight * .024 + (halfWidth - x) * skew;
-  const centerCrest = crestOffset(halfWidth);
-
   for (const node of document.querySelectorAll(traceTargets)) {
     const { width, height, top, bottom, left } = node.getBoundingClientRect();
     if (!width || !height || bottom <= 0 || top >= viewportHeight) continue;
-    if (node === identity) {
-      const portrait = identity.querySelector(".portrait-bubble").getBoundingClientRect();
-      const x = portrait.left + portrait.width / 2;
-      const offset = crestOffset(x);
-      const releaseEdge = portrait.top + portrait.height / 2 - offset;
-      if (curtainTop >= releaseEdge) {
-        visible.set(identity, releaseEdge);
-        if (supportsMaterial) {
-          materialEdges.set(identity.querySelector(".identity-name"), releaseEdge - viewportHeight * .16);
-        }
-      }
+    if (openingEdge < Math.min(bottom, viewportHeight)) continue;
+    const offset = crestOffset(left + width / 2);
+    if (node.matches(".identity-name")) {
+      if (supportsMaterial) nameWash = { node, start: bottom - offset, distance: height + 64 };
       continue;
     }
-    if (openingEdge < Math.min(bottom, viewportHeight)) continue;
     if (controlFilter && node.matches(controlTargets)) {
-      const x = left + width / 2;
-      const offset = crestOffset(x);
+      if (node.matches(".portrait-lens")) {
+        controls.set(node, {
+          // Start the soft mask just before the crest reaches the bottom of the lens.
+          start: bottom - offset + height * .34, distance: height * 1.65, film: node.parentElement,
+        });
+        continue;
+      }
       const start = bottom - offset - viewportHeight * .035;
       const distance = Math.min(viewportHeight * .38, start + viewportHeight * .44);
       if (distance > 0) controls.set(node, { start, distance });
       continue;
     }
     if (supportsMaterial && node.matches(materialTargets)) {
-      const crest = centerCrest + (halfWidth - left - width / 2) * skew;
-      materialEdges.set(node, bottom - crest - viewportHeight * .065);
+      materialEdges.set(node, bottom - offset - viewportHeight * .065);
       continue;
     }
     // Restore the original artwork in the soft tail, at the target's own horizontal position.
-    const washTail = viewportHeight * .19 + (halfWidth - left) * skew;
+    const washTail = viewportHeight * .16 + offset;
     visible.set(node, Math.max(0, top) - washTail);
   }
   // Measure every target before adding filters or classes that invalidate styles.
   let controlIndex = 0;
-  for (const [node, { start, distance }] of controls) {
-    controls.set(node, prepareControl(controlFilter, node, controlIndex++, start, distance));
+  for (const [node, control] of controls) {
+    controls.set(node, prepareControl(controlFilter, node, controlIndex++, control));
   }
   const materials = [...materialEdges.keys()];
+  nameWash?.node.classList.add("arrival-material");
   for (const node of materials) node.classList.add("arrival-material");
   for (const node of visible.keys()) node.classList.add("arrival-inked");
 
@@ -128,14 +129,26 @@ export function traceArrival(entrance, sweep) {
   let frame;
   function paint() {
     const edge = curtain.getBoundingClientRect().top;
-    for (const [node, { filter, front, start, distance }] of controls) {
+    for (const [node, control] of controls) {
+      const { front, start, distance, film } = control;
       if (edge >= start) continue;
       const progress = (start - edge) / distance;
       if (progress >= 1) {
-        settleControl(node, filter);
+        settleControl(node, control);
         controls.delete(node);
       } else {
         front.setAttribute("y", (1.43 - progress * 2.45).toFixed(4));
+        film?.style.setProperty("--arrival-portrait-shine", Math.sin(progress * Math.PI).toFixed(3));
+      }
+    }
+    if (nameWash && edge < nameWash.start) {
+      const { node, start, distance } = nameWash;
+      const progress = (start - edge) / distance;
+      if (progress >= 1) {
+        settleName(node);
+        nameWash = undefined;
+      } else {
+        node.style.setProperty("--material-settle", (progress * progress * (3 - 2 * progress)).toFixed(3));
       }
     }
     for (const [node, restoreEdge] of visible) {
@@ -155,13 +168,14 @@ export function traceArrival(entrance, sweep) {
       node.classList.add("arrival-flowing");
       materialEdges.delete(node);
     }
-    if (visible.size || materialEdges.size || controls.size) frame = requestAnimationFrame(paint);
+    if (nameWash || visible.size || materialEdges.size || controls.size) frame = requestAnimationFrame(paint);
   }
 
-  if (visible.size || materialEdges.size || controls.size) frame = requestAnimationFrame(paint);
+  if (nameWash || visible.size || materialEdges.size || controls.size) frame = requestAnimationFrame(paint);
   return () => {
     cancelAnimationFrame(frame);
-    for (const [node, { filter }] of controls) settleControl(node, filter);
+    if (nameWash) settleName(nameWash.node);
+    for (const [node, control] of controls) settleControl(node, control);
     for (const node of visible.keys()) node.classList.remove("arrival-inked");
     for (const node of released) node.classList.remove("arrival-released");
     for (const node of materials) {

@@ -122,7 +122,7 @@ function followSpiral(sink, route, age, point) {
   point.y = sink.y + (route.x * sine + route.y * cosine) * distance * (1 - pull * .49);
 }
 
-export function paintStellarRelics(context, scene, progress, clock) {
+export function paintStellarRelics(context, scene, progress, clock, draw = 0) {
   if (progress <= 0) return;
   const { sink, routes, dark, point } = scene;
   const gravity = smooth(progress);
@@ -133,8 +133,9 @@ export function paintStellarRelics(context, scene, progress, clock) {
 
   for (const route of routes) {
     if (clock < route.launch) continue;
-    const age = ((clock - route.launch) % cadence) / route.lifespan;
-    if (age >= 1) continue;
+    const orbit = ((clock - route.launch) % cadence) / route.lifespan;
+    if (orbit >= 1) continue;
+    const age = orbit + (1 - orbit) * draw;
     const opacity = gravity * smooth(age / .16) * (1 - smooth((age - .82) / .18)) * (dark ? .88 : .78);
     if (opacity < .014) continue;
     const split = smooth((age - .52) / .32);

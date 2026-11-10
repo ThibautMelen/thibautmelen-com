@@ -304,9 +304,125 @@ function waveHeight(x, z, time) {
     + .032 * Math.sin(2.8 * z - .51 * x + time * .62);
 }
 
-function drawSea(context, project, time, breeze, wake) {
+const shoalCoast = [
+  [-3.46, -.52], [-3.10, -1.03], [-2.62, -1.17], [-2.27, -1.62], [-1.53, -1.58],
+  [-.76, -1.94], [.24, -1.63], [1.02, -1.81], [1.83, -1.21], [2.78, -1.04],
+  [3.38, -.51], [3.13, -.04], [3.45, .32], [2.96, .66], [2.38, .84], [1.91, 1.24],
+  [1.12, 1.53], [.64, 1.30], [-.10, 1.48], [-.71, 1.07], [-1.38, 1.22],
+  [-2.16, .94], [-2.68, .74], [-3.24, .42], [-3.52, -.05],
+];
+const gustTerrain = new WeakMap();
+const windLanes = Array.from({ length: 18 }, (_, index) => ({
+  y: 128 + index * 5.8 + 4.7 * Math.sin(index * 6.19),
+  start: (index * .61803398875) % 1,
+  speed: .092 + index % 6 * .008,
+  length: 15 + index * 17 % 42,
+  density: .36 + index % 5 * .053,
+}));
+
+function traceShoal(points, closed = false) {
+  const path = new Path2D();
+  path.moveTo(points[0][0], points[0][1]);
+  for (const [x, y] of points.slice(1)) path.lineTo(x, y);
+  if (closed) path.closePath();
+  return path;
+}
+
+function projectShoal(project) {
+  const shelf = (scale, rise, drift) => shoalCoast.map(([x, z], index) => project(
+    x * scale - drift, rise + .024 * Math.sin(index * 2.47), z * scale - drift * .35, [0, 0, 0],
+  ));
+  const coast = shelf(1, .008, 0);
+  const bank = shelf(.87, .22, .08);
+  const hill = shelf(.68, .43, .24);
+  const apron = (upper, lower) => traceShoal([
+    ...upper.slice(10, 25), ...lower.slice(10, 25).reverse(),
+  ], true);
+  const fields = new Path2D();
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < 8; row += 1) {
+      const z = -.92 + row * .188;
+      const spread = Math.sin(Math.PI * (row + 1) / 9);
+      for (let column = 0; column < 6; column += 1) {
+        const distance = .92 + column * spread * .27;
+        const x = side * distance;
+        const rise = .24 + .19 * (1 - column / 5);
+        const [left, top] = project(x, rise, z, [0, 0, 0]);
+        const [right, bottom] = project(x + .12, rise + .05 + .024 * Math.sin(column * 3.4 + row), z + .015, [0, 0, 0]);
+        fields.moveTo(left, top);
+        fields.lineTo(right, bottom);
+      }
+    }
+  }
+  return {
+    silhouette: traceShoal(coast, true),
+    faces: [apron(bank, coast), apron(hill, bank)],
+    rims: [traceShoal(coast.slice(11, 24)), traceShoal(bank.slice(11, 24)), traceShoal(hill.slice(11, 24))],
+    fields,
+  };
+}
+
+function drawGust(context, project, gust) {
+  const { level, phase, impulse } = gust;
+  if (level < .012) return;
+
+  context.save();
+  if (typeof Path2D === "function") {
+    let land = gustTerrain.get(project);
+    if (!land) {
+      land = projectShoal(project);
+      gustTerrain.set(project, land);
+    }
+    const ink = context.createLinearGradient(74, 134, 374, 185);
+    ink.addColorStop(0, "rgba(0, 0, 0, 0)");
+    ink.addColorStop(.18, "rgba(0, 0, 0, .16)");
+    ink.addColorStop(.50, "rgba(0, 0, 0, .34)");
+    ink.addColorStop(.85, "rgba(0, 0, 0, .25)");
+    ink.addColorStop(1, "rgba(0, 0, 0, 0)");
+    context.fillStyle = "#000";
+    context.globalCompositeOperation = "destination-out";
+    context.globalAlpha = level * .94;
+    context.fill(land.silhouette);
+    context.globalCompositeOperation = "source-over";
+    context.globalAlpha = level * .25;
+    context.fillStyle = ink;
+    context.fill(land.silhouette);
+    context.globalAlpha = level;
+    for (const face of land.faces) context.fill(face);
+    context.strokeStyle = "#000";
+    context.globalAlpha = level * .47;
+    context.lineWidth = 1.8;
+    for (const rim of land.rims) context.stroke(rim);
+    context.globalAlpha = level * .37;
+    context.lineWidth = 1.5;
+    context.stroke(land.fields);
+  }
+
+  const point = [0, 0];
+  context.strokeStyle = "#000";
+  for (const lane of windLanes) {
+    const age = (lane.start + phase * lane.speed) % 1;
+    const fade = smooth(age / .14) * (1 - smooth((age - .76) / .24));
+    const inset = 27 + .009 * (lane.y - 176) ** 2;
+    const x = inset + (width - 2 * inset - 32) * age;
+    const length = lane.length * (.70 + .40 * level + .36 * impulse);
+    const density = lane.density * fade * level * (1 + .29 * impulse);
+    const stream = (u) => {
+      point[0] = x + length * u;
+      point[1] = lane.y + .022 * (x - width / 2) + 2.9 * Math.sin(x * .027 + u * 1.23 + lane.start * turn);
+      return point;
+    };
+    drawWaterStroke(context, 0, .54, 2, stream, density * .49, 1.30);
+    drawWaterStroke(context, .53, .91, 2, stream, density, 2.15);
+    drawWaterStroke(context, .90, 1, 1, stream, density * .61, 1.45);
+  }
+  context.restore();
+}
+
+function drawSea(context, project, time, breeze, wake, gust) {
   // Water paths consume one projected point at a time.
   const point = [0, 0, 0];
+  const seaOpacity = 1 - .34 * (gust?.level || 0);
   const [shadowX, shadowY] = project(.27, 0, .12, point);
   context.save();
   context.translate(shadowX, shadowY);
@@ -334,7 +450,7 @@ function drawSea(context, project, time, breeze, wake) {
         const y = waveHeight(x, currentZ, time) * (1 + .46 * bend);
         return project(x, y, currentZ, point);
       };
-      const density = (.12 + .41 * strength + .13 * bend) * fade;
+      const density = (.12 + .41 * strength + .13 * bend) * fade * seaOpacity;
       drawWaterStroke(context, start, end, 7, crest, density, 1.55 + 2.4 * strength);
     }
   }
@@ -348,9 +464,11 @@ function drawSea(context, project, time, breeze, wake) {
       const z = distance * Math.sin(angle) * .73;
       return project(x, waveHeight(x, z, time) * .75 + .015, z, point);
     };
-    drawWaterStroke(context, .21 + ripple * .07, 1.48 + ripple * .08, 12, shore, .39 - ripple * .062, 1.7);
-    drawWaterStroke(context, 1.61, 2.98 - ripple * .08, 12, shore, .44 - ripple * .059, 2);
+    drawWaterStroke(context, .21 + ripple * .07, 1.48 + ripple * .08, 12, shore, (.39 - ripple * .062) * seaOpacity, 1.7);
+    drawWaterStroke(context, 1.61, 2.98 - ripple * .08, 12, shore, (.44 - ripple * .059) * seaOpacity, 2);
   }
+
+  if (gust) drawGust(context, project, gust);
 
   if (wake) {
     const age = time - wake.start;
@@ -498,11 +616,15 @@ function mount(holding = false) {
   const view = createCamera(.41, .45);
   const waterline = view(0, 0, 0, [0, 0, 0])[1];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const forcedColors = matchMedia("(forced-colors: active)");
+  const root = document.documentElement;
   const intro = document.querySelector(".introduction");
+  const rail = figure.closest(".rail");
   const glint = createCoastalGlint(figure, intro, width, height);
   const events = new AbortController();
   const listener = { signal: events.signal };
   const breeze = { x: 0, z: 0, aimX: 0, aimZ: 0, level: 0, target: 0 };
+  const gust = { level: 0, target: 0, phase: 0, impulse: 0 };
   const lens = { x: 0, y: 0, aimX: 0, aimY: 0, level: 0, target: 0, touch: false, phase: 0, release: null };
   let columns = 112;
   let rows = 57;
@@ -519,14 +641,31 @@ function mount(holding = false) {
   let dirty = true;
   let angle = stillAngle;
   let elapsed = 0;
+  let glintEpoch = 0;
   let previous = null;
   let frame = 0;
   let wake;
   let touch;
+  let gustLevel = 0;
+  let gustPulse = 0;
+
+  function clearAmbientGlint() {
+    if (glint.active) glint.clear();
+    glintEpoch = elapsed;
+  }
+
+  function ambientGlint() {
+    if (holding || reduced || forcedColors.matches || lensActive() || gust.target || gust.level > .035
+      || root.matches("[data-stellar-wave], [data-theme-shift], [data-theme-transition]")) {
+      clearAmbientGlint();
+      return null;
+    }
+    return glint.draw(elapsed - glintEpoch, palette);
+  }
 
   function render() {
     const time = reduced ? 0 : elapsed;
-    const wave = !holding && !reduced ? glint.draw(time, palette) : null;
+    const wave = ambientGlint();
     // Theme and refraction can repaint a still frame without resampling its geometry.
     if (!samples || sampledTime !== time) {
       const sails = buildSails(reduced ? stillAngle : angle);
@@ -538,7 +677,8 @@ function mount(holding = false) {
       );
       sampler.clearRect(0, 0, width, height);
       const activeBreeze = !reduced && breeze.level > .008 ? breeze : null;
-      drawSea(sampler, view, time, activeBreeze, reduced ? null : wake);
+      const activeGust = !reduced && (gust.level > .005 || gust.impulse > .005) ? gust : null;
+      drawSea(sampler, view, time, activeBreeze, reduced ? null : wake, activeGust);
       sampleMesh(solid, sails, view, fixedSolid);
       sampleMesh(reflection, [...reflectedWindmill, ...sails], reflect);
       samples = sampler.getImageData(0, 0, raster.width, raster.height);
@@ -621,6 +761,55 @@ function mount(holding = false) {
     lens.phase = now * (lens.touch ? .00105 : .00036) % 1;
   }
 
+  function publishGust() {
+    const level = Math.round(gust.level * 100) / 100;
+    const pulse = Math.round(gust.impulse * 100) / 100;
+    if (!rail || (level === gustLevel && pulse === gustPulse)) return;
+    gustLevel = level;
+    gustPulse = pulse;
+    if (level || pulse) {
+      rail.toggleAttribute("data-coastal-gust", true);
+      rail.style.setProperty("--coastal-gust", level);
+      rail.style.setProperty("--coastal-gust-pulse", pulse);
+    } else {
+      rail.removeAttribute("data-coastal-gust");
+      rail.style.removeProperty("--coastal-gust");
+      rail.style.removeProperty("--coastal-gust-pulse");
+    }
+  }
+
+  function clearGust() {
+    if (gust.level || gust.impulse) {
+      samples = null;
+      dirty = true;
+    }
+    gust.level = gust.target = gust.impulse = gust.phase = 0;
+    publishGust();
+  }
+
+  function resetGust() {
+    clearGust();
+    schedule();
+  }
+
+  function advanceGust(delta) {
+    if (!(gust.target || gust.level || gust.impulse)) return;
+    if (root.hasAttribute("data-stellar-wave")) {
+      clearGust();
+      return;
+    }
+    const response = gust.target ? 12 : 4.4;
+    gust.level += (gust.target - gust.level) * -Math.expm1(-delta * response);
+    gust.impulse *= Math.exp(-delta * 3.25);
+    if (gust.impulse < .004) gust.impulse = 0;
+    if (!gust.target && gust.level < .004 && !gust.impulse) {
+      clearGust();
+      return;
+    }
+    gust.phase += delta * (1 + 1.9 * gust.level);
+    publishGust();
+  }
+
   function advanceScene(delta) {
     elapsed += delta;
     const response = 1 - Math.exp(-delta * 9);
@@ -628,7 +817,9 @@ function mount(holding = false) {
     breeze.x += (breeze.aimX - breeze.x) * response;
     breeze.z += (breeze.aimZ - breeze.z) * response;
     if (wake && elapsed - wake.start >= wakeDuration) wake = null;
-    angle = (angle + delta * turn / 16 * (1 + breeze.level * .39)) % turn;
+    advanceGust(delta);
+    const speed = 1 + breeze.level * .39 + gust.level * 2.58 + gust.impulse * .54;
+    angle = (angle + delta * turn / 16 * speed) % turn;
   }
 
   function tick(now) {
@@ -642,7 +833,7 @@ function mount(holding = false) {
     const firstFrame = previous === null;
     const gap = firstFrame ? 0 : now - previous;
     if (firstFrame) previous = now;
-    const interacting = breeze.target || breeze.level > .01 || wake || coloring;
+    const interacting = breeze.target || breeze.level > .01 || gust.target || gust.level > .01 || wake || coloring;
     const interval = columns < 87 || !interacting ? 31 : 16;
     if (dirty || (firstFrame && coloring) || gap >= interval) {
       previous = now;
@@ -653,7 +844,7 @@ function mount(holding = false) {
         safeRender();
       } else {
         elapsed += delta;
-        glint.draw(elapsed, palette);
+        ambientGlint();
       }
     }
     schedule();
@@ -665,11 +856,22 @@ function mount(holding = false) {
   }
 
   function clearInteraction() {
+    if (breeze.level || wake) {
+      samples = null;
+      dirty = true;
+    }
     breeze.target = 0;
     breeze.level = 0;
     wake = null;
     touch = null;
     clearLens();
+    clearGust();
+  }
+
+  function settleForTransition() {
+    clearInteraction();
+    clearAmbientGlint();
+    schedule();
   }
 
   function update() {
@@ -677,7 +879,7 @@ function mount(holding = false) {
     frame = 0;
     previous = null;
     if (events.signal.aborted) return;
-    if (!inView() || document.hidden || reduced) glint.clear();
+    if (!inView() || document.hidden || reduced) clearAmbientGlint();
     if (!visible || document.hidden || reduced) clearInteraction();
     schedule();
   }
@@ -715,8 +917,10 @@ function mount(holding = false) {
   function dispose() {
     if (frame) cancelAnimationFrame(frame);
     glint.clear();
+    clearGust();
     events.abort();
     motion.removeEventListener("change", updateMotion);
+    forcedColors.removeEventListener("change", resetGust);
     visibility.disconnect();
     sizeObserver.disconnect();
     canvas.hidden = true;
@@ -731,6 +935,7 @@ function mount(holding = false) {
   }
 
   function resetMouseLens() {
+    gust.target = 0;
     if (lens.touch || !lensActive()) return;
     breeze.target = 0;
     clearLens();
@@ -746,7 +951,7 @@ function mount(holding = false) {
 
   function aimAt(event, strength) {
     const finger = event.pointerType === "touch";
-    if (holding || reduced || !visible || document.hidden) return;
+    if (holding || reduced || !visible || document.hidden || root.hasAttribute("data-stellar-wave")) return;
     const bounds = canvas.getBoundingClientRect();
     const x = clamp((event.clientX - bounds.left) / bounds.width);
     const y = clamp((event.clientY - bounds.top) / bounds.height);
@@ -759,6 +964,10 @@ function mount(holding = false) {
       lens.x = lens.aimX;
       lens.y = lens.aimY;
       if (finger) lens.level = lens.target;
+    }
+    if (!finger && !forcedColors.matches) {
+      if (!gust.target) gust.impulse = Math.max(gust.impulse, 1 - gust.level * .36);
+      gust.target = 1;
     }
     if (strength) {
       breeze.aimX = (x - .5) * 5.8;
@@ -791,9 +1000,11 @@ function mount(holding = false) {
     if (event.pointerType === "touch") return;
     breeze.target = 0;
     lens.target = 0;
+    gust.target = 0;
   }, listener);
   canvas.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.pointerType !== "touch") return;
+    gust.target = 0;
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY, swipe: false };
     aimAt(event, 0);
   }, listener);
@@ -821,6 +1032,8 @@ function mount(holding = false) {
     }, listener);
   }
   document.addEventListener("visibilitychange", update, listener);
+  document.addEventListener("portfolio-stellar-will-start", settleForTransition, listener);
+  document.addEventListener("portfolio-theme-will-change", settleForTransition, listener);
   document.addEventListener("portfolio-theme-change", updateTheme, listener);
   window.addEventListener("scroll", resetMouseLens, { ...listener, passive: true });
   window.addEventListener("blur", () => {
@@ -828,9 +1041,11 @@ function mount(holding = false) {
     schedule();
   }, listener);
   motion.addEventListener("change", updateMotion);
+  forcedColors.addEventListener("change", resetGust);
   canvas.addEventListener("contextlost", dispose, listener);
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) dispose();
+    else clearInteraction();
   }, listener);
 
   visibility.observe(figure);

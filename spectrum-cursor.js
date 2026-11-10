@@ -10,6 +10,7 @@ const textSelector = [
 ].join(", ");
 const filter = document.querySelector("#cursor-etch");
 const glyphs = "+*:/x=<>~.%";
+const prismRows = [3, 4, 13, 12, 11, 8];
 const radius = 51;
 const burstSize = 14;
 const burstBanks = 3;
@@ -173,20 +174,24 @@ if (filter && "animate" in Element.prototype) {
     }, 105);
   }
 
+  function clearTransients() {
+    clearTimeout(settle);
+    resetOptics();
+    resetScrollDrift();
+    lens.classList.remove("is-glitch");
+    reform?.cancel();
+    shockwave?.cancel();
+    for (const particle of particles) particle.animation?.cancel();
+  }
+
   function hide() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     hoverTarget = null;
-    clearTimeout(settle);
-    resetOptics();
-    resetScrollDrift();
+    clearTransients();
     root.removeAttribute("data-spectrum-cursor");
     cursor.removeAttribute("data-pressed");
-    lens.classList.remove("is-glitch");
     clearTarget();
-    reform?.cancel();
-    shockwave?.cancel();
-    for (const particle of particles) particle.animation?.cancel();
     lastMouseUp = -Infinity;
     previous = lastBurst = undefined;
   }
@@ -220,7 +225,7 @@ if (filter && "animate" in Element.prototype) {
       node.textContent = shatter ? "" : glyphs[(index + Math.floor(offset)) % glyphs.length];
       node.style.left = `${x}px`;
       node.style.top = `${y}px`;
-      node.style.setProperty("--particle-ink", palette[2 + (index * 3 + Math.floor(offset)) % (palette.length - 2)]);
+      node.style.setProperty("--particle-ink", palette[prismRows[Math.floor(index * prismRows.length / burstSize)]]);
       particle.animation?.cancel();
       particle.animation = node.animate([
         { opacity: 0, transform: `translate3d(${xTravel * .16}px, ${yTravel * .16}px, 0) rotate(0deg) scale(${size * .66})` },
@@ -249,15 +254,16 @@ if (filter && "animate" in Element.prototype) {
     }
     const { x, y, target, pressed } = pointer;
     if (!target) return;
-    let text = pressed || target.closest(".studio-link") ? null : target.closest(textSelector);
+    const inVortex = root.hasAttribute("data-stellar-wave");
+    let text = pressed || inVortex || target.closest(".studio-link") ? null : target.closest(textSelector);
     if (text?.closest(".arrival-inked, .arrival-released")) text = null;
     let remeasure = needsMeasure || text !== candidate;
     needsMeasure = false;
     candidate = text;
     if (!text) {
       geometry = undefined;
-    } else if (retarget || remeasure || root.hasAttribute("data-stellar-wave")) {
-      // Scrolling and the stellar pull move the box. Its line breaks stay reusable at the same size.
+    } else if (retarget || remeasure) {
+      // Scrolling moves the box. Its line breaks stay reusable at the same size.
       const bounds = text.getBoundingClientRect();
       remeasure ||= bounds.width !== geometry.bounds.width || bounds.height !== geometry.bounds.height;
       if (remeasure) geometry = measure(text, bounds);
@@ -302,8 +308,8 @@ if (filter && "animate" in Element.prototype) {
       echo.setAttribute("dx", (.9 - dx * fringe) / width);
       echo.setAttribute("dy", (.45 - dy * fringe) / height);
       setEtch(text);
-      if (hoverPitch === text && (!lastBurst || (now - lastBurst.time >= 102
-        && (entering || Math.hypot(x - lastBurst.x, y - lastBurst.y) >= 18)))) burst(x, y, now, dx, dy, speed);
+      if (hoverPitch === text && (!lastBurst || (now - lastBurst.time >= 145
+        && (entering || Math.hypot(x - lastBurst.x, y - lastBurst.y) >= 24)))) burst(x, y, now, dx, dy, speed);
     } else {
       setEtch(null);
     }
@@ -359,6 +365,18 @@ if (filter && "animate" in Element.prototype) {
     aim(event);
   }
 
+  function ripple(x, y, energy = 1) {
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    shockwave?.cancel();
+    shockwave = ring.animate([
+      { opacity: 0, transform: "scale(.62)" },
+      { opacity: .94 * energy, offset: .16 },
+      { opacity: .43 * energy, offset: .55 },
+      { opacity: 0, transform: `scale(${1 + 1.68 * energy})` },
+    ], { duration: 410, easing: "cubic-bezier(.18, .56, .3, 1)" });
+  }
+
   function pop(event) {
     // Older click events may lack pointerType. Pair those with the mouse release.
     const mouse = event.pointerType === "mouse" || (!event.pointerType && event.timeStamp - lastMouseUp < 160);
@@ -379,15 +397,7 @@ if (filter && "animate" in Element.prototype) {
       { opacity: 1, transform: "scale(1)" },
     ], { duration: 390 });
 
-    ring.style.left = `${x}px`;
-    ring.style.top = `${y}px`;
-    shockwave?.cancel();
-    shockwave = ring.animate([
-      { opacity: 0, transform: "scale(.62)" },
-      { opacity: .94, offset: .16 },
-      { opacity: .43, offset: .55 },
-      { opacity: 0, transform: "scale(2.68)" },
-    ], { duration: 410, easing: "cubic-bezier(.18, .56, .3, 1)" });
+    ripple(x, y);
   }
 
   lens.addEventListener("animationend", () => lens.classList.remove("is-glitch"));
@@ -405,6 +415,16 @@ if (filter && "animate" in Element.prototype) {
   for (const type of ["pointercancel", "blur", "pagehide", "keydown"]) window.addEventListener(type, hide, passive);
   window.addEventListener("scroll", refreshTarget, { ...passive, capture: true });
   window.addEventListener("resize", refreshGeometry, passive);
+  document.addEventListener("portfolio-theme-will-change", () => {
+    clearTransients();
+    setEtch(null);
+  });
+  document.addEventListener("portfolio-stellar-will-start", () => setEtch(null));
+  document.addEventListener("portfolio-stellar-pop", () => {
+    if (pointer.target?.closest(".studio-link") && root.hasAttribute("data-spectrum-cursor")) {
+      ripple(pointer.x, pointer.y, .56);
+    }
+  });
   // Keep the last pointer position while CSS shows the static glass cursor, then hit-test again.
   new MutationObserver(refreshGeometry).observe(root, {
     attributeFilter: [...transitionAttributes, "data-stellar-wave"],

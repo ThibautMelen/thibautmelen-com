@@ -3,8 +3,8 @@ import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
 const ramp = ".,:~-+=*x%";
 const foamRamp = ".:~-=+*";
 const colors = {
-  light: ["#284a99", "#5a78ad", "#7198cb", "#385788", "#3568bd"],
-  dark: ["#7996e0", "#7696c5", "#b6cdeb", "#465f9a", "#eef6ff"],
+  light: ["#284a99", "#5a78ad", "#7198cb", "#385788", "#3568bd", "#168ba2", "#3f7dcc", "#7961bb"],
+  dark: ["#7996e0", "#7696c5", "#b6cdeb", "#465f9a", "#eef6ff", "#75e4f6", "#d2edff", "#c0a5ff"],
 };
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
@@ -272,6 +272,7 @@ function rasterOcean(buffer, columns, rows, aspect, time, bleed = false) {
     .14 + 2.04 * (.56 + .44 * rise) - .91 * fall + heave, .61 + .57 * fall);
   return {
     splash,
+    phase,
     barrel: {
       x: x / 2, y: y / 2,
       rx: scaleX * (1.02 + .27 * fall) / 2,
@@ -375,6 +376,8 @@ function mountOcean() {
   if (!context || !sprites) return;
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const forcedColors = matchMedia("(forced-colors: active)");
+  const root = document.documentElement;
   const events = new AbortController();
   const listener = { signal: events.signal };
   let reduced = motion.matches;
@@ -418,7 +421,7 @@ function mountOcean() {
       const stepY = height / rows;
       const sceneTime = reduced ? 0 : time;
       if (!atlas) {
-        const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+        const theme = root.dataset.theme === "dark" ? "dark" : "light";
         atlas = cacheGlyphs(sprites, colors[theme], stepY);
       }
       const activeLens = lens?.level > .01 ? lens : null;
@@ -430,6 +433,13 @@ function mountOcean() {
         field = rasterOcean(buffer, columns, rows, aspect, sceneTime, bleed);
         sampledTime = sceneTime;
       }
+      // The passing crest carries the same cold-to-violet light as the wordmark.
+      const { phase } = field;
+      const surge = !reduced && !forcedColors.matches && !activeLens
+        && !root.matches("[data-stellar-wave], [data-theme-shift], [data-theme-transition]")
+        ? smooth((phase - .30) / .14) * (1 - smooth((phase - .64) / .17)) : 0;
+      const surgeCenter = columns * (.18 + .64 * smooth((phase - .31) / .45));
+      const surgeWidth = columns * .18;
       context.clearRect(0, 0, width, height);
       const { size, slots } = atlas;
       const refraction = {};
@@ -443,6 +453,16 @@ function mountOcean() {
       let washWeight = 0;
       let washPosition = 0;
       oceanCells(buffer, columns, rows, aspect, sceneTime, (glyph, color, opacity, column, row, wash) => {
+        let shine = 0;
+        if (surge && (color === 2 || color === 4) && wash > .34) {
+          const offset = (column + .5 - surgeCenter - (row - rows * .55) * .36) / surgeWidth;
+          shine = surge * smooth(1 - Math.abs(offset)) * smooth((wash - .32) / .39);
+          const grain = ((column * 13 + row * 7) % 19) / 19;
+          if (shine > .08 + .25 * grain) {
+            color = offset > .15 ? 5 : offset < -.16 ? 7 : 6;
+            opacity = clamp(opacity * (1 + .22 * shine));
+          }
+        }
         const slot = slots.get(glyph) * size;
         let x = (column + .5) * stepX - size / 2;
         let y = (row + .5) * stepY - size / 2;
@@ -480,7 +500,7 @@ function mountOcean() {
             const left = Math.round(cutX - halfX);
             const right = Math.round(cutX + halfX);
             cuts += `M${left} ${Math.round(cutY - halfY * .65)} ${right} ${Math.round(cutY - halfY)}V${Math.round(cutY + halfY * .65)}L${left} ${Math.round(cutY + halfY)}Z`;
-            const weight = (wash - .24) ** 2;
+            const weight = (wash - .24) ** 2 * (1 + 2.1 * shine);
             washWeight += weight;
             washPosition += cutX * weight;
           }
@@ -659,6 +679,7 @@ function mountOcean() {
     else schedule();
   }, listener);
   document.addEventListener("visibilitychange", update, listener);
+  document.addEventListener("portfolio-stellar-will-start", resetLens, listener);
   window.addEventListener("scroll", resetLens, { ...listener, passive: true });
   window.addEventListener("blur", resetLens, listener);
   canvas.addEventListener("pointerenter", (event) => {

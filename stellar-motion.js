@@ -4,15 +4,23 @@ const root = document.documentElement;
 const nova = document.querySelector(".margin-supernova");
 const studio = document.querySelector(".studio-link");
 const studioCopy = studio?.closest(".background");
+const introduction = studio?.closest(".introduction");
 const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const novaDuration = 1640;
-const holeDuration = 1080;
-const returnDuration = 680;
-const fieldFrame = 1000 / 30;
+const holeDuration = 11_800;
+const popDuration = 1020;
+const returnDuration = 1340;
+const dockFracture = .94;
+const profileFracture = 2.94;
+const profileInterval = 1.08;
+const portraitFracture = 5.24;
+const capturePadding = 160;
+const fieldFrame = 1000 / 60;
+const fieldPaintBudget = 8;
 const radians = Math.PI / 180;
-const gravityArt = ".margin-sky-art, .theme-glyph, .theme-fallback, .scene, .margin-supernova, .sailboat-art, .storm-image";
-const gravityText = ".identity-name, .pitch, .background > p, .dock-title, .section-title, .expertise-group h3, .skill dt, .skill dd";
-const gravityTargets = `${gravityArt}, .portrait-bubble, .dock, .social-primary`;
+const gravityArt = ".margin-sky-art, .theme-glyph, .theme-fallback, .scene, .margin-supernova, .margin-sea, .storm-ocean";
+const gravityText = ".identity-name, .pitch, .background > p, .dock-title, .social-label, .social-secondary a, .section-title, .expertise-group h3, .skill dt, .skill dd";
+const gravityTargets = `${gravityArt}, .portrait-bubble`;
 const inkColumns = 30;
 const inkRows = 18;
 const passive = { passive: true };
@@ -30,6 +38,12 @@ let studioY;
 let queuedNova;
 let request = 0;
 let frame = 0;
+
+const clamp = value => Math.max(0, Math.min(1, value));
+function smooth(value) {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+}
 
 function sampleSeeds() {
   let state = 0x4c6172;
@@ -93,9 +107,9 @@ function surfaceFor(target) {
   return surface;
 }
 
-function visibleBounds(target) {
+function visibleBounds(target, bottomPadding = 0) {
   const bounds = target?.getBoundingClientRect();
-  if (bounds?.width && bounds.height && bounds.bottom > 0 && bounds.top < innerHeight
+  if (bounds?.width && bounds.height && bounds.bottom > 0 && bounds.top < innerHeight + bottomPadding
     && bounds.right > 0 && bounds.left < innerWidth) return bounds;
   return null;
 }
@@ -107,20 +121,28 @@ function prepareScene(target, draw, appearance, glyphs = []) {
   if (!surface) return null;
   const { canvas, context } = surface;
   const radius = target === nova ? Math.max(74, bounds.width * .54) : Math.min(158, Math.max(96, bounds.width * .87));
-  const extent = Math.ceil(radius * 2.12 + 4);
+  const extent = Math.ceil(target === nova ? radius * 2.12 + 4 : radius * 3.18 + 8);
   const center = { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);
-  canvas.width = Math.ceil(extent * 2 * dpr);
-  canvas.height = canvas.width;
-  canvas.style.width = `${extent * 2}px`;
-  canvas.style.height = canvas.style.width;
-  canvas.style.left = `${center.x - extent}px`;
-  canvas.style.top = `${center.y - extent}px`;
-  context.setTransform(canvas.width / (extent * 2), 0, 0, canvas.height / (extent * 2), canvas.width / 2, canvas.height / 2);
+  const isVortex = target === studio;
+  const left = isVortex ? Math.max(0, center.x - extent) : center.x - extent;
+  const top = isVortex ? Math.max(0, center.y - extent) : center.y - extent;
+  const width = isVortex ? Math.min(innerWidth, center.x + extent) - left : extent * 2;
+  const height = isVortex ? Math.min(innerHeight, center.y + extent) - top : extent * 2;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5, isVortex ? 1040 / width : Infinity);
+  canvas.width = Math.ceil(width * dpr);
+  canvas.height = Math.ceil(height * dpr);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  canvas.style.left = `${left}px`;
+  canvas.style.top = `${top}px`;
+  const scaleX = canvas.width / width;
+  const scaleY = canvas.height / height;
+  context.setTransform(scaleX, 0, 0, scaleY, (center.x - left) * scaleX, (center.y - top) * scaleY);
   return {
     ...surface, target, draw, extent, center,
     scene: {
       ...appearance, radius, glyphs, linkWidth: bounds.width, linkHeight: bounds.height,
+      growthRoom: Math.min(1, innerWidth / (radius * 3.9)),
     },
   };
 }
@@ -164,6 +186,8 @@ function sampleVector(element) {
 
 function sampleArtwork(element) {
   if (element instanceof SVGSVGElement) return sampleVector(element);
+  const vector = element.querySelector(".sailboat-art");
+  if (vector) return sampleVector(vector);
   const source = element.matches("canvas, img") ? element : element.querySelector("canvas:not([hidden]), img:not([hidden])");
   const bounds = visibleBounds(source);
   if (!bounds || (source instanceof HTMLImageElement && !source.naturalWidth)) return [];
@@ -194,36 +218,43 @@ function sampleArtwork(element) {
 }
 
 function collectStellarLetters() {
+  if (!globalThis.CSS?.highlights || typeof globalThis.Highlight !== "function") return [];
   const letters = [];
   const styles = new Map();
-  const limit = innerWidth < 600 ? 40 : 64;
+  const measure = document.createRange();
   for (const block of document.querySelectorAll(gravityText)) {
     if (!visibleBounds(block)) continue;
-    const candidates = [];
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (node.parentElement.closest("a, button")) continue;
-      for (const match of node.data.matchAll(/\p{L}\p{M}*/gu)) candidates.push({ node, index: match.index, glyph: match[0] });
-    }
-    const count = Math.min(12, Math.ceil(candidates.length / 3), limit - letters.length);
-    // Sample different parts of each block without splitting text nodes or changing their metrics.
-    for (let slot = 0; slot < count; slot++) {
-      const { node, index, glyph } = candidates[Math.floor((slot + Math.random()) * candidates.length / count)];
-      const range = document.createRange();
-      range.setStart(node, index);
-      range.setEnd(node, index + glyph.length);
-      const { left, top, width, height } = range.getBoundingClientRect();
-      const x = left + width / 2;
-      const y = top + height / 2;
-      if (!width || !height || !visiblePoint(x, y)) continue;
       const parent = node.parentElement;
-      if (!styles.has(parent)) {
-        const { color, fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(parent);
-        styles.set(parent, { font: `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`, ink: color, size: parseFloat(fontSize) });
+      // Leave the trigger readable and measure the visible copy without altering its text nodes.
+      if (parent.closest(".studio-link")
+        || (parent.closest("[aria-hidden='true']") && !parent.matches(".social-secondary a > span"))) continue;
+      for (const match of node.data.matchAll(/[^\s\p{M}]\p{M}*/gu)) {
+        const glyph = match[0];
+        measure.setStart(node, match.index);
+        measure.setEnd(node, match.index + glyph.length);
+        const { left, top, width, height } = measure.getBoundingClientRect();
+        if (!width || !height || left + width <= 0 || top + height <= 0 || left >= innerWidth || top >= innerHeight) continue;
+        const x = left + width / 2;
+        const y = top + height / 2;
+        if (!styles.has(parent)) {
+          const {
+            color, fontStyle, fontWeight, fontSize, fontFamily,
+            webkitTextStrokeWidth, webkitTextStrokeColor, webkitTextFillColor,
+          } = getComputedStyle(parent);
+          styles.set(parent, {
+            font: `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`,
+            ink: color,
+            fill: webkitTextFillColor || color,
+            size: parseFloat(fontSize),
+            stroke: parseFloat(webkitTextStrokeWidth) || 0,
+            strokeInk: webkitTextStrokeColor || color,
+          });
+        }
+        letters.push({ block, x, y, glyph, range: measure.cloneRange(), ...styles.get(parent) });
       }
-      letters.push({ block, x, y, glyph, range, ...styles.get(parent) });
     }
-    if (letters.length === limit) break;
   }
   return letters;
 }
@@ -247,49 +278,51 @@ function collectGravityTargets() {
   return anchors;
 }
 
-function pullTowardLink(anchor, sink) {
-  const { element, x, y, artwork } = anchor;
-  const dx = sink.x - x;
-  const dy = sink.y - y;
-  const distance = Math.max(1, Math.hypot(dx, dy));
-  const amount = artwork ? Math.min(.24, 82 / distance) : Math.min(.095, 30 / distance);
-  const position = (pull, twist = 0) =>
-    `${((dx * pull - dy * twist) * amount).toFixed(2)}px ${((dy * pull + dx * twist) * amount).toFixed(2)}px`;
+function prepareArtwork(anchor, sink) {
+  const { element, artwork, originX, originY, width, height } = anchor;
+  const dx = sink.x - originX;
+  const dy = sink.y - originY;
+  const insetX = Math.min(width * .30, innerWidth * .18);
+  const insetY = Math.min(height * .30, innerHeight * .18);
   const opacity = artwork ? Number(getComputedStyle(element).opacity) : 1;
-  if (artwork) {
-    anchor.tide = { dx: dx * amount, dy: dy * amount, phase: Math.atan2(dy, dx) };
-    anchor.pose = { a: 1, b: 0, c: 0, d: 1, x: 0, y: 0 };
-    element.classList.add("stellar-distorted");
-  }
-  const keyframes = artwork ? [
-    { opacity },
-    { opacity: opacity * .93, offset: .18 },
-    { opacity: opacity * .72, offset: .64 },
-    { opacity: opacity * .82 },
-  ] : [
-    { translate: "0 0" },
-    { translate: position(-.09, -.14), offset: .14 },
-    { translate: position(1, .17) },
-  ];
-  const animation = element.animate?.(keyframes, { duration: holeDuration, fill: "both" });
-  if (!animation) return null;
-  animation.pause();
-  animation.currentTime = 0;
-  return { animation, span: holeDuration };
+  anchor.tide = {
+    dx, dy, phase: Math.atan2(dy, dx), radius: Math.hypot(dx, dy / .64), opacity,
+    left: Math.min(0, Math.min(insetX, sink.x) - originX),
+    right: Math.max(0, Math.max(innerWidth - insetX, sink.x) - originX),
+    top: Math.min(0, Math.min(insetY, sink.y) - originY),
+    bottom: Math.max(0, Math.max(innerHeight - insetY, sink.y) - originY),
+  };
+  anchor.pose = { a: 1, b: 0, c: 0, d: 1, x: 0, y: 0 };
+  if (artwork) element.style.setProperty("--stellar-artwork-opacity", opacity);
+  element.classList.add("stellar-distorted");
 }
 
-function distortArtwork(artwork, progress, orbit) {
-  const strength = progress * progress * (3 - 2 * progress);
-  for (const anchor of artwork) {
-    const { element, pose, tide: { dx, dy, phase } } = anchor;
-    const swell = Math.sin(orbit * 2.6 + phase);
-    const curl = Math.cos(orbit * 3.1 + phase * 2);
-    const pull = strength * (.81 + .19 * swell);
-    const turn = strength * (.15 + .14 * curl);
-    const stretch = 1 + strength * (.067 + .085 * swell);
-    const squeeze = 1 - strength * (.091 + .05 * curl);
-    const shear = Math.tan(strength * (9 * curl + 4 * Math.sin(phase)) * radians);
-    const angle = strength * (4 * swell + 3 * Math.cos(phase)) * radians;
+function distortArtwork(anchors, cue, clock) {
+  const draw = clamp((cue.age - .25) / (holeDuration / 1000 - .25));
+  const collapse = cue.collapse ?? 0;
+  const dissolved = smooth((collapse - .18) / .78);
+  for (const { element, artwork, pose, tide } of anchors) {
+    const { dx, dy, phase, radius, opacity, left, right, top, bottom } = tide;
+    const direction = Math.cos(phase);
+    const swell = Math.sin(clock * 1.9 + phase);
+    const curl = Math.cos(clock * 2.35 + phase * 2);
+    const pull = (artwork ? draw ** .82 : smooth((draw - .12) / .88)) * (1 - cue.restore);
+    const tension = pull * (artwork ? 1 - .72 * collapse : 1 - smooth((pull - .72) / .28));
+    const turn = artwork ? Math.sin(Math.PI * pull) * (.125 + .035 * curl) * (1 - collapse)
+      : tension * (.045 + .045 * curl);
+    const approach = artwork ? pull * (.73 + .09 * direction) : pull;
+    const distance = artwork ? approach + (1 - approach) * collapse : approach;
+    let impulse = 0;
+    if (artwork && collapse < 1 && cue.impulse > .005) {
+      const remaining = radius * (1 - distance);
+      impulse = cue.impulse * (1 - collapse) * (1 - smooth(Math.abs(cue.front - remaining) / 126));
+    }
+    const step = distance - impulse * .057;
+    const scale = artwork ? (1 - .32 * pull) * (1 - .965 * collapse) : 1 - .84 * smooth((pull - .20) / .80);
+    const stretch = scale * (1 + tension * (artwork ? .21 + .14 * swell : .12 + .10 * swell));
+    const squeeze = scale * (1 - tension * (artwork ? .16 + .09 * curl : .11 + .06 * curl));
+    const shear = Math.tan(tension * ((artwork ? 17 : 11) * curl + 5 * Math.sin(phase)) * radians);
+    const angle = tension * ((artwork ? 13 : 8) * swell + 3 * direction) * radians;
     const cosine = Math.cos(angle);
     const sine = Math.sin(angle);
     // The particles use the same matrix as the drawing they split from.
@@ -297,11 +330,72 @@ function distortArtwork(artwork, progress, orbit) {
     pose.b = sine * stretch;
     pose.c = (cosine * shear - sine) * squeeze;
     pose.d = (sine * shear + cosine) * squeeze;
-    pose.x = dx * pull - dy * turn;
-    pose.y = dy * pull + dx * turn;
+    pose.x = Math.max(left, Math.min(right, dx * step - dy * turn));
+    pose.y = Math.max(top, Math.min(bottom, dy * step + dx * turn));
     element.style.setProperty("--stellar-deform",
       `matrix(${pose.a.toFixed(4)}, ${pose.b.toFixed(4)}, ${pose.c.toFixed(4)}, ${pose.d.toFixed(4)}, ${pose.x.toFixed(2)}, ${pose.y.toFixed(2)})`);
+    if (artwork) element.style.setProperty("--stellar-artwork-opacity", (opacity * (1 - dissolved)).toFixed(3));
+    else element.style.setProperty("--stellar-portrait-opacity", (1 - smooth((pull - .86) / .14)).toFixed(3));
   }
+}
+
+function cornerRadius(style, width, height) {
+  const corner = style.borderTopLeftRadius;
+  const size = parseFloat(corner) || 0;
+  return Math.min(Math.min(width, height) / 2, size * (corner.endsWith("%") ? Math.min(width, height) / 100 : 1));
+}
+
+function collectAppIcons() {
+  const icons = [];
+  const badges = [...(introduction?.querySelectorAll(".social-mark") ?? [])];
+  for (const element of introduction?.querySelectorAll(".dock-tile, .social-mark") ?? []) {
+    const badge = element.matches(".social-mark");
+    const image = badge ? element : element.querySelector("img");
+    if (!image?.complete || !image.naturalWidth) continue;
+    const bounds = visibleBounds(element, capturePadding);
+    if (!bounds) continue;
+    const { left, top, width, height } = bounds;
+    const style = getComputedStyle(element);
+    const radius = cornerRadius(style, width, height);
+    const launch = badge ? profileFracture + badges.indexOf(element) * profileInterval + .84 : undefined;
+    const background = (badge ? style : getComputedStyle(image)).backgroundColor;
+    icons.push({ left, top, width, height, radius, element, image, launch, background });
+  }
+  return icons;
+}
+
+function collectGlassSurfaces(anchors) {
+  const shells = [];
+  const avatar = anchors.find(({ element }) => element.matches(".portrait-bubble"));
+  const supportsShellInk = CSS.supports("color", "color-mix(in srgb, black, transparent)");
+  const profiles = [...(introduction?.querySelectorAll(".social-link") ?? [])];
+  for (const element of introduction?.querySelectorAll(".portrait-lens, .dock, .social-link") ?? []) {
+    const portrait = element.matches(".portrait-lens");
+    const index = profiles.indexOf(element);
+    const bounds = visibleBounds(element, portrait ? 0 : capturePadding);
+    if (!bounds || (portrait ? !avatar : !supportsShellInk)) continue;
+    const { left, top, width, height } = bounds;
+    const style = getComputedStyle(element);
+    const color = name => style.getPropertyValue(name).trim();
+    const kind = portrait ? "portrait" : index < 0 ? "dock" : "profile";
+    const start = portrait ? portraitFracture : index < 0 ? dockFracture : profileFracture + index * profileInterval;
+    const image = portrait ? element.querySelector(".portrait") : undefined;
+    shells.push({
+      element, kind, index: shells.length, left, top, width, height, start,
+      radius: cornerRadius(style, width, height),
+      anchor: portrait ? avatar : undefined,
+      image,
+      photo: image?.getBoundingClientRect(),
+      colors: {
+        body: color(portrait ? "--avatar-glass" : "--glass-body"),
+        edge: color(portrait ? "--avatar-edge" : "--glass-edge"),
+        sky: portrait ? "rgb(255 255 255 / 94%)" : color("--glass-sky"),
+        blue: color(portrait ? "--avatar-blue" : "--glass-blue"),
+        violet: color(portrait ? "--avatar-violet" : "--glass-violet"),
+      },
+    });
+  }
+  return shells;
 }
 
 function prepareField({ paintStellarField, prepareStellarField }, appearance, sink, anchors, letters) {
@@ -314,12 +408,12 @@ function prepareField({ paintStellarField, prepareStellarField }, appearance, si
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
   context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-  const spectrum = context.createLinearGradient(0, height * .24, width, height * .76);
-  for (const [stop, index] of [[0, 2], [.24, 3], [.5, 13], [.73, 11], [.91, 8], [1, 4]]) {
-    spectrum.addColorStop(stop, appearance.palette[index]);
-  }
-  const scene = prepareStellarField({ ...appearance, width, height, sink, spectrum, anchors, letters });
-  return { ...surface, draw: paintStellarField, scene, nextFrame: 0 };
+  const rail = introduction?.getBoundingClientRect();
+  const scene = prepareStellarField({
+    ...appearance, width, height, sink, rail, anchors, letters,
+    appIcons: collectAppIcons(), glassSurfaces: collectGlassSurfaces(anchors),
+  });
+  return { ...surface, draw: paintStellarField, scene, nextFrame: 0, paintCost: 0, relaxUntil: 0 };
 }
 
 function stop() {
@@ -330,12 +424,19 @@ function stop() {
   if (!active) return;
   const { target, canvas } = active.local;
   target.removeAttribute("data-stellar-active");
-  if (target === studio) studioCopy?.style.removeProperty("--stellar-contrast");
+  if (target === studio) {
+    studioCopy?.style.removeProperty("--stellar-contrast");
+    target.removeAttribute("data-stellar-pop");
+    target.style.removeProperty("--stellar-label-scale");
+    target.style.removeProperty("--stellar-label-opacity");
+  }
   canvas.hidden = true;
-  for (const { animation } of active.animations) animation.cancel();
+  canvas.width = canvas.height = 0;
   for (const { element } of active.artwork) {
     element.classList.remove("stellar-distorted");
     element.style.removeProperty("--stellar-deform");
+    element.style.removeProperty("--stellar-artwork-opacity");
+    element.style.removeProperty("--stellar-portrait-opacity");
   }
   if (active.field) {
     const { canvas, scene } = active.field;
@@ -360,22 +461,61 @@ function studioEngaged() {
 
 function steerStudio(direction) {
   if (direction > 0) queuedNova = undefined;
-  if (active?.local.target !== studio || active.direction === direction) return;
+  if (active?.local.target !== studio || active.popElapsed >= 0 || active.direction === direction) return;
   active.direction = direction;
   active.last = performance.now();
 }
 
 function advanceStudio(now) {
-  const elapsed = Math.min(55, Math.max(0, now - active.last));
-  active.last = now;
-  const { direction, progress } = active;
-  active.orbit = Math.max(0, active.orbit + direction * elapsed / 1000);
-  const next = Math.max(0, Math.min(1, progress + direction * elapsed / (direction > 0 ? holeDuration : returnDuration)));
-  if (next !== progress) {
-    active.progress = next;
-    for (const { animation, span } of active.animations) animation.currentTime = next * span;
+  const state = active;
+  const elapsed = Math.max(0, now - state.last);
+  state.last = now;
+  state.clock += elapsed / 1000;
+  if (state.popElapsed >= 0) {
+    const untilReturn = Math.max(0, popDuration * .71 - state.popElapsed);
+    state.popElapsed = Math.min(popDuration, state.popElapsed + elapsed);
+    state.recovery = clamp(state.recovery + Math.max(0, elapsed - untilReturn) / returnDuration);
+  } else if (state.direction < 0 || state.recovery > 0) {
+    // Freeze the flight ages while the letters retrace their paths. Re-entry resumes that same scene.
+    const span = Math.min(returnDuration, 420 + state.held * .43);
+    state.recovery = clamp(state.recovery - state.direction * elapsed / span);
+  } else {
+    state.held = Math.min(holeDuration, state.held + elapsed);
+    if (state.held === holeDuration) {
+      state.popElapsed = 0;
+      document.dispatchEvent(new Event("portfolio-stellar-pop"));
+    }
   }
-  return next;
+
+  const cue = state.cue;
+  const { center, scene } = state.local;
+  // Use the original hitbox so the expanding label cannot move the optical origin.
+  const pointing = studioPointer !== undefined;
+  const x = pointing ? 2 * clamp(.5 + (studioX - center.x) / scene.linkWidth) - 1 : 0;
+  const y = pointing ? 2 * clamp(.5 + (studioY - center.y) / scene.linkHeight) - 1 : 0;
+  const follow = -Math.expm1(-elapsed / 105);
+  cue.aimX ??= 0;
+  cue.aimY ??= 0;
+  cue.aimX += (x - cue.aimX) * follow;
+  cue.aimY += (y - cue.aimY) * follow;
+  cue.age = state.held / 1000;
+  cue.restore = smooth(state.recovery);
+  const held = state.held / holeDuration;
+  const engagement = 1 - cue.restore;
+  cue.collapse = smooth((cue.age - 7.9) / 3.9) * engagement;
+  cue.growth = (.48 * held ** 1.16 + .52 * smooth((held - .49) / .51)) * engagement;
+  cue.spin = (cue.spin ?? 0) + elapsed / 1000 * (.68 + 1.44 * cue.growth + 1.36 * cue.collapse);
+  cue.pop = state.popElapsed < 0 ? -1 : state.popElapsed / popDuration;
+  const shock = clamp((cue.pop - .075) / .925);
+  cue.front = 70 + (state.releaseReach * 1.06 - 70) * (1 - (1 - shock) ** 1.62);
+  cue.impulse = smooth(shock / .12) * (1 - smooth((shock - .24) / .76));
+  studio.toggleAttribute("data-stellar-pop", cue.pop >= 0 && cue.pop < 1);
+  const recoil = Math.sin(Math.PI * clamp(cue.pop / .22)) * .18;
+  const rupture = smooth((cue.pop - .08) / .28) * engagement;
+  cue.labelScale = 1 + (state.labelExpansion * cue.growth + recoil) * (1 - rupture) - .30 * rupture;
+  studio.style.setProperty("--stellar-label-scale", cue.labelScale.toFixed(3));
+  studio.style.setProperty("--stellar-label-opacity", (1 - .98 * rupture).toFixed(3));
+  return Math.min(1, state.held / 1440) * (1 - cue.restore);
 }
 
 function paint(now) {
@@ -384,31 +524,38 @@ function paint(now) {
     stop();
     return;
   }
-  const { local, field, started } = active;
+  const { local, field, started, cue } = active;
   const studioScene = local.target === studio;
   const progress = studioScene ? advanceStudio(now) : Math.min(1, (now - started) / novaDuration);
-  if (studioScene ? progress <= 0 && active.direction < 0 : progress >= 1) {
+  if (studioScene ? active.recovery === 1 : progress >= 1) {
     const next = queuedNova;
     stop();
     if (next) play(nova, next.requirePresence);
     return;
   }
   try {
-    if (field && now >= field.nextFrame) {
-      distortArtwork(active.artwork, progress, active.orbit);
+    const updateField = field && now + 1.5 >= field.nextFrame;
+    const fieldStarted = updateField ? performance.now() : 0;
+    if (updateField) {
+      distortArtwork(active.artwork, cue, active.clock);
       field.context.clearRect(0, 0, field.scene.width, field.scene.height);
-      field.draw(field.context, field.scene, progress, active.orbit);
-      field.nextFrame = now + fieldFrame - 2;
+      field.draw(field.context, field.scene, progress, cue);
     }
     const { draw, scene, extent, context } = local;
     context.clearRect(-extent, -extent, extent * 2, extent * 2);
-    const contrast = draw(context, scene, progress, studioScene ? active.orbit : (now - started) / 1000);
+    const contrast = draw(context, scene, progress, studioScene ? active.clock : (now - started) / 1000, cue);
     if (studioScene && studioCopy) {
       const level = Math.round(contrast * 1000) / 1000;
       if (level !== active.contrast) {
         studioCopy.style.setProperty("--stellar-contrast", level);
         active.contrast = level;
       }
+    }
+    if (updateField) {
+      field.paintCost += (performance.now() - fieldStarted - field.paintCost) * .18;
+      if (field.paintCost > fieldPaintBudget) field.relaxUntil = now + 720;
+      const interval = fieldFrame * (now < field.relaxUntil ? 2 : 1);
+      field.nextFrame = Math.max(field.nextFrame + interval, now + interval / 2);
     }
   } catch {
     stop();
@@ -449,29 +596,33 @@ async function play(target, requirePresence = true) {
     const appearance = { palette: currentPalette(), dark: root.dataset.theme === "dark", seeds: seeds ??= sampleSeeds() };
     const local = prepareScene(target, exploding ? art.paintNova : art.paintBlackHole, appearance, glyphs);
     if (!local) return;
-    const anchors = exploding ? [] : collectGravityTargets();
-    const field = exploding ? null : prepareField(art, appearance, local.center, anchors, collectStellarLetters());
     const duration = exploding ? novaDuration : holeDuration;
     const started = performance.now();
-    active = { local, field, artwork: [], animations: [], started, last: started, progress: 0, direction: 1, orbit: 0 };
-    for (const anchor of field ? anchors : []) {
-      const animation = pullTowardLink(anchor, local.center);
-      if (anchor.tide) active.artwork.push(anchor);
-      if (animation) active.animations.push(animation);
+    const labelRoom = 2 * Math.min(local.center.x, innerWidth - local.center.x) - 24;
+    const labelExpansion = Math.max(0, Math.min(.84, labelRoom / local.scene.linkWidth - 1));
+    active = {
+      local, field: null, artwork: [], started, last: started, direction: 1,
+      held: 0, clock: 0, popElapsed: -1, recovery: 0, labelExpansion, cue: {},
+      releaseReach: Math.hypot(
+        Math.max(local.center.x, innerWidth - local.center.x),
+        Math.max(local.center.y, innerHeight - local.center.y) / .64,
+      ),
+    };
+    if (!exploding) {
+      document.dispatchEvent(new Event("portfolio-stellar-will-start"));
+      root.setAttribute("data-stellar-wave", "");
+      const anchors = collectGravityTargets();
+      active.field = prepareField(art, appearance, local.center, anchors, collectStellarLetters());
+      if (active.field) {
+        active.artwork = anchors;
+        for (const anchor of anchors) prepareArtwork(anchor, local.center);
+      }
+      active.started = active.last = performance.now();
     }
     target.setAttribute("data-stellar-active", "");
     local.canvas.hidden = false;
-    if (field) field.canvas.hidden = false;
+    if (active.field) active.field.canvas.hidden = false;
     root.style.setProperty("--stellar-duration", `${duration}ms`);
-    root.toggleAttribute("data-stellar-wave", !exploding);
-    if (!exploding) {
-      // Seek the glass echo with the same reversible progress.
-      for (const animation of document.getAnimations()) {
-        if (animation.animationName === "stellar-glass-echo") {
-          active.animations.push({ animation, span: duration * .48 });
-        }
-      }
-    }
     layer.hidden = false;
     frame = requestAnimationFrame(paint);
   } catch {
@@ -516,6 +667,6 @@ for (const type of ["scroll", "resize", "pagehide", "blur"]) window.addEventList
   studioPointer = undefined;
   stop();
 }, passive);
-document.addEventListener("portfolio-theme-change", stop);
+for (const type of ["portfolio-theme-will-change", "portfolio-theme-change"]) document.addEventListener(type, stop);
 document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
 motion.addEventListener("change", stop);

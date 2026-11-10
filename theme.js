@@ -5,6 +5,7 @@ const key = "portfolio-theme";
 const root = document.documentElement;
 const button = document.querySelector(".theme-toggle");
 const themeColor = document.querySelector('meta[name="theme-color"]');
+const sky = document.querySelectorAll(".margin-sky-art");
 const system = matchMedia("(prefers-color-scheme: dark)");
 const still = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
 const valid = (theme) => theme === "dark" || theme === "light";
@@ -15,13 +16,26 @@ let shiftTimer;
 
 try { preference = localStorage.getItem(key); } catch {}
 
+function selectedTheme() {
+  return valid(preference) ? preference : system.matches ? "dark" : "light";
+}
+
+function notifyThemeChange() {
+  if (selectedTheme() !== root.dataset.theme) document.dispatchEvent(new Event("portfolio-theme-will-change"));
+}
+
 function applyTheme() {
-  const theme = valid(preference) ? preference : system.matches ? "dark" : "light";
+  const theme = selectedTheme();
   const changed = root.dataset.theme !== theme;
   root.dataset.theme = theme;
   button.setAttribute("aria-pressed", String(theme === "dark"));
   themeColor.content = theme === "dark" ? "#0b1020" : "#ffffff";
   if (changed) document.dispatchEvent(new CustomEvent("portfolio-theme-change", { detail: { theme } }));
+}
+
+function clearShift() {
+  delete root.dataset.themeShift;
+  for (const art of sky) art.style.removeProperty("--sky-ripple-delay");
 }
 
 function stopShift() {
@@ -32,7 +46,7 @@ function stopShift() {
   burst = undefined;
   clearTimeout(shiftTimer);
   delete root.dataset.themeTransition;
-  delete root.dataset.themeShift;
+  clearShift();
 }
 
 function applyImmediately() {
@@ -44,6 +58,7 @@ function toggleTheme() {
   const selected = valid(preference) ? preference : root.dataset.theme;
   preference = selected === "dark" ? "light" : "dark";
   try { localStorage.setItem(key, preference); } catch {}
+  notifyThemeChange();
 
   if (still.matches || document.hidden || transition || root.hasAttribute("data-arrival")) {
     applyImmediately();
@@ -60,11 +75,21 @@ function toggleTheme() {
   root.style.setProperty("--theme-radius", Math.ceil((radius + 4) / .88) + "px");
   root.style.setProperty("--theme-before", themeColor.content);
 
-  function update() {
+  function update(radial = false) {
+    if (radial) {
+      for (const art of sky) {
+        const { width, height, left, top } = art.getBoundingClientRect();
+        if (!width || !height) continue;
+        const distance = Math.hypot(left + width / 2 - x, top + height / 2 - y);
+        const reach = Math.min(1, distance / Math.max(1, radius));
+        const delay = Math.max(0, 410 * reach + 140 * reach ** 2 - 65);
+        art.style.setProperty("--sky-ripple-delay", Math.round(delay) + "ms");
+      }
+    }
     root.dataset.themeShift = preference;
     applyTheme();
     burst = createThemeBurst(x, y, () => { burst = undefined; });
-    shiftTimer = setTimeout(() => { delete root.dataset.themeShift; }, 960);
+    shiftTimer = setTimeout(clearShift, 960);
   }
 
   if (typeof document.startViewTransition !== "function") {
@@ -73,12 +98,12 @@ function toggleTheme() {
     return;
   }
 
-  // Capture the page while keeping the ASCII morph and sky on their own live layers.
+  // Keep the celestial glyph and sky in the same reveal as the page.
   root.dataset.themeTransition = "";
   let current;
   try {
     current = document.startViewTransition(() => {
-      if (transition === current) update();
+      if (transition === current) update(true);
     });
   } catch {
     delete root.dataset.themeTransition;
@@ -112,7 +137,10 @@ document.addEventListener("click", (event) => {
 });
 
 system.addEventListener("change", () => {
-  if (!valid(preference)) applyImmediately();
+  if (!valid(preference)) {
+    notifyThemeChange();
+    applyImmediately();
+  }
 });
 
 still.addEventListener("change", ({ matches }) => {
@@ -134,6 +162,7 @@ window.addEventListener("storage", (event) => {
   } catch { return; }
   if (preference === saved) return;
   preference = saved;
+  notifyThemeChange();
   applyImmediately();
 });
 

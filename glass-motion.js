@@ -1,8 +1,10 @@
 const dock = document.querySelector(".dock");
+const root = document.documentElement;
 const links = [...dock.querySelectorAll(".dock-link")];
 const surfaces = document.querySelectorAll(".dock, .social-link");
-const motion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-const properties = ["--dock-scale", "--dock-shift", "--dock-rise", "--dock-label-rise"];
+const motion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
+const foreground = "[data-arrival], [data-theme-transition], [data-theme-shift], [data-stellar-wave]";
+const properties = ["--dock-scale", "--dock-shift", "--dock-rise", "--dock-label-rise", "--dock-light"];
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const weights = new Float64Array(links.length);
 const growth = new Float64Array(links.length);
@@ -32,7 +34,7 @@ function magnifyDock(bounds) {
   for (const [index, { center, width }] of tiles.entries()) {
     const weight = (1 + Math.cos(Math.PI * clamp(Math.abs(x - center) / reach))) / 2;
     weights[index] = weight;
-    growth[index] = width * .24 * weight;
+    growth[index] = width * .28 * weight;
   }
   let anchor = 0;
 
@@ -48,17 +50,22 @@ function magnifyDock(bounds) {
 
   for (const [index, link] of links.entries()) {
     const weight = weights[index];
-    const rise = 4 * weight;
-    const scale = 1 + .24 * weight;
+    const rise = 5.6 * weight;
+    const scale = 1 + .28 * weight;
     link.style.setProperty("--dock-scale", scale.toFixed(3));
     link.style.setProperty("--dock-shift", (shifts[index] - anchor).toFixed(2) + "px");
     link.style.setProperty("--dock-rise", rise.toFixed(2) + "px");
     link.style.setProperty("--dock-label-rise", (rise + tiles[index].height * (scale - 1)).toFixed(2) + "px");
+    link.style.setProperty("--dock-light", (.67 * weight).toFixed(3));
   }
 }
 
 function paint() {
   frame = 0;
+  if (!surface || root.matches(foreground)) {
+    reset();
+    return;
+  }
   const bounds = surface.getBoundingClientRect();
   if (surface === dock) magnifyDock(bounds);
   surface.style.setProperty("--glass-x", (clamp((pointerX - bounds.left) / bounds.width) * 100).toFixed(1) + "%");
@@ -67,7 +74,7 @@ function paint() {
 }
 
 function track(event) {
-  if (!motion.matches || event.pointerType === "touch") return;
+  if (!motion.matches || event.pointerType === "touch" || root.matches(foreground)) return;
   if (surface !== event.currentTarget) {
     reset();
     surface = event.currentTarget;
@@ -112,6 +119,7 @@ for (const element of surfaces) {
   }
 }
 for (const type of ["blur", "pagehide"]) window.addEventListener(type, reset);
+for (const type of ["portfolio-stellar-will-start", "portfolio-theme-will-change"]) document.addEventListener(type, reset);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) reset();
 });

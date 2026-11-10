@@ -1,5 +1,6 @@
 const bubble = document.querySelector(".portrait-bubble");
 const optics = document.querySelector("#portrait-glass");
+const root = document.documentElement;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const contrast = matchMedia("(forced-colors: active)");
 const clamp = (value) => Math.max(-1, Math.min(1, value));
@@ -101,7 +102,7 @@ if (bubble && optics) {
 
   function track(event) {
     if (!event.isPrimary || !motion.matches || contrast.matches || document.hidden
-      || document.documentElement.hasAttribute("data-arrival")) return;
+      || root.matches("[data-arrival], [data-theme-transition], [data-theme-shift], [data-stellar-wave]")) return;
     const touch = event.pointerType === "touch";
     if (touch && event.type !== "pointerdown" && activePointer?.pointerId !== event.pointerId) return;
     if (!aimAt(event)) return;
@@ -150,6 +151,9 @@ if (bubble && optics) {
   for (const type of ["scroll", "resize"]) window.addEventListener(type, refreshHover, passive);
   for (const type of ["blur", "pagehide"]) {
     window.addEventListener(type, reset, passive);
+  }
+  for (const type of ["portfolio-stellar-will-start", "portfolio-theme-will-change"]) {
+    document.addEventListener(type, reset);
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) reset();
