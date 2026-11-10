@@ -311,11 +311,10 @@ export function paintStellarField(context, field, progress, cue) {
     fieldRibbons(context, field, strength * (1 - cue.collapse), flow, point, cue);
     fieldFragments(context, field, strength, flow, point, cue);
     const props = pressure * (1 - cue.collapse * .82);
-    const propClock = cue.age - 1.25;
-    if (propClock > 0) {
-      paintStellarRelics(context, field.relics, props, propClock, cue.collapse);
-      paintStellarObjects(context, field.objects, props, propClock, cue.collapse);
-    }
+    const relicClock = cue.age - 1.25;
+    if (relicClock > 0) paintStellarRelics(context, field.relics, props, relicClock, cue.collapse);
+    const objectClock = cue.age - .62;
+    if (objectClock > 0) paintStellarObjects(context, field.objects, props, objectClock, cue.collapse);
   }
   paintStellarGlass(context, field.glass, cue);
   paintStellarApps(context, field.apps, cue);

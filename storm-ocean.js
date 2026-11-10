@@ -641,7 +641,7 @@ function mountOcean() {
   }
 
   function releaseLens() {
-    if (!lens) return;
+    if (!lens || lens.release) return;
     if (reduced) clearLens();
     else lens.release = { at: performance.now(), level: lens.level };
     schedule();
@@ -697,7 +697,9 @@ function mountOcean() {
   }, listener);
   document.addEventListener("visibilitychange", update, listener);
   document.addEventListener("portfolio-stellar-will-start", resetLens, listener);
-  window.addEventListener("scroll", resetLens, { ...listener, passive: true });
+  window.addEventListener("scroll", () => {
+    if (!lens?.touch) releaseLens();
+  }, { ...listener, passive: true });
   window.addEventListener("blur", resetLens, listener);
   canvas.addEventListener("pointerenter", (event) => {
     if (event.pointerType !== "touch") aim(event);

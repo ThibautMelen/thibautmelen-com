@@ -6,35 +6,39 @@ const poses = {
   hover: { lift: .40, sway: .020, phaseSpeed: 5.8, bank: .15, give: .08, bend: .07 },
   flex: { lift: .62, sway: .025, phaseSpeed: 4.2, bank: .19, give: .13, bend: .22 },
   rock: { lift: .48, sway: .032, phaseSpeed: 3.8, bank: .27, give: .15, bend: .10 },
-  pastry: { lift: .73, sway: .034, phaseSpeed: 3.6, bank: .22, give: .08, bend: .08, turn: .94, crumbs: true },
+  tumble: { lift: .68, sway: .032, phaseSpeed: 3.6, bank: .22, give: .08, bend: .08, turn: .76 },
   cloth: { lift: .88, sway: .033, phaseSpeed: 7.6, bank: .15, give: .30, bend: .34, fold: .53, light: .71 },
 };
 const arrivals = [
-  { name: "croissant", size: 151, origin: [-1, .56, .38], pose: "pastry" },
-  { name: "french-flag", size: 162, origin: [1, .55, .47], pose: "cloth" },
-  { name: "grandmother-cart", size: 161, origin: [-1, .50, .51], pose: "glide" },
-  { name: "nokia-3310", size: 122, origin: [1, .43, .36], pose: "hover" },
-  { name: "daft-punk", size: 150, origin: [-1, .64, .27], pose: "hover" },
-  { name: "palm-tree", size: 160, origin: [1, .62, .67], pose: "flex" },
-  { name: "cow", size: 148, origin: [-1, .49, .46], pose: "glide" },
+  { name: "grandmother-cart", size: 161, origin: [-1, .40, .64], pose: "glide" },
+  { name: "cow", size: 148, origin: [1, .58, .58], pose: "glide" },
+  { name: "french-flag", size: 162, origin: [-1, .64, .25], pose: "cloth" },
+  { name: "car", size: 158, origin: [1, .43, .31], pose: "glide" },
+  { name: "space-rhum", size: 132, origin: [-1, .60, .75], pose: "rock" },
+
+  { name: "iphone-hermes", size: 155, origin: [1, .56, .75], pose: "tumble" },
+  { name: "nokia-3310", size: 122, origin: [-1, .55, .26], pose: "hover" },
+  { name: "daft-punk", size: 150, origin: [1, .62, .46], pose: "hover" },
+  { name: "palm-tree", size: 160, origin: [-1, .58, .66], pose: "flex" },
   { name: "mp3-player", size: 120, origin: [1, .64, .23], pose: "hover" },
-  { name: "car", size: 158, origin: [1, .39, .37], pose: "glide" },
-  { name: "eiffel-tower", size: 163, origin: [-1, .60, .66], pose: "flex" },
+
+  { name: "eiffel-tower", size: 163, origin: [-1, .60, .31], pose: "flex" },
   { name: "luffy-hat", size: 126, origin: [1, .66, .24], pose: "rock" },
-  { name: "cactus", size: 133, origin: [1, .47, .66], pose: "flex" },
-  { name: "t-rex", size: 158, origin: [-1, .56, .78], pose: "glide" },
-  { name: "pirate-galleon", size: 173, origin: [1, .55, .72], pose: "rock" },
-  { name: "ice-cream", size: 122, origin: [-1, .65, .23], pose: "rock" },
-  { name: "mac", size: 133, origin: [-1, .62, .72], pose: "hover" },
+  { name: "cactus", size: 133, origin: [-1, .47, .70], pose: "flex" },
+  { name: "t-rex", size: 158, origin: [1, .56, .72], pose: "glide" },
+  { name: "pirate-galleon", size: 173, origin: [-1, .55, .49], pose: "rock" },
+
+  { name: "ice-cream", size: 122, origin: [1, .65, .27], pose: "rock" },
+  { name: "mac", size: 133, origin: [-1, .62, .70], pose: "hover" },
   { name: "heart", size: 115, origin: [1, .40, .53], pose: "flex" },
-  { name: "camera", size: 133, origin: [1, .55, .86], pose: "hover" },
+  { name: "camera", size: 133, origin: [-1, .55, .33], pose: "hover" },
 ];
 const objectCache = new Map();
 const wakeMarks = [".", ":", "~", "+", "/"];
-const cadence = .93;
-const preloadCount = 4;
-const lookAhead = 1.45;
-const cycle = cadence * arrivals.length;
+const waveSize = 5;
+const waveInterval = 2.02;
+const objectInterval = .23;
+const lookAhead = 2.15;
 const turn = Math.PI * 2;
 const wakeFont = "500 10px ui-monospace, Menlo, monospace";
 
@@ -66,23 +70,18 @@ function noise(seed) {
   return ((seed ^ (seed >>> 16)) >>> 0) / 4294967296;
 }
 
-function motionFor(route, lap) {
-  if (route.motionLap === lap) return route.motion;
-  const seed = route.seed ^ Math.imul(lap + 1, 0x9e3779b1);
+function motionFor(seed, spin, phase) {
   const take = index => noise(seed ^ Math.imul(index, 0x85ebca6b));
-  // Sample the lap once so a reversal retraces the same orbit and body motion.
-  route.motion = {
+  return {
     curvature: 2.34 + take(1) * .57,
-    spin: route.spin * (.89 + take(2) * .23),
-    phase: route.phase + take(3) * turn,
+    spin: spin * (.89 + take(2) * .23),
+    phase: phase + take(3) * turn,
     pace: .88 + take(4) * .25,
     shape: .94 + take(5) * .20,
     tightenAt: .47 + take(6) * .085,
     warpAt: .29 + take(7) * .08,
     roll: take(8) < .5 ? -1 : 1,
   };
-  route.motionLap = lap;
-  return route.motion;
 }
 
 export function prepareStellarObjects({ width, height, sink, dark, seeds, rail }) {
@@ -94,12 +93,11 @@ export function prepareStellarObjects({ width, height, sink, dark, seeds, rail }
     top: Math.max(0, sink.y - height * .36), bottom: height,
   };
   const hoverSeed = Math.floor(Math.random() * 4294967296);
-  // The finite hold still makes the whole collection reachable across repeat visits.
-  const offset = 2 + hoverSeed % (arrivals.length - 2);
-  const roster = [...arrivals.slice(0, 2), ...arrivals.slice(offset), ...arrivals.slice(2, offset)];
-  const routes = roster.map(({ name, size, origin: [side, depth, level], pose }, index) => {
+  // Keep all four waves within one hold, while varying the orbit on each activation.
+  const routes = arrivals.map(({ name, size, origin: [side, depth, level], pose }, index) => {
     const { a, b, c, d } = seeds[(17 + index * 19) % seeds.length];
     const extent = size * scale;
+    const opening = index < waveSize;
     const margin = side < 0 ? reading.left : width - reading.right;
     const room = margin > extent * 1.12;
     const inset = room
@@ -112,17 +110,15 @@ export function prepareStellarObjects({ width, height, sink, dark, seeds, rail }
     y = Math.max(extent * .59, Math.min(height - extent * .59, y));
     return {
       name, pose: poses[pose],
-      object: index < preloadCount ? requestObject(name) : objectCache.get(name),
-      seed: hoverSeed ^ Math.imul(index + 1, 0x9e3779b1),
+      object: opening ? requestObject(name) : objectCache.get(name),
+      motion: motionFor(hoverSeed ^ Math.imul(index + 1, 0x9e3779b1), 4.05 + c * 1.30, a * turn),
       x: x - sink.x, y: y - sink.y, room,
       size: extent,
       insetX: Math.min(extent * .76, width * .23),
       insetY: Math.min(extent * .76, height * .23),
-      life: (narrow ? 2.56 : 3.54) + b * .24,
-      launch: .12 + index * cadence,
-      spin: 4.05 + c * 1.30,
+      life: (narrow ? 2.26 : 2.63) + (opening ? .25 : 0) + b * .24,
+      launch: .08 + Math.floor(index / waveSize) * waveInterval + index % waveSize * objectInterval,
       tilt: (d - .5) * .36,
-      phase: a * turn,
       warm: side > 0,
       tone: dark ? (side < 0 ? "#a8dcff" : "#fface0") : (side < 0 ? "#526fba" : "#b45996"),
       accent: dark ? (side < 0 ? "#8debf0" : "#ffc094") : (side < 0 ? "#278c9b" : "#bd704e"),
@@ -175,10 +171,10 @@ function copyOverlap(reading, x, y, radius) {
 function paintWake(context, scene, route, motion, age, opacity, tension) {
   if (age <= .15 || opacity < .025) return;
   const { point } = scene;
-  const { crumbs, fold } = route.pose;
+  const { fold } = route.pose;
   const spacing = .026 + .003 * tension;
   let tipX, tipY, bendX, bendY;
-  context.fillStyle = crumbs ? (scene.dark ? "#fac782" : "#a9743e") : route.accent;
+  context.fillStyle = route.accent;
   context.beginPath();
   for (let index = 5; index >= 0; index--) {
     followOrbit(scene, route, motion, age - index * spacing);
@@ -186,12 +182,7 @@ function paintWake(context, scene, route, motion, age, opacity, tension) {
     else context.lineTo(point.x, point.y);
     if (index === 2) { tipX = point.x; tipY = point.y; }
     if (index === 1) { bendX = point.x; bendY = point.y; }
-    if (crumbs && index % 2 === 1) {
-      const radius = 2.6 - index * .29;
-      const offset = Math.sin(motion.phase + index * 1.6) * (3 + index * 2);
-      context.globalAlpha = opacity * (.62 - index * .069);
-      context.fillRect(point.x + offset - radius / 2, point.y + index * 1.8, radius, radius * .72);
-    } else if (!crumbs && (index === 2 || index === 4 || (fold && index === 3))) {
+    if (index === 2 || index === 4 || (fold && index === 3)) {
       const offset = Math.sin(motion.phase + index * 1.1) * (fold ? 10 : 4);
       context.globalAlpha = opacity * (.30 + .15 * tension - index * .033);
       context.fillText(fold ? (index % 2 ? "/" : "~") : wakeMarks[(route.wake + index) % wakeMarks.length],
@@ -254,24 +245,17 @@ export function paintStellarObjects(context, scene, progress, clock, draw = 0) {
 
   for (const route of routes) {
     if (!route.object && clock + lookAhead >= route.launch) route.object = requestObject(route.name);
-    if (clock < route.launch || !route.object) continue;
-    const { image, ready } = route.object;
-    if (!ready) continue;
-    const elapsed = clock - route.launch;
-    const lap = Math.floor(elapsed / cycle);
-    const orbit = (elapsed % cycle) / route.life;
+    if (clock < route.launch || !route.object?.ready) continue;
+    const { image } = route.object;
+    // Start a late image from the margin instead of jumping straight to the core.
+    route.started ??= Math.max(route.launch, clock - .08);
+    if (clock < route.started) continue;
+    const orbit = (clock - route.started) / route.life;
     if (orbit >= 1) continue;
     const age = orbit + (1 - orbit) * draw;
-    // A late decode joins quietly at its current position, including during a reversal.
-    if (route.firstLap === undefined) {
-      route.firstLap = lap;
-      route.readyAge = age;
-    }
-    if (lap < route.firstLap) continue;
-    const decoded = lap === route.firstLap ? smooth((age - route.readyAge) / .19) : 1;
-    const opacity = gravity * decoded * smooth(age / .20) * (1 - smooth((age - .80) / .20));
+    const opacity = gravity * smooth(orbit / .20) * (1 - smooth((age - .83) / .17));
     if (opacity < .02) continue;
-    const motion = motionFor(route, lap);
+    const { motion } = route;
     const tension = smooth((age - motion.tightenAt) / (.88 - motion.tightenAt));
     const collapse = smooth((age - .68) / .32);
     const emergence = smooth((age - .04) / .29);
@@ -304,7 +288,7 @@ export function paintStellarObjects(context, scene, progress, clock, draw = 0) {
     const bend = pose.bend * (sway + flutter * .33);
     const warp = Math.min(1, motion.shape * smooth((age - motion.warpAt) / .24));
     const distance = Math.hypot(dx, dy * 1.73);
-    const aperture = smooth((distance - 17 - size * tension * .24) / 112);
+    const aperture = smooth((distance - 14 - size * tension * .19) / 89);
     const overCopy = copyOverlap(reading, x, y, size * (.53 + warp * .12 + tension * .20));
     const bodyOpacity = opacity * emergence * aperture * (1 - (narrow ? .83 : .86) * overCopy);
     const rim = smooth((distance - 40) / 54) * (1 - smooth((distance - 106) / 138));

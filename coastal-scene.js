@@ -934,12 +934,11 @@ function mount(holding = false) {
     lens.release = null;
   }
 
-  function resetMouseLens() {
+  function releaseMouseLens() {
     gust.target = 0;
-    if (lens.touch || !lensActive()) return;
+    if (lens.touch) return;
     breeze.target = 0;
-    clearLens();
-    schedule();
+    if (!lens.release) releaseLens(270);
   }
 
   function releaseLens(duration, drift = 0) {
@@ -997,10 +996,7 @@ function mount(holding = false) {
   canvas.addEventListener("pointerenter", pointerMove, listener);
   canvas.addEventListener("pointermove", pointerMove, listener);
   canvas.addEventListener("pointerleave", (event) => {
-    if (event.pointerType === "touch") return;
-    breeze.target = 0;
-    lens.target = 0;
-    gust.target = 0;
+    if (event.pointerType !== "touch") releaseMouseLens();
   }, listener);
   canvas.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.pointerType !== "touch") return;
@@ -1022,7 +1018,7 @@ function mount(holding = false) {
   for (const type of ["pointercancel", "lostpointercapture"]) {
     canvas.addEventListener(type, (event) => {
       if (type === "pointercancel" && event.isPrimary && event.pointerType !== "touch") {
-        resetMouseLens();
+        releaseMouseLens();
         return;
       }
       if (touch?.id !== event.pointerId) return;
@@ -1035,7 +1031,7 @@ function mount(holding = false) {
   document.addEventListener("portfolio-stellar-will-start", settleForTransition, listener);
   document.addEventListener("portfolio-theme-will-change", settleForTransition, listener);
   document.addEventListener("portfolio-theme-change", updateTheme, listener);
-  window.addEventListener("scroll", resetMouseLens, { ...listener, passive: true });
+  window.addEventListener("scroll", releaseMouseLens, { ...listener, passive: true });
   window.addEventListener("blur", () => {
     clearInteraction();
     schedule();

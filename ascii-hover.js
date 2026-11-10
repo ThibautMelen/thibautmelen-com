@@ -54,7 +54,9 @@ function draw(now) {
     return;
   }
 
-  const level = reduced.matches ? 1 : lens.released ? lens.releaseLevel * fade : Math.min(1, age / fadeIn);
+  const level = reduced.matches ? 1
+    : lens.released ? lens.releaseLevel * fade * fade * (3 - 2 * fade)
+    : Math.min(1, age / fadeIn);
   const spread = lens.touch && !reduced.matches ? 1 + .32 * Math.min(1, age / 280) : 1;
   const { x, y } = lens;
   const rx = lens.rx * spread;
@@ -105,14 +107,18 @@ function aim(event) {
   schedule();
 }
 
-function release(event) {
-  if (lens?.target !== event.currentTarget || lens.pointer !== event.pointerId || lens.released) return;
+function fadeLens() {
+  if (!lens || lens.released) return;
   if (reduced.matches || !lens.level) clear();
   else {
     lens.releaseLevel = lens.level;
     lens.released = performance.now();
     schedule();
   }
+}
+
+function release(event) {
+  if (lens?.target === event.currentTarget && lens.pointer === event.pointerId) fadeLens();
 }
 
 const passive = { passive: true };
@@ -136,7 +142,7 @@ document.addEventListener("portfolio-theme-change", clear);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) clear();
 });
-window.addEventListener("scroll", clear, passive);
+window.addEventListener("scroll", fadeLens, passive);
 window.addEventListener("resize", clear, passive);
 window.addEventListener("blur", clear, passive);
 window.addEventListener("pagehide", clear, passive);

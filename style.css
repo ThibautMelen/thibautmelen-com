@@ -1107,7 +1107,7 @@ a:focus-visible, button:focus-visible {
   position: relative;
   margin-block-start: clamp(3.5rem, 8vh, 5rem);
   padding-block-start: 2rem;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid transparent;
 }
 
 .expertise-atmosphere {
@@ -1115,9 +1115,6 @@ a:focus-visible, button:focus-visible {
   --expertise-cloud-body: #718dbe;
   --expertise-cloud-light: #9bb4dc;
   --expertise-cloud-wisp: #a6bde4;
-  --expertise-saucer-ink: #42619b;
-  --expertise-saucer-glass: #5889bb;
-  --expertise-saucer-light: #587aca;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1129,9 +1126,6 @@ a:focus-visible, button:focus-visible {
   --expertise-cloud-body: #6d8bc7;
   --expertise-cloud-light: #9db7eb;
   --expertise-cloud-wisp: #7f9bcf;
-  --expertise-saucer-ink: #9eb9eb;
-  --expertise-saucer-glass: #83cadf;
-  --expertise-saucer-light: #c6aaf3;
 }
 
 .expertise-ascii {
@@ -1142,35 +1136,28 @@ a:focus-visible, button:focus-visible {
 }
 
 .expertise-cloud--west {
-  --expertise-cloud-shift: 18px;
-  inset-block-start: -3.1rem;
-  inset-inline-start: .3rem;
-  width: min(9rem, 43%);
-  opacity: .58;
+  --expertise-cloud-shift: 12px;
+  inset-block-start: -2.7rem;
+  inset-inline-start: .35rem;
+  width: min(8.5rem, 43%);
+  opacity: .63;
 }
 
 .expertise-cloud--east {
-  --expertise-cloud-shift: -15px;
-  --expertise-cloud-phase: -11s;
-  inset-block-start: -1.9rem;
-  inset-inline-end: .6rem;
-  width: min(5.5rem, 27%);
-  opacity: .40;
+  --expertise-cloud-shift: 7px;
+  --expertise-cloud-phase: -10s;
+  inset-block-start: -1.2rem;
+  inset-inline-end: .35rem;
+  width: min(6.75rem, 32%);
+  opacity: .49;
 }
-
-.expertise-saucer {
-  inset-block-start: -3.45rem;
-  inset-inline-end: .5rem;
-  width: min(8rem, 42%);
-  opacity: .91;
-}
-
-.expertise-saucer-beam { opacity: .28; }
 
 @media (min-width: 56rem) {
+  .expertise { border-block-start-color: var(--line); }
+
   .expertise-atmosphere {
-    --expertise-margin: clamp(1.4rem, 4.2vw, 4.5rem);
-    --expertise-airspace: calc((100vw - var(--rail-width)) / 2 - var(--expertise-margin) - 2rem);
+    --expertise-margin: clamp(1.5rem, 3.15vw, 2.8rem);
+    --expertise-airspace: calc((100vw - var(--rail-width)) / 2 - var(--expertise-margin) - 1.5rem);
   }
 
   .expertise-ascii {
@@ -1179,27 +1166,21 @@ a:focus-visible, button:focus-visible {
   }
 
   .expertise-cloud--west {
-    inset-block-start: 5rem;
+    --expertise-cloud-shift: 21px;
+    inset-block-start: clamp(1rem, 5.5%, 2.75rem);
     inset-inline-start: auto;
-    inset-inline-end: calc(100% + var(--expertise-margin));
-    width: min(15rem, var(--expertise-airspace));
-    opacity: .82;
-  }
-
-  .expertise-cloud--east {
-    inset-block-start: 57%;
-    inset-inline-end: auto;
-    inset-inline-start: calc(100% + var(--expertise-margin) + 1rem);
-    width: min(15.5rem, calc(var(--expertise-airspace) - 1rem));
+    inset-inline-end: calc(100% + var(--expertise-margin) + .4rem);
+    width: min(14.25rem, calc(var(--expertise-airspace) - .4rem));
     opacity: .75;
   }
 
-  .expertise-saucer {
-    inset-block-start: clamp(6rem, 26%, 13.5rem);
+  .expertise-cloud--east {
+    --expertise-cloud-shift: 13px;
+    inset-block-start: calc(clamp(3.1rem, 11%, 5rem) + min(15.75rem, var(--expertise-airspace)) * .45);
     inset-inline-end: auto;
-    inset-inline-start: calc(100% + var(--expertise-margin));
-    width: min(16rem, var(--expertise-airspace));
-    opacity: 1;
+    inset-inline-start: calc(100% + var(--expertise-margin) + .8rem);
+    width: min(14.5rem, calc(var(--expertise-airspace) - .8rem));
+    opacity: .71;
   }
 }
 
@@ -1210,45 +1191,11 @@ a:focus-visible, button:focus-visible {
   .expertise-cloud[data-motion-ready] .expertise-cloud-drift {
     animation: expertise-cloud-drift 24s ease-in-out var(--expertise-cloud-phase, -4s) infinite var(--expertise-play, paused);
   }
-
-  .expertise-saucer[data-motion-ready] .expertise-saucer-flight {
-    transform-box: view-box;
-    transform-origin: 50% 45%;
-    animation: expertise-saucer-flight 14s ease-in-out infinite var(--expertise-play, paused);
-  }
-
-  .expertise-saucer[data-motion-ready] .expertise-saucer-beam {
-    transform-box: view-box;
-    transform-origin: 50% 58%;
-    animation: expertise-saucer-scan 14s ease-in-out infinite var(--expertise-play, paused);
-  }
-
-  .expertise-saucer[data-motion-ready] .expertise-saucer-lamps {
-    animation: expertise-saucer-lamps 2.8s ease-in-out infinite var(--expertise-play, paused);
-  }
 }
 
 @keyframes expertise-cloud-drift {
   0%, 100% { transform: translate(calc(var(--expertise-cloud-shift) * -.56), 1px); }
   48% { transform: translate(var(--expertise-cloud-shift), -5px); }
-}
-
-@keyframes expertise-saucer-flight {
-  0%, 100% { transform: translate(-10px, 1px) rotate(-2deg); }
-  28% { transform: translate(14px, -15px) rotate(3deg); }
-  53% { transform: translate(9px, 0) rotate(.5deg); }
-  77% { transform: translate(-13px, 9px) rotate(-3deg); }
-}
-
-@keyframes expertise-saucer-scan {
-  0%, 22%, 72%, 100% { opacity: .10; scale: .57 .35; }
-  39%, 53% { opacity: .83; scale: 1; }
-}
-
-@keyframes expertise-saucer-lamps {
-  0%, 100% { opacity: .62; }
-  45% { opacity: 1; }
-  68% { opacity: .79; }
 }
 
 .expertise-columns {

@@ -35,7 +35,7 @@ let active;
 let studioPointer;
 let studioX;
 let studioY;
-let queuedNova;
+let queuedScene;
 let request = 0;
 let frame = 0;
 
@@ -125,10 +125,11 @@ function prepareScene(target, draw, appearance, glyphs = []) {
   const center = { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
   const isVortex = target === studio;
   const left = isVortex ? Math.max(0, center.x - extent) : center.x - extent;
-  const top = isVortex ? Math.max(0, center.y - extent) : center.y - extent;
+  // Keep the edge of the core outside the visible viewport as a wheel gesture moves it.
+  const top = isVortex ? Math.max(-capturePadding, center.y - extent) : center.y - extent;
   const width = isVortex ? Math.min(innerWidth, center.x + extent) - left : extent * 2;
-  const height = isVortex ? Math.min(innerHeight, center.y + extent) - top : extent * 2;
-  const dpr = Math.min(devicePixelRatio || 1, 1.5, isVortex ? 1040 / width : Infinity);
+  const height = isVortex ? Math.min(innerHeight + capturePadding, center.y + extent) - top : extent * 2;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5, isVortex ? 1040 / Math.max(width, height) : Infinity);
   canvas.width = Math.ceil(width * dpr);
   canvas.height = Math.ceil(height * dpr);
   canvas.style.width = `${width}px`;
@@ -139,7 +140,8 @@ function prepareScene(target, draw, appearance, glyphs = []) {
   const scaleY = canvas.height / height;
   context.setTransform(scaleX, 0, 0, scaleY, (center.x - left) * scaleX, (center.y - top) * scaleY);
   return {
-    ...surface, target, draw, extent, center,
+    ...surface, target, draw, extent, center, left, top, width, height,
+    scrollX: window.scrollX, scrollY: window.scrollY, offsetX: 0, offsetY: 0,
     scene: {
       ...appearance, radius, glyphs, linkWidth: bounds.width, linkHeight: bounds.height,
       growthRoom: Math.min(1, innerWidth / (radius * 3.9)),
@@ -403,7 +405,12 @@ function prepareField({ paintStellarField, prepareStellarField }, appearance, st
   const surface = surfaceFor(root);
   if (!surface) return null;
   const { canvas, context } = surface;
-  const { center: sink } = state.local;
+  const { scrollX, scrollY } = window;
+  const { local } = state;
+  const sink = {
+    x: local.center.x + local.scrollX - scrollX,
+    y: local.center.y + local.scrollY - scrollY,
+  };
   const anchors = collectGravityTargets();
   const letters = collectStellarLetters();
   const width = innerWidth;
@@ -420,12 +427,15 @@ function prepareField({ paintStellarField, prepareStellarField }, appearance, st
   state.artwork = anchors;
   for (const anchor of anchors) prepareArtwork(anchor, sink);
   canvas.hidden = false;
-  return { ...surface, draw: paintStellarField, scene, nextFrame: 0, paintCost: 0, relaxUntil: 0 };
+  return {
+    ...surface, draw: paintStellarField, scene, scrollX, scrollY, left: 0, top: 0, width, height,
+    offsetX: 0, offsetY: 0, nextFrame: 0, paintCost: 0, relaxUntil: 0,
+  };
 }
 
 function stop() {
   request += 1;
-  queuedNova = undefined;
+  queuedScene = undefined;
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
   if (!active) return;
@@ -439,6 +449,7 @@ function stop() {
   }
   canvas.hidden = true;
   canvas.width = canvas.height = 0;
+  canvas.style.removeProperty("translate");
   for (const { element } of active.artwork) {
     element.classList.remove("stellar-distorted");
     element.style.removeProperty("--stellar-deform");
@@ -450,11 +461,18 @@ function stop() {
     scene.dispose();
     canvas.hidden = true;
     canvas.width = canvas.height = 0;
+    canvas.style.removeProperty("translate");
   }
   root.removeAttribute("data-stellar-wave");
   root.style.removeProperty("--stellar-duration");
   active = undefined;
   layer.hidden = true;
+}
+
+function finishScene() {
+  const next = queuedScene;
+  stop();
+  if (next) play(next.target, next.requirePresence);
 }
 
 function allowed() {
@@ -467,10 +485,44 @@ function studioEngaged() {
 }
 
 function steerStudio(direction) {
-  if (direction > 0) queuedNova = undefined;
+  if (direction > 0) queuedScene = undefined;
   if (active?.local.target !== studio || active.popElapsed >= 0 || active.direction === direction) return;
   active.direction = direction;
   active.last = performance.now();
+}
+
+function shiftCanvas(surface, x, y) {
+  surface.offsetX = surface.scrollX - x;
+  surface.offsetY = surface.scrollY - y;
+  surface.canvas.style.translate = `${surface.offsetX}px ${surface.offsetY}px`;
+}
+
+function canvasIsOffscreen({ left, top, width, height, offsetX, offsetY }) {
+  const x = left + offsetX;
+  const y = top + offsetY;
+  return x + width <= 0 || x >= innerWidth || y + height <= 0 || y >= innerHeight;
+}
+
+function followScroll() {
+  if (!active) return;
+  const { local, field } = active;
+  const { scrollX, scrollY } = window;
+  // Each canvas tracks the document from the moment its geometry was sampled.
+  shiftCanvas(local, scrollX, scrollY);
+  if (field) shiftCanvas(field, scrollX, scrollY);
+  if (canvasIsOffscreen(local) && (!field || canvasIsOffscreen(field))) {
+    if (local.target === studio) studioPointer = undefined;
+    finishScene();
+    return;
+  }
+  if (local.target !== studio) return;
+  const x = local.center.x + local.offsetX;
+  const y = local.center.y + local.offsetY;
+  const halfWidth = local.scene.linkWidth / 2;
+  const halfHeight = local.scene.linkHeight / 2;
+  if (Math.abs(studioX - x) > halfWidth || Math.abs(studioY - y) > halfHeight) studioPointer = undefined;
+  const visible = x + halfWidth > 0 && x - halfWidth < innerWidth && y + halfHeight > 0 && y - halfHeight < innerHeight;
+  if (!visible || !studioEngaged()) steerStudio(-1);
 }
 
 function advanceStudio(now) {
@@ -484,7 +536,7 @@ function advanceStudio(now) {
     state.recovery = clamp(state.recovery + Math.max(0, elapsed - untilReturn) / returnDuration);
   } else if (state.direction < 0 || state.recovery > 0) {
     // Freeze the flight ages while the letters retrace their paths. Re-entry resumes that same scene.
-    const span = Math.min(returnDuration, 420 + state.held * .43);
+    const span = Math.min(returnDuration, 520 + state.held * .36);
     state.recovery = clamp(state.recovery - state.direction * elapsed / span);
   } else {
     state.held = Math.min(holeDuration, state.held + elapsed);
@@ -495,11 +547,11 @@ function advanceStudio(now) {
   }
 
   const cue = state.cue;
-  const { center, scene } = state.local;
+  const { center, scene, offsetX, offsetY } = state.local;
   // Use the original hitbox so the expanding label cannot move the optical origin.
   const pointing = studioPointer !== undefined;
-  const x = pointing ? 2 * clamp(.5 + (studioX - center.x) / scene.linkWidth) - 1 : 0;
-  const y = pointing ? 2 * clamp(.5 + (studioY - center.y) / scene.linkHeight) - 1 : 0;
+  const x = pointing ? 2 * clamp(.5 + (studioX - center.x - offsetX) / scene.linkWidth) - 1 : 0;
+  const y = pointing ? 2 * clamp(.5 + (studioY - center.y - offsetY) / scene.linkHeight) - 1 : 0;
   const follow = -Math.expm1(-elapsed / 105);
   cue.aimX ??= 0;
   cue.aimY ??= 0;
@@ -540,9 +592,7 @@ function paint(now) {
   const studioScene = local.target === studio;
   const progress = studioScene ? advanceStudio(now) : Math.min(1, (now - started) / novaDuration);
   if (studioScene ? active.recovery === 1 : progress >= 1) {
-    const next = queuedNova;
-    stop();
-    if (next) play(nova, next.requirePresence);
+    finishScene();
     return;
   }
   try {
@@ -588,8 +638,8 @@ async function play(target, requirePresence = true) {
     if (target === studio) steerStudio(1);
     return;
   }
-  if (target === nova && active?.local.target === studio) {
-    queuedNova = { requirePresence };
+  if (active) {
+    queuedScene = { target, requirePresence };
     return;
   }
   stop();
@@ -653,7 +703,7 @@ function trackStudio(event) {
   const moved = event.clientX !== studioX || event.clientY !== studioY;
   studioX = event.clientX;
   studioY = event.clientY;
-  // Scroll clears the screen-space scene. A fresh movement on the link can rearm it.
+  // A fresh movement can rearm a link that scrolled back under the pointer.
   if (event.type === "pointermove" && (studioPointer === event.pointerId || !moved)) return;
   if (!allowed()) return;
   studioPointer = event.pointerId;
@@ -675,7 +725,8 @@ studio?.addEventListener("focus", () => {
 studio?.addEventListener("blur", () => {
   if (studioPointer === undefined) steerStudio(-1);
 });
-for (const type of ["scroll", "resize", "pagehide", "blur"]) window.addEventListener(type, () => {
+window.addEventListener("scroll", followScroll, passive);
+for (const type of ["resize", "pagehide", "blur"]) window.addEventListener(type, () => {
   studioPointer = undefined;
   stop();
 }, passive);

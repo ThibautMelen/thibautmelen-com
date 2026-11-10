@@ -24,7 +24,7 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | Portrait glass, original crop, and refraction | [portrait-glass.js](portrait-glass.js), [portrait extension](assets/thibaut-avatar-surround.webp), [displacement field](assets/portrait-refraction.png) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
 | Stars, clouds, and sailboat motion | [coastal-motion.js](coastal-motion.js), [sky](assets/margin-sky.svg), [sailboat](assets/margin-sailboat.svg) |
-| Expertise section clouds and saucer | [coastal-motion.js](coastal-motion.js), [clouds](assets/expertise-clouds.svg), [saucer](assets/expertise-saucer.svg) |
+| Expertise section clouds | [coastal-motion.js](coastal-motion.js), [clouds](assets/expertise-clouds.svg) |
 | Supernova burst and studio-link vortex | [stellar-motion.js](stellar-motion.js), [stellar-art.js](stellar-art.js) |
 | Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |
 | Dock and link feedback, footer wordmark, and footer surf | [glass-motion.js](glass-motion.js), [press-feedback.js](press-feedback.js), [footer-wordmark.js](footer-wordmark.js), [storm-ocean.js](storm-ocean.js), [storm-ocean.svg](assets/storm-ocean.svg) |
@@ -51,6 +51,7 @@ Review the preview at 320 px, 390 px, and desktop width in Chrome and WebKit. Ch
 - Let the intro settle, then scroll and check that content enters the viewport fully drawn. Reload and interrupt the intro with the keyboard. Check that the title holds its position and the mill reacts to pointer and touch.
 - Hover over the boat to set it sailing. Move the pointer away and watch it continue off the right edge. A tap or keyboard activation also sets sail. In reduced motion, activation shows still waves.
 - Scroll with the pointer stationary. The glass stretches and rebounds while the hit point stays fixed. Check the glass hand when a link scrolls under the pointer and when a theme change ends.
+- Scroll while hovering SuperNovae Studio, then leave and re-enter the link during recovery. Check that the vortex stays aligned with the link and that the artwork settles on exit. Hold through the finale to check that all 19 props arrive and clear.
 - Approach the footer, then leave it and return. Check that the surf stops offscreen and resumes when visible. The `#footer` fragment opens the scene directly.
 - With JavaScript disabled, check the copy, native outbound links, and still posters.
 
