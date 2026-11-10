@@ -682,7 +682,7 @@ a:focus-visible, button:focus-visible {
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   @supports (background-clip: text) and (color: color-mix(in srgb, black, white)) {
-    .coastal-glint {
+    :root:not([data-stellar-wave]) .coastal-glint {
       background-image: var(--glint-ink);
       background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -698,17 +698,19 @@ a:focus-visible, button:focus-visible {
   text-underline-offset: .16em;
 }
 
-:is(.background, .expertise-list) a:hover { color: var(--accent); }
+:is(.background, .expertise-list) a:not(.studio-link):hover { color: var(--accent); }
 
 .background .studio-link {
   --studio-blue: #244eb8;
   --studio-azure: #176486;
   --studio-indigo: #4c3eb1;
   --studio-line: #5878cf;
+  --studio-brightness: calc(var(--stellar-contrast, 0) * 100%);
+  --studio-glow: #f2f5ff;
   position: relative;
   display: inline-block;
   max-inline-size: 100%;
-  color: var(--studio-blue);
+  color: color-mix(in srgb, var(--studio-blue), var(--studio-glow) var(--studio-brightness));
   font-weight: inherit;
   text-decoration-line: underline;
   text-decoration-color: var(--studio-line);
@@ -723,15 +725,9 @@ a:focus-visible, button:focus-visible {
   --studio-line: #839ff6;
 }
 
-@property --studio-stroke {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
 .studio-label {
   -webkit-text-fill-color: currentColor;
-  -webkit-text-stroke: var(--studio-stroke, 0px) currentColor;
+  -webkit-text-stroke: calc(.024em * var(--stellar-contrast, 0)) currentColor;
 }
 
 .stellar-layer {
@@ -754,15 +750,11 @@ a:focus-visible, button:focus-visible {
     text-decoration-color: transparent;
   }
 
-  /* Thicken the existing Gilroy glyphs without shifting the paragraph or the event horizon. */
-  .studio-link:is(:hover, :focus-visible) .studio-label {
-    --studio-stroke: .076em;
-  }
-
   @supports (background-clip: text) {
     .studio-label {
-      background: linear-gradient(106deg, var(--studio-blue), var(--studio-azure) 28%, var(--studio-indigo) 59%,
-        var(--studio-azure) 80%, var(--studio-blue)) 0 50% / 166% 100%;
+      background: linear-gradient(106deg, currentColor,
+        color-mix(in srgb, var(--studio-azure), var(--studio-glow) var(--studio-brightness)) 36%,
+        color-mix(in srgb, var(--studio-indigo), #d7e4ff var(--studio-brightness)) 76%, currentColor);
       background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -770,34 +762,16 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .studio-link { transition: text-decoration-color 210ms ease; }
-  .studio-label { transition: --studio-stroke 260ms cubic-bezier(.23, .68, .32, 1); }
+  .studio-link { transition: text-decoration-color 480ms ease; }
 
-  @supports (background-clip: text) {
-    .studio-link:is(:hover, :focus-visible, [data-stellar-active]) .studio-label {
-      animation: studio-prism 1.15s cubic-bezier(.24, .62, .34, 1) both;
-    }
-  }
-
-  .background .studio-link[data-stellar-lit] {
-    color: #f6f7ff;
-  }
-
-  .studio-link[data-stellar-lit] .studio-label {
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    text-shadow: 0 1px 3px #090a1b;
-  }
-
-  [data-theme="light"] .studio-link[data-stellar-active]:not([data-stellar-lit]) .studio-label {
-    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff);
-  }
-
-  /* The complement of the light-theme copy inverts against the shadow. */
-  [data-theme="light"] .background:has(.studio-link[data-stellar-lit]) > p {
+  /* On white, the complement renders as --muted. Only the copy follows the backdrop. */
+  [data-theme="light"] .background:has(.studio-link[data-stellar-active]) :is(p:first-child, .studio-copy) {
     color: #afa694;
-    -webkit-text-fill-color: currentColor;
     mix-blend-mode: difference;
+  }
+
+  [data-theme="light"] .studio-link[data-stellar-active] .studio-label {
+    text-shadow: 0 0 1.5px rgb(255 255 255 / calc(.52 * (1 - var(--stellar-contrast, 0))));
   }
 
   .margin-supernova[data-stellar-active] {
@@ -817,8 +791,14 @@ a:focus-visible, button:focus-visible {
     animation: studio-nova-glint var(--stellar-duration) ease-out both;
   }
 
-  [data-stellar-wave] :is(.identity-name, .pitch, .dock-title, .section-title) {
-    animation: stellar-ink-echo var(--stellar-duration) ease-out both paused;
+  ::highlight(stellar-letter-faded) {
+    color: color-mix(in srgb, currentColor 46%, transparent);
+    text-shadow: none;
+  }
+
+  ::highlight(stellar-letter-lifted) {
+    color: transparent;
+    text-shadow: none;
   }
 
   [data-stellar-wave] :is(.dock, .social-link)::after {
@@ -833,11 +813,6 @@ a:focus-visible, button:focus-visible {
   }
 }
 
-@keyframes studio-prism {
-  from { background-position: 0 50%; }
-  to { background-position: 100% 50%; }
-}
-
 @keyframes studio-nova-glint {
   0%, 21.6% { opacity: 0; transform: scaleX(.62); }
   32% { opacity: .52; }
@@ -848,12 +823,6 @@ a:focus-visible, button:focus-visible {
   0%, 100% { opacity: 1; }
   16% { opacity: .64; }
   30%, 77% { opacity: 0; }
-}
-
-@keyframes stellar-ink-echo {
-  0%, 20%, 100% { text-shadow: none; }
-  42% { text-shadow: -1px 0 rgb(44 179 233 / 56%), 1px 0 rgb(216 94 200 / 50%), 0 0 17px rgb(117 101 245 / 42%); }
-  71% { text-shadow: -.5px 0 rgb(113 149 246 / 27%), .5px 0 rgb(184 100 214 / 28%), 0 0 10px rgb(109 140 246 / 23%); }
 }
 
 @keyframes stellar-glass-echo {
@@ -1249,36 +1218,36 @@ a:focus-visible, button:focus-visible {
   .arrival-cover, .arrival-colors, .arrival-ribbon {
     position: absolute;
     inset-inline: 0;
-    transform: skewY(-4deg);
+    transform: skewY(var(--spectrum-tilt, -4deg));
   }
 
   .arrival-cover, .arrival-ribbon {
     inset-block-start: -8%;
     width: 100%;
-    height: 23%;
+    height: var(--spectrum-height, 23%);
     overflow: visible;
+    transform: skewY(var(--spectrum-tilt, -4deg)) translateX(var(--spectrum-drift, 0%)) scaleX(var(--spectrum-span, 1));
   }
 
   .arrival-cover {
     color: var(--page);
   }
 
-  .arrival-cover-feather {
-    opacity: .8;
-    filter: blur(9px);
-  }
-
   .arrival-colors {
-    inset-block-start: -20%;
-    height: 56%;
+    inset-block-start: -29%;
+    height: 76%;
     opacity: var(--spectrum-opacity);
-    mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 65%, transparent);
+    animation: spectrum-dissolve var(--spectrum-duration) linear both;
+    background: linear-gradient(105deg, color-mix(in srgb, var(--ribbon-cyan) 11%, transparent),
+      color-mix(in srgb, var(--ribbon-violet) 9%, transparent) 48%,
+      color-mix(in srgb, var(--ribbon-rose) 12%, transparent));
+    mask-image: linear-gradient(to bottom, transparent 2%, #0002 14%, #0008 29%, #000e 45%, #000 55%, #0009 69%, #0003 84%, transparent 99%);
   }
 
   @media (max-width: 40rem) {
     .arrival-colors {
-      inset-block-start: -15%;
-      height: 49%;
+      inset-block-start: -23%;
+      height: 66%;
     }
   }
 
@@ -1289,6 +1258,16 @@ a:focus-visible, button:focus-visible {
   .arrival-ribbon-filaments, .arrival-ribbon-foam, .arrival-ribbon-motes, .arrival-ribbon-spray {
     animation: var(--ribbon-motion) var(--spectrum-duration) linear both;
   }
+
+  .arrival-ribbon-filaments > path {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: var(--wisp-motion) var(--spectrum-duration) ease-in-out both;
+  }
+
+  .arrival-wisps-veil { --wisp-motion: arrival-wisp-veil; }
+  .arrival-wisps-current { --wisp-motion: arrival-wisp-current; }
+  .arrival-wisps-sparks { --wisp-motion: arrival-wisp-sparks; }
 
   .arrival-ribbon-filaments { --ribbon-motion: ribbon-refraction; }
   .arrival-ribbon-foam { --ribbon-motion: ribbon-foam; }
@@ -1301,19 +1280,49 @@ a:focus-visible, button:focus-visible {
   .arrival-ribbon-rose { stop-color: var(--ribbon-rose); }
   .arrival-ribbon-gold { stop-color: var(--ribbon-gold); }
 
-  /* Each color samples a different row of the same shader texture. */
+  /* Overlapping local plumes share the texture atlas and ride the same curtain. */
   .arrival-colors::before, .arrival-colors > span, .arrival-colors::after {
     position: absolute;
-    inset: 0;
-    background: var(--spectrum-texture) center top / 100% 300% no-repeat;
+    inset-block: 0;
+    inset-inline-start: var(--spectrum-region-start);
+    inline-size: var(--spectrum-region-width);
+    background: var(--spectrum-texture) var(--spectrum-x, 50%) var(--spectrum-row) / 124% 300% no-repeat;
+    mask-image: radial-gradient(ellipse closest-side at 50% var(--spectrum-region-level),
+      #000 8%, #000d 26%, #0008 52%, #0003 76%, transparent);
     animation-duration: var(--spectrum-duration);
     animation-fill-mode: both;
   }
 
   .arrival-colors::before, .arrival-colors::after { content: ""; }
-  .arrival-colors::before { animation-name: spectrum-cool; }
-  .arrival-colors > span { background-position: center; animation-name: spectrum-warm; }
-  .arrival-colors::after { background-position: center bottom; animation-name: spectrum-rose; }
+  .arrival-colors::before {
+    --spectrum-x: var(--spectrum-cool-x, 50%);
+    --spectrum-row: top;
+    --spectrum-region-start: var(--spectrum-cool-start, -11%);
+    --spectrum-region-level: var(--spectrum-cool-level, 45%);
+    --spectrum-region-width: 76%;
+    --spectrum-strength: calc(2 - var(--spectrum-warmth, 1));
+    animation-name: spectrum-cool;
+  }
+
+  .arrival-colors > span {
+    --spectrum-x: var(--spectrum-warm-x, 50%);
+    --spectrum-row: center;
+    --spectrum-region-start: var(--spectrum-warm-start, 18%);
+    --spectrum-region-level: var(--spectrum-warm-level, 57%);
+    --spectrum-region-width: 69%;
+    --spectrum-strength: var(--spectrum-warmth, 1);
+    animation-name: spectrum-warm;
+  }
+
+  .arrival-colors::after {
+    --spectrum-x: var(--spectrum-rose-x, 50%);
+    --spectrum-row: bottom;
+    --spectrum-region-start: var(--spectrum-rose-start, 50%);
+    --spectrum-region-level: var(--spectrum-rose-level, 47%);
+    --spectrum-region-width: 76%;
+    --spectrum-strength: var(--spectrum-warmth, 1);
+    animation-name: spectrum-rose;
+  }
 
   .dock::before, .dock::after, .social-link::before, .social-link::after, .dock-tile::after {
     transition: opacity 160ms ease;
@@ -1413,7 +1422,7 @@ a:focus-visible, button:focus-visible {
       linear-gradient(176deg, transparent 43%, var(--material-rim) 49%, var(--material-tide) 53%, currentColor 60%);
     background-position: 50% 0%;
     background-repeat: no-repeat;
-    background-size: 100% 285%;
+    background-size: 121% 285%, 116% 285%, 112% 285%, 100% 285%;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     -webkit-text-stroke: calc(var(--material-outline) * (1 - var(--material-settle, 0))) var(--material-edge);
@@ -1426,7 +1435,10 @@ a:focus-visible, button:focus-visible {
     --material-foam: #83e5f2;
   }
 
-  .arrival-material .studio-label { background: none; }
+  .arrival-material .studio-label {
+    background: none;
+    -webkit-text-stroke: inherit;
+  }
   .arrival-material:is(.background > p, .social-secondary a, .skill) { --material-outline: .42px; }
 
   .arrival-material.arrival-flowing {
@@ -1435,13 +1447,18 @@ a:focus-visible, button:focus-visible {
 
   @keyframes arrival-material-fill {
     0% {
-      background-position: 50% 0%;
+      background-position: 32% 2%, 69% 0%, 56% 0%, 50% 0%;
       --material-settle: 0;
+      animation-timing-function: ease-out;
+    }
+    37% {
+      background-position: 63% 48%, 42% 27%, 62% 43%, 50% 38%;
+      --material-settle: .04;
       animation-timing-function: cubic-bezier(.44, .13, .32, 1);
     }
-    79% {
-      background-position: 50% 92%;
-      --material-settle: 0;
+    74% {
+      background-position: 48% 86%, 62% 79%, 38% 94%, 50% 84%;
+      --material-settle: .21;
       animation-timing-function: ease-out;
     }
     100% { background-position: 50% 100%; --material-settle: 1; }
@@ -1582,63 +1599,94 @@ a:focus-visible, button:focus-visible {
 
 @keyframes arrival-sweep {
   0% { transform: translate3d(0, calc(108% + max(44px, 6vw)), 0); }
-  13% { transform: translate3d(0, 98%, 0); }
-  36% { transform: translate3d(0, 65%, 0); }
-  60% { transform: translate3d(0, 21%, 0); }
-  84% { transform: translate3d(0, -27%, 0); }
+  15% { transform: translate3d(0, 101%, 0); }
+  34% { transform: translate3d(0, 72%, 0); }
+  46% { transform: translate3d(0, 52%, 0); }
+  54% { transform: translate3d(0, 46%, 0); }
+  68% { transform: translate3d(0, 10%, 0); }
+  78% { transform: translate3d(0, -10%, 0); }
+  91% { transform: translate3d(0, -37%, 0); }
   100% { transform: translate3d(0, -45%, 0); }
 }
 
 @keyframes arrival-ribbon {
   0% { opacity: .5; }
-  19%, 72% { opacity: .94; }
+  19%, 72% { opacity: .88; }
   100% { opacity: .08; }
 }
 
 @keyframes ribbon-refraction {
-  0% { opacity: .24; transform: translateY(6px) scaleY(.86); }
-  27%, 64% { opacity: 1; transform: translateY(0) scaleY(1); }
-  100% { opacity: 0; transform: translateY(-8px) scaleY(1.12); }
+  0% { opacity: .12; }
+  30%, 69% { opacity: .90; }
+  100% { opacity: 0; }
+}
+
+@keyframes arrival-wisp-veil {
+  0% { transform: translate(-75px, 18px) scale(.92, .83); }
+  47% { transform: translate(38px, -17px) rotate(-2deg) scale(1.04, 1.20); }
+  100% { transform: translate(96px, -48px) rotate(-3deg) scale(1.12, 1.42); }
+}
+
+@keyframes arrival-wisp-current {
+  0% { transform: translate(62px, 30px) scale(.86, .74); }
+  48% { transform: translate(-21px, 9px) rotate(2deg) scale(1.04, 1); }
+  100% { transform: translate(-88px, -16px) scale(1.11, 1.26); }
+}
+
+@keyframes arrival-wisp-sparks {
+  0% { opacity: .18; transform: translate(-45px, 29px); }
+  39% { opacity: .88; transform: translate(29px, -9px) scaleY(1.14); }
+  63% { opacity: .54; transform: translate(55px, 10px); }
+  100% { opacity: 0; transform: translate(138px, -45px) scaleY(1.46); }
 }
 
 @keyframes ribbon-foam {
-  0% { opacity: 0; transform: translate(-16px, 8px); }
-  25% { opacity: .88; }
-  65% { opacity: .72; transform: translate(22px, -4px); }
-  100% { opacity: 0; transform: translate(38px, -13px); }
+  0% { opacity: 0; transform: translate(-27px, 24px); }
+  28% { opacity: .88; transform: translate(9px, -5px); }
+  65% { opacity: .69; transform: translate(36px, 4px); }
+  100% { opacity: 0; transform: translate(72px, -32px); }
 }
 
 @keyframes ribbon-motes {
-  0% { opacity: 0; transform: translate(6px, 6px); }
-  35% { opacity: .76; }
-  68% { opacity: .54; transform: translate(-10px, -10px); }
-  100% { opacity: 0; transform: translate(-26px, -20px); }
+  0% { opacity: 0; transform: translate(16px, 4px); }
+  35% { opacity: .80; transform: translate(-9px, -23px); }
+  68% { opacity: .54; transform: translate(-35px, -13px); }
+  100% { opacity: 0; transform: translate(-63px, -55px); }
 }
 
 @keyframes ribbon-spray {
-  0% { opacity: 0; transform: translate(-19px, 12px); }
-  21% { opacity: .42; }
-  43% { opacity: .75; }
-  73% { opacity: .53; transform: translate(19px, 1px); }
-  100% { opacity: 0; transform: translate(39px, -8px); }
+  0% { opacity: 0; transform: translate(-27px, 22px); }
+  21% { opacity: .42; transform: translate(-13px, 7px); }
+  43% { opacity: .83; transform: translate(28px, 20px); }
+  73% { opacity: .53; transform: translate(49px, -7px); }
+  100% { opacity: 0; transform: translate(100px, 18px); }
+}
+
+@keyframes spectrum-dissolve {
+  0%, 82% { opacity: var(--spectrum-opacity); }
+  100% { opacity: 0; }
 }
 
 @keyframes spectrum-cool {
-  0%, 18% { opacity: .92; }
-  66% { opacity: .58; }
-  100% { opacity: .25; }
+  0% { opacity: .40; transform: translate(-5%, -1%) scale(.93, .91); }
+  27% { opacity: calc(.96 * var(--spectrum-strength)); transform: translate(3%, -9%) rotate(-4deg) scale(1.03, 1.13); }
+  57% { opacity: calc(.76 * var(--spectrum-strength)); transform: translate(12%, -4%) rotate(2deg) scale(1.13, .99); }
+  100% { opacity: .09; transform: translate(19%, -21%) rotate(-3deg) scale(1.23, 1.24); }
 }
 
 @keyframes spectrum-warm {
-  0% { opacity: .28; }
-  43%, 66% { opacity: .76; }
-  100% { opacity: .4; }
+  0% { opacity: .08; transform: translate(7%, 21%) scale(.81, .77); }
+  28% { opacity: .35; transform: translate(3%, 10%) rotate(4deg) scale(.97, .99); }
+  48% { opacity: calc(.93 * var(--spectrum-strength)); transform: translate(-5%, -8%) rotate(-5deg) scale(1.10, 1.13); }
+  63% { opacity: calc(.93 * var(--spectrum-strength)); transform: translate(-12%, -2%) rotate(-2deg) scale(1.16, 1.09); }
+  100% { opacity: .19; transform: translate(-19%, -14%) rotate(3deg) scale(1.24, 1.24); }
 }
 
 @keyframes spectrum-rose {
-  0% { opacity: .14; }
-  57% { opacity: .38; }
-  100% { opacity: .71; }
+  0% { opacity: .13; transform: translate(11%, -17%) scale(.86, .80); }
+  43% { opacity: calc(.51 * var(--spectrum-strength)); transform: translate(5%, -6%) rotate(-3deg) scale(.98, 1.05); }
+  72% { opacity: calc(.98 * var(--spectrum-strength)); transform: translate(-8%, 9%) rotate(5deg) scale(1.12, 1.16); }
+  100% { opacity: .31; transform: translate(-20%, 15%) rotate(-3deg) scale(1.26, 1.23); }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

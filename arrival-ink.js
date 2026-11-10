@@ -72,13 +72,14 @@ export function traceArrival(entrance, sweep) {
   const materialEdges = new Map();
   const viewportHeight = innerHeight;
   const halfWidth = innerWidth / 2;
-  const skew = Math.tan(4 * Math.PI / 180);
+  const skew = crestMatrix?.a ? -crestMatrix.b / crestMatrix.a : Math.tan(4 * Math.PI / 180);
   // Allow for the highest point of the crest and its feather when mounting late.
   const curtainTop = curtain.getBoundingClientRect().top;
   const openingEdge = curtainTop - halfWidth * skew - viewportHeight * .045 - 16;
   const crestOffset = (x) => crestMatrix
     ? crestHeight(crest, crestMatrix, crestLength, x) - curtainTop
     : viewportHeight * .024 + (halfWidth - x) * skew;
+  const centerCrest = crestOffset(halfWidth);
 
   for (const node of document.querySelectorAll(traceTargets)) {
     const { width, height, top, bottom, left } = node.getBoundingClientRect();
@@ -106,7 +107,7 @@ export function traceArrival(entrance, sweep) {
       continue;
     }
     if (supportsMaterial && node.matches(materialTargets)) {
-      const crest = viewportHeight * .024 + (halfWidth - left - width / 2) * skew;
+      const crest = centerCrest + (halfWidth - left - width / 2) * skew;
       materialEdges.set(node, bottom - crest - viewportHeight * .065);
       continue;
     }

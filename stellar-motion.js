@@ -3,6 +3,7 @@ import { currentPalette } from "./ascii-refraction.js";
 const root = document.documentElement;
 const nova = document.querySelector(".margin-supernova");
 const studio = document.querySelector(".studio-link");
+const studioCopy = studio?.closest(".background");
 const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const novaDuration = 1640;
 const holeDuration = 1080;
@@ -10,10 +11,8 @@ const returnDuration = 680;
 const fieldFrame = 1000 / 30;
 const radians = Math.PI / 180;
 const gravityArt = ".margin-sky-art, .theme-glyph, .theme-fallback, .scene, .margin-supernova, .sailboat-art, .storm-image";
-const gravityText = ".identity-name, .pitch, .background > p:first-child, .dock-title, .section-title";
-const gravityTargets = [
-  gravityArt, gravityText, ".portrait-bubble", ".dock", ".social-primary", ".social-secondary", ".expertise-group h3", ".skill",
-].join(", ");
+const gravityText = ".identity-name, .pitch, .background > p, .dock-title, .section-title, .expertise-group h3, .skill dt, .skill dd";
+const gravityTargets = `${gravityArt}, .portrait-bubble, .dock, .social-primary`;
 const inkColumns = 30;
 const inkRows = 18;
 const passive = { passive: true };
@@ -194,28 +193,43 @@ function sampleArtwork(element) {
   return points;
 }
 
-function sampleLetters(element, range) {
-  const points = [];
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node && points.length < 12; node = walker.nextNode()) {
-    const stride = Math.max(1, Math.floor(node.length / 8));
-    for (let index = 0; index < node.length && points.length < 12; index += stride) {
-      const glyph = node.data[index];
-      if (!/\p{L}/u.test(glyph)) continue;
+function collectStellarLetters() {
+  const letters = [];
+  const styles = new Map();
+  const limit = innerWidth < 600 ? 40 : 64;
+  for (const block of document.querySelectorAll(gravityText)) {
+    if (!visibleBounds(block)) continue;
+    const candidates = [];
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement.closest("a, button")) continue;
+      for (const match of node.data.matchAll(/\p{L}\p{M}*/gu)) candidates.push({ node, index: match.index, glyph: match[0] });
+    }
+    const count = Math.min(12, Math.ceil(candidates.length / 3), limit - letters.length);
+    // Sample different parts of each block without splitting text nodes or changing their metrics.
+    for (let slot = 0; slot < count; slot++) {
+      const { node, index, glyph } = candidates[Math.floor((slot + Math.random()) * candidates.length / count)];
+      const range = document.createRange();
       range.setStart(node, index);
-      range.setEnd(node, index + 1);
+      range.setEnd(node, index + glyph.length);
       const { left, top, width, height } = range.getBoundingClientRect();
       const x = left + width / 2;
       const y = top + height / 2;
-      if (width && height && visiblePoint(x, y)) points.push({ x, y, glyph });
+      if (!width || !height || !visiblePoint(x, y)) continue;
+      const parent = node.parentElement;
+      if (!styles.has(parent)) {
+        const { color, fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(parent);
+        styles.set(parent, { font: `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`, ink: color, size: parseFloat(fontSize) });
+      }
+      letters.push({ block, x, y, glyph, range, ...styles.get(parent) });
     }
+    if (letters.length === limit) break;
   }
-  return points;
+  return letters;
 }
 
 function collectGravityTargets() {
   const anchors = [];
-  const range = document.createRange();
   for (const element of document.querySelectorAll(gravityTargets)) {
     const bounds = visibleBounds(element);
     if (!bounds) continue;
@@ -224,7 +238,7 @@ function collectGravityTargets() {
     const width = Math.min(innerWidth, bounds.right) - left;
     const height = Math.min(innerHeight, bounds.bottom) - top;
     const artwork = element.matches(gravityArt);
-    const points = artwork ? sampleArtwork(element) : element.matches(gravityText) ? sampleLetters(element, range) : [];
+    const points = artwork ? sampleArtwork(element) : [];
     anchors.push({
       element, width, height, x: left + width / 2, y: top + height / 2, artwork, points,
       originX: bounds.left + bounds.width / 2, originY: bounds.top + bounds.height / 2,
@@ -290,7 +304,7 @@ function distortArtwork(artwork, progress, orbit) {
   }
 }
 
-function prepareField({ paintStellarField, prepareStellarField }, appearance, sink, anchors) {
+function prepareField({ paintStellarField, prepareStellarField }, appearance, sink, anchors, letters) {
   const surface = surfaceFor(root);
   if (!surface) return null;
   const { canvas, context } = surface;
@@ -304,7 +318,7 @@ function prepareField({ paintStellarField, prepareStellarField }, appearance, si
   for (const [stop, index] of [[0, 2], [.24, 3], [.5, 13], [.73, 11], [.91, 8], [1, 4]]) {
     spectrum.addColorStop(stop, appearance.palette[index]);
   }
-  const scene = prepareStellarField({ ...appearance, width, height, sink, spectrum, anchors });
+  const scene = prepareStellarField({ ...appearance, width, height, sink, spectrum, anchors, letters });
   return { ...surface, draw: paintStellarField, scene, nextFrame: 0 };
 }
 
@@ -316,7 +330,7 @@ function stop() {
   if (!active) return;
   const { target, canvas } = active.local;
   target.removeAttribute("data-stellar-active");
-  target.removeAttribute("data-stellar-lit");
+  if (target === studio) studioCopy?.style.removeProperty("--stellar-contrast");
   canvas.hidden = true;
   for (const { animation } of active.animations) animation.cancel();
   for (const { element } of active.artwork) {
@@ -324,7 +338,8 @@ function stop() {
     element.style.removeProperty("--stellar-deform");
   }
   if (active.field) {
-    const { canvas } = active.field;
+    const { canvas, scene } = active.field;
+    scene.dispose();
     canvas.hidden = true;
     canvas.width = canvas.height = 0;
   }
@@ -385,10 +400,16 @@ function paint(now) {
       field.draw(field.context, field.scene, progress, active.orbit);
       field.nextFrame = now + fieldFrame - 2;
     }
-    const { target, draw, scene, extent, context } = local;
+    const { draw, scene, extent, context } = local;
     context.clearRect(-extent, -extent, extent * 2, extent * 2);
-    const lit = draw(context, scene, progress, studioScene ? active.orbit : (now - started) / 1000);
-    if (studioScene) target.toggleAttribute("data-stellar-lit", lit);
+    const contrast = draw(context, scene, progress, studioScene ? active.orbit : (now - started) / 1000);
+    if (studioScene && studioCopy) {
+      const level = Math.round(contrast * 1000) / 1000;
+      if (level !== active.contrast) {
+        studioCopy.style.setProperty("--stellar-contrast", level);
+        active.contrast = level;
+      }
+    }
   } catch {
     stop();
     return;
@@ -429,7 +450,7 @@ async function play(target, requirePresence = true) {
     const local = prepareScene(target, exploding ? art.paintNova : art.paintBlackHole, appearance, glyphs);
     if (!local) return;
     const anchors = exploding ? [] : collectGravityTargets();
-    const field = exploding ? null : prepareField(art, appearance, local.center, anchors);
+    const field = exploding ? null : prepareField(art, appearance, local.center, anchors, collectStellarLetters());
     const duration = exploding ? novaDuration : holeDuration;
     const started = performance.now();
     active = { local, field, artwork: [], animations: [], started, last: started, progress: 0, direction: 1, orbit: 0 };
@@ -444,9 +465,9 @@ async function play(target, requirePresence = true) {
     root.style.setProperty("--stellar-duration", `${duration}ms`);
     root.toggleAttribute("data-stellar-wave", !exploding);
     if (!exploding) {
-      // Seek the existing glass and type echoes with the same reversible progress.
+      // Seek the glass echo with the same reversible progress.
       for (const animation of document.getAnimations()) {
-        if (animation.animationName === "stellar-ink-echo" || animation.animationName === "stellar-glass-echo") {
+        if (animation.animationName === "stellar-glass-echo") {
           active.animations.push({ animation, span: duration * .48 });
         }
       }

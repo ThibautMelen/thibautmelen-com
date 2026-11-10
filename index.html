@@ -54,7 +54,7 @@
 
         const texture = theme === "dark" ? "./assets/arrival-spectrum-night.webp" : "./assets/arrival-spectrum.webp";
         const halo = theme === "dark" ? "./assets/arrival-halo-night.webp" : "./assets/arrival-halo.webp";
-        for (const href of [texture, halo, "./assets/arrival-prism.svg"]) {
+        for (const href of [texture, halo, "./assets/arrival-prism.svg", "./assets/arrival-feather.webp"]) {
           const preload = document.createElement("link");
           preload.rel = "preload";
           preload.as = "image";
@@ -216,7 +216,7 @@
       <p class="pitch"><span>I build apps worth</span> <span>coming back to.</span></p>
       <div class="background">
         <p>I’m a product engineer and app designer. I turn early ideas into consumer apps, then use real feedback to improve what I ship.</p>
-        <p>I co-founded <a class="studio-link" href="https://supernovae.studio/" target="_blank" rel="noopener"><span class="studio-label">SuperNovae Studio</span></a>, where my work ranges from Chill, a music-sharing app for friends, to Nika, an open-source AI workflow engine.</p>
+        <p><span class="studio-copy">I co-founded</span> <a class="studio-link" href="https://supernovae.studio/" target="_blank" rel="noopener"><span class="studio-label">SuperNovae Studio</span></a><span class="studio-copy">, where my work ranges from Chill, a music-sharing app for friends, to Nika, an open-source AI workflow engine.</span></p>
         <div class="margin-sea">
           <div class="sailboat-window">
             <svg class="sailboat-art" width="240" height="164" viewBox="0 0 240 164" aria-hidden="true" focusable="false">
@@ -536,15 +536,20 @@
   <div class="arrival-spectrum" aria-hidden="true">
     <div class="arrival-curtain">
       <svg class="arrival-cover" width="1440" height="220" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
-        <!-- The lower edge follows the same curve as the colored crest. -->
-        <path fill="currentColor" d="M-70 138C131 148 230 58 399 77S660 137 819 104 1081 44 1253 82 1436 104 1510 53V-1800H-70Z"/>
-        <use class="arrival-cover-feather" href="#arrival-ribbon-line" fill="none" stroke="currentColor" stroke-width="38"/>
+        <defs>
+          <!-- The alpha ramp is centered on #arrival-ribbon-line. Only this strip needs a mask. -->
+          <mask id="arrival-cover-mask" x="-128" y="-70" width="1696" height="348" maskUnits="userSpaceOnUse" mask-type="alpha">
+            <image class="arrival-cover-feather" x="-128" y="-70" width="1696" height="348" preserveAspectRatio="none"/>
+          </mask>
+        </defs>
+        <rect x="-128" y="-1800" width="1696" height="1732" fill="currentColor"/>
+        <rect x="-128" y="-70" width="1696" height="348" fill="currentColor" mask="url(#arrival-cover-mask)"/>
       </svg>
       <div class="arrival-front">
         <div class="arrival-colors"><span></span></div>
         <svg class="arrival-ribbon" width="1440" height="220" viewBox="0 0 1440 220" preserveAspectRatio="none" focusable="false">
           <defs>
-            <linearGradient id="arrival-ribbon-ink">
+            <linearGradient id="arrival-ribbon-ink" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
               <stop class="arrival-ribbon-cyan" stop-opacity="0"/>
               <stop class="arrival-ribbon-cyan" offset=".18"/>
               <stop class="arrival-ribbon-blue" offset=".37"/>
@@ -564,18 +569,39 @@
             </linearGradient>
             <path id="arrival-ribbon-line" d="M-70 138C131 148 230 58 399 77S660 137 819 104 1081 44 1253 82 1436 104 1510 53"/>
           </defs>
-          <!-- The soft halo is pre-rendered; the crest and its ASCII spray stay live. -->
+          <!-- The pre-rendered halo carries wisps and ASCII spray at several depths. -->
           <image class="arrival-ribbon-aura" x="-230" y="-115" width="1900" height="440" preserveAspectRatio="none"/>
-          <g fill="none" stroke="url(#arrival-ribbon-ink)" stroke-linecap="round">
-            <use href="#arrival-ribbon-line" stroke-width="6" opacity=".36"/>
-            <use href="#arrival-ribbon-line" stroke-width="2.6" opacity=".73"/>
-            <use href="#arrival-ribbon-line" transform="translate(0 -14)" stroke-width="1.2" opacity=".48"/>
-            <use href="#arrival-ribbon-line" transform="translate(0 19)" stroke-width="1.1" stroke-dasharray="22 7 2 9" opacity=".49"/>
-          </g>
-          <g class="arrival-ribbon-filaments" fill="none" stroke="url(#arrival-ribbon-refract)" stroke-linecap="round">
-            <path d="M-65 128C127 144 231 44 402 68S665 127 818 98 1087 34 1256 74 1437 95 1507 46" stroke-width=".8" vector-effect="non-scaling-stroke" opacity=".68"/>
-            <path d="M-59 150C133 163 252 74 401 85S661 153 819 112 1094 56 1265 94 1440 113 1510 65" stroke-width=".65" stroke-dasharray="31 11 5 12" vector-effect="non-scaling-stroke" opacity=".48"/>
-            <path d="M118 120Q166 106 206 89M251 77Q316 61 365 66M474 87Q545 105 610 109M753 111Q794 109 841 96M959 70Q1010 57 1065 58M1198 73Q1240 79 1289 89M1330 96Q1378 101 1420 91" stroke="#f4fbff" stroke-width=".78" vector-effect="non-scaling-stroke" opacity=".73"/>
+          <g class="arrival-ribbon-filaments">
+            <path class="arrival-wisps-veil" fill="url(#arrival-ribbon-ink)" opacity=".23" d="
+              M46 154C60 142 97 139 117 134C97 145 69 145 46 154Z
+              M155 103C177 92 191 90 217 79C200 91 180 104 155 103Z
+              M266 73C290 61 326 63 351 55C332 66 293 69 266 73Z
+              M313 111C339 114 367 107 389 103C360 116 331 116 313 111Z
+              M401 83C423 79 449 97 488 94C460 103 435 87 401 83Z
+              M505 138C541 133 571 149 607 145C573 153 534 140 505 138Z
+              M671 121C702 130 732 120 754 113C731 126 704 134 671 121Z
+              M825 131C852 133 883 114 912 112C879 122 860 136 825 131Z
+              M895 72C921 56 945 59 975 52C946 64 917 64 895 72Z
+              M997 102C1020 84 1050 91 1070 80C1058 94 1021 96 997 102Z
+              M1126 57C1154 51 1179 68 1204 67C1177 72 1145 59 1126 57Z
+              M1247 119C1275 109 1315 132 1344 122C1321 137 1282 119 1247 119Z
+              M1378 69C1401 75 1422 72 1441 66C1418 78 1398 78 1378 69Z"/>
+            <path class="arrival-wisps-current" fill="url(#arrival-ribbon-refract)" opacity=".32" d="
+              M79 126Q99 115 127 111Q105 118 79 126Z M139 149Q152 145 172 134Q162 144 139 149Z
+              M241 88Q262 77 294 74Q274 80 241 88Z M280 97Q296 89 312 91Q300 94 280 97Z
+              M357 63Q380 61 396 64Q377 65 357 63Z M431 117Q454 126 478 121Q463 128 431 117Z
+              M535 97Q552 108 581 106Q567 113 535 97Z M634 143Q655 137 686 140Q656 143 634 143Z
+              M756 87Q778 92 794 82Q781 97 756 87Z M797 115Q818 112 837 102Q823 116 797 115Z
+              M889 89Q915 82 944 78Q917 86 889 89Z M976 57Q990 50 1017 51Q996 55 976 57Z
+              M1049 67Q1074 57 1105 62Q1077 63 1049 67Z M1132 93Q1158 89 1185 96Q1160 96 1132 93Z
+              M1205 74Q1222 79 1245 81Q1223 84 1205 74Z M1291 104Q1319 114 1348 110Q1331 118 1291 104Z
+              M1364 91Q1383 94 1401 89Q1389 97 1364 91Z"/>
+            <path class="arrival-wisps-sparks" fill="#f4fbff" opacity=".35" d="
+              M108 112Q120 109 133 106Q123 111 108 112Z M279 83Q295 81 308 78Q298 83 279 83Z
+              M334 59Q349 55 365 55Q352 59 334 59Z M449 90Q463 97 478 96Q465 101 449 90Z
+              M574 113Q588 113 601 112Q591 116 574 113Z M801 106Q815 104 829 98Q819 105 801 106Z
+              M932 66Q948 60 964 59Q954 64 932 66Z M1044 86Q1054 81 1067 81Q1056 85 1044 86Z
+              M1164 64Q1179 67 1191 69Q1175 70 1164 64Z M1267 90Q1280 93 1294 94Q1280 97 1267 90Z"/>
           </g>
           <g fill="url(#arrival-ribbon-refract)" font-family="ui-monospace, Menlo, monospace" text-anchor="middle" dominant-baseline="central">
             <g class="arrival-ribbon-motes" font-size="9.5" opacity=".54">
@@ -608,8 +634,26 @@
       const prism = document.querySelector("#arrival-prism feImage");
       prism.setAttribute("href", prism.dataset.href);
       const entrance = document.querySelector(".arrival-spectrum");
+      const vary = (min, max) => min + Math.random() * (max - min);
+      // Choose one shape per opening. The veil, halo and crest share its coordinates.
+      for (const [name, min, max, unit = ""] of [
+        ["tilt", -6.4, -1.7, "deg"], ["span", 1.06, 1.20], ["drift", -2.5, 2.5, "%"],
+        ["height", 21, 27, "%"], ["warmth", .80, 1.19],
+        ["cool-x", 6, 94, "%"], ["warm-x", 6, 94, "%"], ["rose-x", 6, 94, "%"],
+        ["cool-start", -17, -6, "%"], ["warm-start", 14, 22, "%"], ["rose-start", 45, 55, "%"],
+        ["cool-level", 41, 49, "%"], ["warm-level", 53, 62, "%"], ["rose-level", 42, 52, "%"],
+      ]) {
+        entrance.style.setProperty(`--spectrum-${name}`, vary(min, max).toFixed(2) + unit);
+      }
+      for (const grain of entrance.querySelectorAll(".arrival-ribbon text[x][y]")) {
+        for (const [axis, spread] of [["x", 13], ["y", 22]]) {
+          const values = grain.getAttribute(axis).split(/\s+/).map(value => Math.round(Number(value) + vary(-spread, spread)));
+          grain.setAttribute(axis, values.join(" "));
+        }
+      }
       const halo = root.dataset.theme === "dark" ? "./assets/arrival-halo-night.webp" : "./assets/arrival-halo.webp";
       entrance.querySelector(".arrival-ribbon-aura").setAttribute("href", halo);
+      entrance.querySelector(".arrival-cover-feather").setAttribute("href", "./assets/arrival-feather.webp");
       const sweep = entrance.querySelector(".arrival-curtain").getAnimations?.()
         .find(({ animationName }) => animationName === "arrival-sweep");
       const finish = () => {
