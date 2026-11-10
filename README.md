@@ -24,6 +24,7 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | Portrait glass, original crop, and refraction | [portrait-glass.js](portrait-glass.js), [portrait extension](assets/thibaut-avatar-surround.webp), [displacement field](assets/portrait-refraction.png) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
 | Stars, clouds, and sailboat motion | [coastal-motion.js](coastal-motion.js), [sky](assets/margin-sky.svg), [sailboat](assets/margin-sailboat.svg) |
+| Expertise section clouds and saucer | [coastal-motion.js](coastal-motion.js), [clouds](assets/expertise-clouds.svg), [saucer](assets/expertise-saucer.svg) |
 | Supernova burst and studio-link vortex | [stellar-motion.js](stellar-motion.js), [stellar-art.js](stellar-art.js) |
 | Theme preference, ASCII control, and transition | [theme.js](theme.js), [theme-glyph.js](theme-glyph.js), [theme-burst.js](theme-burst.js) |
 | Dock and link feedback, footer wordmark, and footer surf | [glass-motion.js](glass-motion.js), [press-feedback.js](press-feedback.js), [footer-wordmark.js](footer-wordmark.js), [storm-ocean.js](storm-ocean.js), [storm-ocean.svg](assets/storm-ocean.svg) |
@@ -79,6 +80,8 @@ A preview branch push stores the reviewed revision on GitHub. A production relea
 ## Search and sharing
 
 The canonical homepage is `https://thibautmelen.com/`. Keep that URL consistent in the HTML head, structured data, and `sitemap.xml`. Keep the `ProfilePage` data and personal profile links in sync with the visible page. The `robots.txt` file announces the sitemap and allows crawlers to fetch the page and its assets.
+
+Open Graph and X share the [1200 × 630 coastal artwork](assets/og-portfolio-tide.jpg). When the artwork changes, use a new filename and update both image URLs, descriptions, and dimensions together.
 
 After publishing SEO changes, verify the live URL, sitemap, favicon, and share image. Use the verified [Google Search Console](https://search.google.com/search-console/) property for sitemap submission and URL Inspection when requested.
 

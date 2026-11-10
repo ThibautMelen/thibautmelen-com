@@ -1,4 +1,4 @@
-const scenes = document.querySelectorAll(".margin-sky-art, .margin-sea");
+const scenes = document.querySelectorAll(".margin-sky-art, .margin-sea, .expertise-ascii");
 const root = document.documentElement;
 const sea = document.querySelector(".margin-sea");
 const launch = sea?.querySelector(".sailboat-launch");

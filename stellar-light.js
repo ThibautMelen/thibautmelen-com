@@ -4,10 +4,10 @@ const lightThreshold = .10;
 const stamps = new Map();
 const surfaces = new WeakMap();
 const palettes = {
-  "dark-cool": { cast: "#020612ac", mist: "#6eacc478", rim: "#86d8f086", gleam: "#dcfaff50" },
-  "dark-warm": { cast: "#080610a6", mist: "#ba816568", rim: "#f4b18483", gleam: "#ffe1b95a" },
-  "light-cool": { cast: "#101d3468", mist: "#6393ac42", rim: "#7bbdce74", gleam: "#e1faff62" },
-  "light-warm": { cast: "#2c19235c", mist: "#a9715744", rim: "#d2976f6f", gleam: "#ffe6c061" },
+  "dark-cool": { cast: "#050c1bb0", mist: "#5b9cb563", rim: "#78c2df84", gleam: "#d3effc60" },
+  "dark-warm": { cast: "#070d1bad", mist: "#706f8c4b", rim: "#c99f8384", gleam: "#f2d9bd58" },
+  "light-cool": { cast: "#2539545a", mist: "#7396b343", rim: "#75b4d177", gleam: "#e4f3f95e" },
+  "light-warm": { cast: "#26364f5f", mist: "#8892a23e", rim: "#bd94797d", gleam: "#f2dac064" },
 };
 
 function createSurface(width, height) {
@@ -27,32 +27,34 @@ function lightStamps(dark, warm) {
   if (!halo || !tint) return null;
   const { cast, mist, rim, gleam } = palettes[key];
 
-  const shade = halo.context.createRadialGradient(29, 42, 2, 29, 42, 25);
+  // The cast trails the object, while the refracted mist leans toward the core.
+  const shade = halo.context.createRadialGradient(24, 44, 2, 24, 44, 23);
   shade.addColorStop(0, cast);
-  shade.addColorStop(.47, `${cast.slice(0, 7)}46`);
-  shade.addColorStop(.78, `${cast.slice(0, 7)}12`);
+  shade.addColorStop(.42, `${cast.slice(0, 7)}38`);
+  shade.addColorStop(.74, `${cast.slice(0, 7)}10`);
   shade.addColorStop(1, `${cast.slice(0, 7)}00`);
   halo.context.fillStyle = shade;
   halo.context.fillRect(0, 0, stampSize, stampSize);
-  const scatter = halo.context.createRadialGradient(43, 32, 2, 43, 32, 27);
+  const scatter = halo.context.createRadialGradient(48, 30, 1, 48, 30, 23);
   scatter.addColorStop(0, mist);
-  scatter.addColorStop(.48, `${mist.slice(0, 7)}25`);
+  scatter.addColorStop(.46, `${mist.slice(0, 7)}22`);
   scatter.addColorStop(1, `${mist.slice(0, 7)}00`);
   halo.context.fillStyle = scatter;
   halo.context.fillRect(0, 0, stampSize, stampSize);
 
-  const keylight = tint.context.createLinearGradient(0, 41, stampSize, 30);
+  const keylight = tint.context.createLinearGradient(0, 44, stampSize, 29);
   keylight.addColorStop(0, cast);
-  keylight.addColorStop(.27, `${cast.slice(0, 7)}59`);
-  keylight.addColorStop(.48, `${cast.slice(0, 7)}05`);
-  keylight.addColorStop(.63, `${rim.slice(0, 7)}24`);
-  keylight.addColorStop(.84, rim);
+  keylight.addColorStop(.25, `${cast.slice(0, 7)}49`);
+  keylight.addColorStop(.48, `${cast.slice(0, 7)}00`);
+  keylight.addColorStop(.64, `${rim.slice(0, 7)}10`);
+  keylight.addColorStop(.78, `${rim.slice(0, 7)}38`);
+  keylight.addColorStop(.91, rim);
   keylight.addColorStop(1, gleam);
   tint.context.fillStyle = keylight;
   tint.context.fillRect(0, 0, stampSize, stampSize);
-  const reflection = tint.context.createRadialGradient(53, 25, 0, 53, 25, 23);
+  const reflection = tint.context.createRadialGradient(57, 23, 0, 57, 23, 17);
   reflection.addColorStop(0, gleam);
-  reflection.addColorStop(.37, `${gleam.slice(0, 7)}27`);
+  reflection.addColorStop(.34, `${gleam.slice(0, 7)}24`);
   reflection.addColorStop(1, `${gleam.slice(0, 7)}00`);
   tint.context.fillStyle = reflection;
   tint.context.fillRect(0, 0, stampSize, stampSize);
@@ -66,9 +68,9 @@ function lightStamps(dark, warm) {
 export function paintObjectLight(context, size, tension, dark, warm) {
   const lighting = lightStamps(dark, warm);
   if (!lighting) return;
-  const width = size * (1.44 + .22 * tension);
-  const height = size * (.98 - .22 * tension);
-  context.drawImage(lighting.halo, -width * .51, -height * .48, width, height);
+  const width = size * (1.33 + .33 * tension);
+  const height = size * (.92 - .26 * tension);
+  context.drawImage(lighting.halo, -width * .53, -height * .47, width, height);
 }
 
 export function lightStellarObject(image, strength, inwardAngle, dark, warm) {
@@ -103,7 +105,8 @@ export function lightStellarObject(image, strength, inwardAngle, dark, warm) {
   context.setTransform(cosine, sine, -sine, cosine, width / 2, height / 2);
   // Match the source silhouette instead of projecting a rectangle onto the field.
   context.globalCompositeOperation = "source-atop";
-  context.globalAlpha = (dark ? .76 : .67) * amount * (2 - amount);
+  // Keep the ambient pass clear and let the strongest key light build near the rim.
+  context.globalAlpha = (dark ? .80 : .67) * amount * (.42 + .58 * amount);
   context.drawImage(lighting.tint, -span / 2, -breadth / 2, span, breadth);
   return canvas;
 }

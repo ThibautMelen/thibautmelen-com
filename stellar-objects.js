@@ -2,12 +2,12 @@ import { lightStellarObject, paintObjectLight } from "./stellar-light.js";
 import { drawWarpedObject } from "./stellar-warp.js";
 
 const poses = {
-  glide: { sway: .027, phaseSpeed: 5.0, bank: .12, give: .12, bend: .10 },
-  hover: { sway: .020, phaseSpeed: 5.8, bank: .10, give: .08, bend: .07 },
-  flex: { sway: .025, phaseSpeed: 4.2, bank: .14, give: .13, bend: .22 },
-  rock: { sway: .032, phaseSpeed: 3.8, bank: .20, give: .15, bend: .10 },
-  pastry: { sway: .030, phaseSpeed: 3.6, bank: .15, give: .08, bend: .08, turn: .88, crumbs: true },
-  cloth: { sway: .027, phaseSpeed: 7.6, bank: .09, give: .30, bend: .34, fold: .36, light: .67 },
+  glide: { lift: .52, sway: .027, phaseSpeed: 5.0, bank: .18, give: .12, bend: .10 },
+  hover: { lift: .40, sway: .020, phaseSpeed: 5.8, bank: .15, give: .08, bend: .07 },
+  flex: { lift: .62, sway: .025, phaseSpeed: 4.2, bank: .19, give: .13, bend: .22 },
+  rock: { lift: .48, sway: .032, phaseSpeed: 3.8, bank: .27, give: .15, bend: .10 },
+  pastry: { lift: .73, sway: .034, phaseSpeed: 3.6, bank: .22, give: .08, bend: .08, turn: .94, crumbs: true },
+  cloth: { lift: .88, sway: .033, phaseSpeed: 7.6, bank: .15, give: .30, bend: .34, fold: .53, light: .71 },
 };
 const arrivals = [
   { name: "croissant", size: 151, origin: [-1, .56, .38], pose: "pastry" },
@@ -30,7 +30,7 @@ const arrivals = [
   { name: "camera", size: 133, origin: [1, .55, .86], pose: "hover" },
 ];
 const objectCache = new Map();
-const wakeMarks = [".", ":", "~"];
+const wakeMarks = [".", ":", "~", "+", "/"];
 const cadence = .93;
 const preloadCount = 4;
 const lookAhead = 1.45;
@@ -116,6 +116,8 @@ export function prepareStellarObjects({ width, height, sink, dark, seeds, rail }
       seed: hoverSeed ^ Math.imul(index + 1, 0x9e3779b1),
       x: x - sink.x, y: y - sink.y, room,
       size: extent,
+      insetX: Math.min(extent * .76, width * .23),
+      insetY: Math.min(extent * .76, height * .23),
       life: (narrow ? 2.56 : 3.54) + b * .24,
       launch: .12 + index * cadence,
       spin: 4.05 + c * 1.30,
@@ -123,13 +125,24 @@ export function prepareStellarObjects({ width, height, sink, dark, seeds, rail }
       phase: a * turn,
       warm: side > 0,
       tone: dark ? (side < 0 ? "#a8dcff" : "#fface0") : (side < 0 ? "#526fba" : "#b45996"),
+      accent: dark ? (side < 0 ? "#8debf0" : "#ffc094") : (side < 0 ? "#278c9b" : "#bd704e"),
       wake: index % wakeMarks.length,
     };
   });
   return { width, height, routes, sink, dark, narrow, reading, point: { x: 0, y: 0 } };
 }
 
-function followOrbit({ sink, point }, route, motion, age) {
+function softenEdge(value, limit, inset) {
+  const far = value > limit / 2;
+  const offset = far ? limit - value : value;
+  const excess = 2 * inset - offset;
+  if (excess <= 0) return value;
+  // Preserve the incoming velocity at the shoulder and approach the inset gradually.
+  const buffered = inset + inset * inset / (inset + excess);
+  return far ? limit - buffered : buffered;
+}
+
+function followOrbit({ sink, point, narrow, width, height }, route, motion, age) {
   const pull = .08 * age + .92 * smooth((age - .23) / .77);
   const angle = motion.spin * age ** motion.curvature;
   const cosine = Math.cos(angle);
@@ -137,12 +150,20 @@ function followOrbit({ sink, point }, route, motion, age) {
   const distance = (1 - pull) ** 1.13;
   const ripple = Math.sin(age * Math.PI) * 9;
   const orbitX = (route.x * cosine - route.y * sine) * distance;
-  // Let the readable silhouette drift in the margin before the stronger inward turn.
-  const handoff = route.room ? smooth((age - .24) / .43) : 1;
-  const driftX = route.x * (1 + .033 * Math.sin(age * 4 + motion.phase)) * (1 - .16 * age);
+  // Lift out of the margin before the orbit rolls toward and then away from the viewer.
+  const launch = 1 - smooth(age / .24);
+  const climb = smooth(age / .31) * (1 - smooth((age - .31) / .39));
+  const handoff = route.room ? smooth((age - .23) / .40) : 1;
+  const driftX = route.x * (1 + .067 * launch + .033 * Math.sin(age * 4 + motion.phase)) * (1 - .16 * age);
   point.x = sink.x + driftX * (1 - handoff) + orbitX * handoff + Math.sin(age * 5.5 + motion.phase) * ripple;
   point.y = sink.y + (route.x * sine + route.y * cosine) * distance * (1 - pull * .45)
-    + Math.cos(age * 4.4 + motion.phase) * ripple * .65;
+    + Math.cos(age * 4.4 + motion.phase) * ripple * .65 + route.size * (.36 * launch - route.pose.lift * climb);
+  const foreground = 1 - smooth((age - .66) / .34);
+  if (narrow) {
+    point.x = softenEdge(point.x, width, route.insetX * foreground);
+    point.y = softenEdge(point.y, height, route.insetY * foreground);
+  }
+  point.depth = (route.warm ? sine : -sine) * foreground;
 }
 
 function copyOverlap(reading, x, y, radius) {
@@ -152,28 +173,41 @@ function copyOverlap(reading, x, y, radius) {
 }
 
 function paintWake(context, scene, route, motion, age, opacity, tension) {
-  if (age <= .15) return;
+  if (age <= .15 || opacity < .025) return;
   const { point } = scene;
-  const crumbs = route.pose.crumbs;
-  if (crumbs) context.fillStyle = scene.dark ? "#fac782" : "#b37b3b";
+  const { crumbs, fold } = route.pose;
+  const spacing = .026 + .003 * tension;
+  let tipX, tipY, bendX, bendY;
+  context.fillStyle = crumbs ? (scene.dark ? "#fac782" : "#a9743e") : route.accent;
   context.beginPath();
   for (let index = 5; index >= 0; index--) {
-    followOrbit(scene, route, motion, age - index * .021);
+    followOrbit(scene, route, motion, age - index * spacing);
     if (index === 5) context.moveTo(point.x, point.y);
     else context.lineTo(point.x, point.y);
+    if (index === 2) { tipX = point.x; tipY = point.y; }
+    if (index === 1) { bendX = point.x; bendY = point.y; }
     if (crumbs && index % 2 === 1) {
-      const radius = 1.7 - index * .18;
-      const offset = Math.sin(motion.phase + index * 1.6) * index;
-      context.globalAlpha = opacity * (.29 - index * .031);
-      context.fillRect(point.x - radius / 2, point.y + offset - radius / 2, radius, radius);
-    } else if (!crumbs && (index === 2 || index === 4)) {
-      context.globalAlpha = opacity * (.18 + .12 * tension - index * .024);
-      context.fillText(wakeMarks[(route.wake + index) % wakeMarks.length], point.x, point.y);
+      const radius = 2.6 - index * .29;
+      const offset = Math.sin(motion.phase + index * 1.6) * (3 + index * 2);
+      context.globalAlpha = opacity * (.62 - index * .069);
+      context.fillRect(point.x + offset - radius / 2, point.y + index * 1.8, radius, radius * .72);
+    } else if (!crumbs && (index === 2 || index === 4 || (fold && index === 3))) {
+      const offset = Math.sin(motion.phase + index * 1.1) * (fold ? 10 : 4);
+      context.globalAlpha = opacity * (.30 + .15 * tension - index * .033);
+      context.fillText(fold ? (index % 2 ? "/" : "~") : wakeMarks[(route.wake + index) % wakeMarks.length],
+        point.x + offset, point.y - index * (fold ? 2.1 : 1.1));
     }
   }
   context.strokeStyle = route.tone;
-  context.lineWidth = .58 + tension * .36;
-  context.globalAlpha = opacity * (.085 + tension * .16);
+  context.lineWidth = .62 + tension * .42;
+  context.globalAlpha = opacity * (.14 + tension * .19);
+  context.stroke();
+  context.strokeStyle = route.accent;
+  context.lineWidth = 1.26 + tension * .50;
+  context.globalAlpha = opacity * (.27 + tension * .25);
+  context.beginPath();
+  context.moveTo(tipX, tipY);
+  context.quadraticCurveTo(bendX, bendY, point.x, point.y);
   context.stroke();
 }
 
@@ -190,10 +224,10 @@ function paintInfall(context, scene, route, motion, x, y, age, opacity, tension,
   const curveX = 2 * middleX - (x + endX) * .5;
   const curveY = 2 * middleY - (y + endY) * .5;
   const strength = opacity * tension;
-  context.strokeStyle = route.tone;
-  context.fillStyle = route.tone;
-  context.globalAlpha = strength * (.20 + focus * .08);
-  context.lineWidth = .78 - focus * .33;
+  context.strokeStyle = route.accent;
+  context.fillStyle = route.accent;
+  context.globalAlpha = strength * (.28 + focus * .10);
+  context.lineWidth = 1.15 - focus * .55;
   context.beginPath();
   context.moveTo(x, y);
   context.quadraticCurveTo(curveX, curveY, endX, endY);
@@ -202,7 +236,7 @@ function paintInfall(context, scene, route, motion, x, y, age, opacity, tension,
   for (let index = 1; index <= 4; index++) {
     const t = index * .18 + focus * .10;
     const u = 1 - t;
-    context.globalAlpha = strength * (.50 - index * .08);
+    context.globalAlpha = strength * (.60 - index * .095);
     context.fillText(wakeMarks[(route.wake + index + 2) % wakeMarks.length],
       u * u * x + 2 * u * t * curveX + t * t * endX,
       u * u * y + 2 * u * t * curveY + t * t * endY);
@@ -238,15 +272,16 @@ export function paintStellarObjects(context, scene, progress, clock, draw = 0) {
     const opacity = gravity * decoded * smooth(age / .20) * (1 - smooth((age - .80) / .20));
     if (opacity < .02) continue;
     const motion = motionFor(route, lap);
-    const tension = smooth((age - motion.tightenAt) / (.98 - motion.tightenAt));
+    const tension = smooth((age - motion.tightenAt) / (.88 - motion.tightenAt));
     const collapse = smooth((age - .68) / .32);
     const emergence = smooth((age - .04) / .29);
-    const size = route.size * (.78 + .26 * emergence) * (1 - .80 * collapse);
+    followOrbit(scene, route, motion, age);
+    const near = point.depth;
+    const size = route.size * (.65 + .39 * emergence) * (1 + .26 * near) * (1 - .80 * collapse);
     const scale = size / Math.max(image.naturalWidth, image.naturalHeight);
     const width = image.naturalWidth * scale;
     const height = image.naturalHeight * scale;
 
-    followOrbit(scene, route, motion, age);
     const pose = route.pose;
     const float = smooth(age / .25) * (1 - smooth((age - .62) / .35));
     const phase = motion.phase + age * pose.phaseSpeed * motion.pace;
@@ -262,21 +297,23 @@ export function paintStellarObjects(context, scene, progress, clock, draw = 0) {
     const dy = sink.y - y;
     const inward = Math.atan2(dy, dx);
     const turnIn = (pose.turn ?? 0) * smooth((age - .09) / .48);
-    const roll = route.tilt + pose.bank * sway
+    const roll = route.tilt + pose.bank * (sway + near * 1.22)
       + motion.roll * (turnIn + tension * ((pose.fold ?? 1.04) + route.tilt * .45));
-    const give = pose.give * flex * .66;
-    const bend = pose.bend * sway;
+    const flutter = pose.fold ? Math.sin(phase * 2.3 + .64) * float : 0;
+    const give = pose.give * (flex * .66 + flutter * .28);
+    const bend = pose.bend * (sway + flutter * .33);
     const warp = Math.min(1, motion.shape * smooth((age - motion.warpAt) / .24));
-    const aperture = smooth((Math.hypot(dx, dy * 1.73) - 17) / 112);
-    const overCopy = copyOverlap(reading, x, y, size * (.53 + warp * .12));
+    const distance = Math.hypot(dx, dy * 1.73);
+    const aperture = smooth((distance - 17 - size * tension * .24) / 112);
+    const overCopy = copyOverlap(reading, x, y, size * (.53 + warp * .12 + tension * .20));
     const bodyOpacity = opacity * emergence * aperture * (1 - (narrow ? .83 : .86) * overCopy);
-    const crossing = smooth((age - .12) / .28) * (1 - smooth((age - .62) / .33));
-    const light = (crossing * .58 + tension * .41) * (pose.light ?? 1);
-    const glint = opacity * aperture * (crossing * .30 + tension * .49) * (1 - .70 * overCopy);
+    const rim = smooth((distance - 40) / 54) * (1 - smooth((distance - 106) / 138));
+    const light = (.086 * emergence + rim * (.52 + tension * .33)) * (pose.light ?? 1);
+    const glint = opacity * aperture * rim * (.28 + tension * .52) * (1 - .76 * overCopy);
 
     context.fillStyle = route.tone;
     paintWake(context, scene, route, motion, age, opacity * (1 - .47 * overCopy), tension);
-    const infallOpacity = opacity * aperture * (1 - .62 * overCopy);
+    const infallOpacity = opacity * aperture * (1 - .66 * overCopy);
     if (infallOpacity * tension > .012) {
       paintInfall(context, scene, route, motion, x, y, age, infallOpacity, tension, collapse);
     }
@@ -290,9 +327,9 @@ export function paintStellarObjects(context, scene, progress, clock, draw = 0) {
       }
       if (bodyOpacity > .008) {
         context.globalAlpha = bodyOpacity;
-        context.scale((1 + tension * 1.34) * (1 + give), (1 - tension * .59) * (1 - give * .72));
+        context.scale((1 + tension * 1.92) * (1 + give), (1 - tension * .71) * (1 - give * .72));
         context.rotate(roll - inward);
-        context.transform(1, 0, bend, 1, 0, 0);
+        context.transform(1 - .28 * Math.abs(near), 0, bend, 1 + near * .08, 0, 0);
         const warpPhase = motion.phase + (4.2 + motion.pace * 2.5) * age + bend;
         const source = lightStellarObject(image, light, inward - roll, dark, route.warm);
         drawWarpedObject(context, source, width, height, warp, warpPhase, inward - roll);

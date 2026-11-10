@@ -1,7 +1,7 @@
 import { currentPalette } from "./ascii-refraction.js";
 
 const art = document.querySelectorAll(
-  ".margin-sky-art, .margin-sea, .margin-supernova, .scene-poster, .scene-canvas, .theme-fallback, .theme-glyph, .storm-poster",
+  ".margin-sky-art, .margin-sea, .margin-supernova, .expertise-ascii, .scene-poster, .scene-canvas, .theme-fallback, .theme-glyph, .storm-poster",
 );
 const prism = document.querySelector("#ascii-prism");
 const floods = [...prism.querySelectorAll("feFlood")];

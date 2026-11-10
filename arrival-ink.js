@@ -5,7 +5,7 @@ const controlTargets = ".dock, .social-primary .social-link, .portrait-lens";
 const traceTargets = [
   ".identity-name", materialTargets, controlTargets,
   ".theme-toggle", ".coastal-scene", ".margin-sky-art", ".margin-sea", ".margin-supernova",
-  ".storm-image",
+  ".expertise-ascii", ".storm-image",
 ].join(", ");
 
 const supportsMaterial = CSS.supports("background-clip", "text")
