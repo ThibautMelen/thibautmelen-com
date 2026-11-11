@@ -1,5 +1,5 @@
 import { currentPalette, sampleRefraction } from "./ascii-refraction.js";
-import { traceArrival } from "./arrival-ink.js";
+import { traceArrival } from "./arrival-ink.js?v=2";
 import { createCoastalGlint, sampleCoastalGlint } from "./coastal-glint.js";
 
 const figure = document.querySelector(".coastal-scene");
@@ -153,45 +153,82 @@ function buildWindmill() {
   return faces;
 }
 
-function buildSails(angle) {
+function buildSail() {
   const faces = [];
-  for (let index = 0; index < 4; index += 1) {
-    const phase = angle + index * turn / 4;
-    const x = Math.cos(phase);
-    const y = Math.sin(phase);
-    const plane = (radius, tangent, depth) => [
-      radius * x - tangent * y,
-      2.47 + radius * y + tangent * x,
-      .69 + radius * .026 - tangent * .17 + depth,
-    ];
+  const plane = (radius, tangent, depth) => [
+    radius, tangent, .69 + radius * .026 - tangent * .17 + depth,
+  ];
 
-    const edge = (radius) => -.25 - (radius - .43) * .30;
-    const strip = (start, end, outside, inside, depth, material) => faces.push({
-      points: [
-        plane(start, outside(start), depth), plane(end, outside(end), depth),
-        plane(end, inside(end), depth), plane(start, inside(start), depth),
-      ],
-      material,
-    });
-    prism(faces, [
-      plane(.04, -.078, 0), plane(1.75, -.078, 0),
-      plane(1.75, .072, 0), plane(.04, .08, 0),
-    ], .085, .94);
-    strip(.43, 1.75, edge, (radius) => edge(radius) + .088, .027, .86);
-    for (let panel = 0; panel < 3; panel += 1) {
-      const start = .50 + panel * .40;
-      strip(start, start + .235, (radius) => edge(radius) + .075, () => -.052, .016, .27 + panel * .065);
-      strip(start + .235, start + .313, edge, () => .028, .045, .90);
-    }
-    strip(1.68, 1.75, edge, () => .063, .041, .89);
+  const edge = (radius) => -.25 - (radius - .43) * .30;
+  const strip = (start, end, outside, inside, depth, material) => faces.push({
+    points: [
+      plane(start, outside(start), depth), plane(end, outside(end), depth),
+      plane(end, inside(end), depth), plane(start, inside(start), depth),
+    ],
+    material,
+  });
+  prism(faces, [
+    plane(.04, -.078, 0), plane(1.75, -.078, 0),
+    plane(1.75, .072, 0), plane(.04, .08, 0),
+  ], .085, .94);
+  strip(.43, 1.75, edge, (radius) => edge(radius) + .088, .027, .86);
+  for (let panel = 0; panel < 3; panel += 1) {
+    const start = .50 + panel * .40;
+    strip(start, start + .235, (radius) => edge(radius) + .075, () => -.052, .016, .27 + panel * .065);
+    strip(start + .235, start + .313, edge, () => .028, .045, .90);
   }
+  strip(1.68, 1.75, edge, () => .063, .041, .89);
+  return faces;
+}
+
+function buildSailHubs() {
+  const faces = [];
   const hub = (radius, depth) => Array.from({ length: 12 }, (_, index) => {
     const theta = index * turn / 12;
     return [Math.cos(theta) * radius, 2.47 + Math.sin(theta) * radius, depth];
   });
   prism(faces, hub(.179, .88), .26, .96);
   prism(faces, hub(.087, .924), .048, .42);
-  return faces;
+  return faces.map(face => ({ ...face, density: shade(face) }));
+}
+
+const sailHubs = buildSailHubs();
+
+function createRotor() {
+  const sail = buildSail();
+  const source = [...new Set(sail.flatMap(face => face.points))];
+  const indices = new Map(source.map((point, index) => [point, index]));
+  const normals = sail.map(face => faceNormal(face.points));
+  const blades = Array.from({ length: 4 }, () => {
+    const points = source.map(([, , z]) => [0, 0, z]);
+    const faces = sail.map(face => ({
+      points: face.points.map(point => points[indices.get(point)]),
+      density: 0,
+    }));
+    return { points, faces };
+  });
+
+  return {
+    faces: [...blades.flatMap(blade => blade.faces), ...sailHubs],
+    rotate(angle) {
+      for (let blade = 0; blade < blades.length; blade += 1) {
+        const phase = angle + blade * turn / 4;
+        const cos = Math.cos(phase);
+        const sin = Math.sin(phase);
+        const { points, faces } = blades[blade];
+        for (let index = 0; index < source.length; index += 1) {
+          const [radius, tangent] = source[index];
+          points[index][0] = radius * cos - tangent * sin;
+          points[index][1] = 2.47 + radius * sin + tangent * cos;
+        }
+        // Rotation changes the light angle while preserving the normal length.
+        for (let index = 0; index < faces.length; index += 1) {
+          const [x, y, z] = normals[index];
+          faces[index].density = surfaceDensity(sail[index].material, x * cos - y * sin, x * sin + y * cos, z);
+        }
+      }
+    },
+  };
 }
 
 function createCamera(yaw, pitch) {
@@ -210,15 +247,24 @@ function createCamera(yaw, pitch) {
   };
 }
 
-function shade({ points, material }) {
-  const [a, b, c] = points;
+function faceNormal([a, b, c]) {
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
   const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
   const nx = uy * vz - uz * vy;
   const ny = uz * vx - ux * vz;
   const nz = ux * vy - uy * vx;
-  const lit = clamp((-.58 * nx + .67 * ny + .46 * nz) / (Math.hypot(nx, ny, nz) || 1), -1, 1);
+  const length = Math.hypot(nx, ny, nz) || 1;
+  return [nx / length, ny / length, nz / length];
+}
+
+function surfaceDensity(material, x, y, z) {
+  const lit = clamp(-.58 * x + .67 * y + .46 * z, -1, 1);
   return clamp(material * (.77 - lit * .38), .075, .99);
+}
+
+function shade({ points, material }) {
+  const [x, y, z] = faceNormal(points);
+  return surfaceDensity(material, x, y, z);
 }
 
 function createMeshBuffer(columns, rows) {
@@ -612,7 +658,8 @@ function mount(holding = false) {
   if (!context || !sampler || !glyphContext) return;
 
   const windmill = buildWindmill().map((face) => ({ ...face, density: shade(face) }));
-  const reflectedWindmill = windmill.filter(({ detail }) => !detail);
+  const rotor = createRotor();
+  const reflectedWindmill = [...windmill.filter(({ detail }) => !detail), ...rotor.faces];
   const view = createCamera(.41, .45);
   const waterline = view(0, 0, 0, [0, 0, 0])[1];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -643,6 +690,8 @@ function mount(holding = false) {
   let elapsed = 0;
   let glintEpoch = 0;
   let previous = null;
+  let scrollingUntil = 0;
+  let renderCost = 0;
   let frame = 0;
   let wake;
   let touch;
@@ -668,8 +717,7 @@ function mount(holding = false) {
     const wave = ambientGlint();
     // Theme and refraction can repaint a still frame without resampling its geometry.
     if (!samples || sampledTime !== time) {
-      const sails = buildSails(reduced ? stillAngle : angle);
-      for (const face of sails) face.density = shade(face);
+      rotor.rotate(reduced ? stillAngle : angle);
       const reflect = (x, y, z, point) => view(
         x + .073 * Math.sin(y * 7.7 - time * 1.54) + .044 * Math.sin(y * 15 + time * .71),
         -.41 * Math.max(0, y) + .34 * waveHeight(x, z, time),
@@ -679,8 +727,8 @@ function mount(holding = false) {
       const activeBreeze = !reduced && breeze.level > .008 ? breeze : null;
       const activeGust = !reduced && (gust.level > .005 || gust.impulse > .005) ? gust : null;
       drawSea(sampler, view, time, activeBreeze, reduced ? null : wake, activeGust);
-      sampleMesh(solid, sails, view, fixedSolid);
-      sampleMesh(reflection, [...reflectedWindmill, ...sails], reflect);
+      sampleMesh(solid, rotor.faces, view, fixedSolid);
+      sampleMesh(reflection, reflectedWindmill, reflect);
       samples = sampler.getImageData(0, 0, raster.width, raster.height);
       sampledTime = time;
     }
@@ -834,14 +882,21 @@ function mount(holding = false) {
     const gap = firstFrame ? 0 : now - previous;
     if (firstFrame) previous = now;
     const interacting = breeze.target || breeze.level > .01 || gust.target || gust.level > .01 || wake || coloring;
-    const interval = columns < 87 || !interacting ? 31 : 16;
+    let interval = columns < 87 || !interacting ? 31 : 16;
+    if (!interacting) {
+      // Give scrolling and the browser's paint work room on slower devices.
+      if (now < scrollingUntil) interval = 62;
+      else if (renderCost > 6) interval = 47;
+    }
     if (dirty || (firstFrame && coloring) || gap >= interval) {
       previous = now;
       const delta = Math.min(gap / 1000, .08);
       if (coloring) advanceLens(now, delta);
       if (visible) {
+        const started = performance.now();
         advanceScene(delta);
         safeRender();
+        renderCost += (performance.now() - started - renderCost) * .2;
       } else {
         elapsed += delta;
         ambientGlint();
@@ -1031,7 +1086,10 @@ function mount(holding = false) {
   document.addEventListener("portfolio-stellar-will-start", settleForTransition, listener);
   document.addEventListener("portfolio-theme-will-change", settleForTransition, listener);
   document.addEventListener("portfolio-theme-change", updateTheme, listener);
-  window.addEventListener("scroll", releaseMouseLens, { ...listener, passive: true });
+  window.addEventListener("scroll", () => {
+    if (visible) scrollingUntil = performance.now() + 120;
+    releaseMouseLens();
+  }, { ...listener, passive: true });
   window.addEventListener("blur", () => {
     clearInteraction();
     schedule();

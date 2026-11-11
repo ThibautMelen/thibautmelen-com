@@ -46,7 +46,7 @@ if (ocean && "IntersectionObserver" in window) {
     if (!entry.isIntersecting) return;
     preload.disconnect();
     // The static poster also covers a slow or failed module request.
-    import("./storm-ocean.js").catch(() => {});
+    import("./storm-ocean.js?v=2").catch(() => {});
   }, { rootMargin: "420px 0px" });
   preload.observe(ocean);
 }

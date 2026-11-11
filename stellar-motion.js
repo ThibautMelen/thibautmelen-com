@@ -5,11 +5,13 @@ const nova = document.querySelector(".margin-supernova");
 const studio = document.querySelector(".studio-link");
 const studioCopy = studio?.closest(".background");
 const introduction = studio?.closest(".introduction");
+const portrait = document.querySelector(".portrait-bubble");
 const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const novaDuration = 1640;
 const holeDuration = 11_800;
 const popDuration = 1020;
 const returnDuration = 1340;
+const portraitReturnDuration = 260;
 const dockFracture = .94;
 const profileFracture = 2.94;
 const profileInterval = 1.08;
@@ -471,7 +473,11 @@ function stop() {
 
 function finishScene() {
   const next = queuedScene;
+  const portraitPointer = pointingAtPortrait(active) ? active.portraitPointer : undefined;
   stop();
+  if (portraitPointer) {
+    document.dispatchEvent(new CustomEvent("portfolio-stellar-portrait-return", { detail: portraitPointer }));
+  }
   if (next) play(next.target, next.requirePresence);
 }
 
@@ -487,6 +493,16 @@ function studioEngaged() {
 function insideStudio({ center, scene, offsetX, offsetY }, x, y) {
   return Math.abs(x - center.x - offsetX) <= scene.linkWidth / 2
     && Math.abs(y - center.y - offsetY) <= scene.linkHeight / 2;
+}
+
+function pointingAtPortrait(state) {
+  const bounds = state?.portraitBounds;
+  const pointer = state?.portraitPointer;
+  if (!bounds || !pointer) return false;
+  // The portrait can be displaced and ignore hit-testing until it returns.
+  const x = pointer.clientX - state.local.offsetX;
+  const y = pointer.clientY - state.local.offsetY;
+  return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
 }
 
 function steerStudio(direction) {
@@ -541,7 +557,8 @@ function advanceStudio(now) {
     state.recovery = clamp(state.recovery + Math.max(0, elapsed - untilReturn) / returnDuration);
   } else if (state.direction < 0 || state.recovery > 0) {
     // Freeze the flight ages while the letters retrace their paths. Re-entry resumes that same scene.
-    const span = Math.min(returnDuration, 520 + state.held * .36);
+    const span = state.direction < 0 && pointingAtPortrait(state)
+      ? portraitReturnDuration : Math.min(returnDuration, 520 + state.held * .36);
     state.recovery = clamp(state.recovery - state.direction * elapsed / span);
   } else {
     state.held = Math.min(holeDuration, state.held + elapsed);
@@ -684,6 +701,7 @@ async function play(target, requirePresence = true) {
     };
     if (!exploding) {
       document.dispatchEvent(new Event("portfolio-stellar-will-start"));
+      state.portraitBounds = portrait?.getBoundingClientRect();
       root.setAttribute("data-stellar-wave", "");
       state.openField = () => prepareField(art, appearance, state);
     }
@@ -746,6 +764,17 @@ studio?.addEventListener("focus", focusStudio);
 studio?.addEventListener("blur", () => {
   if (studioPointer === undefined) steerStudio(-1);
 });
+window.addEventListener("pointermove", event => {
+  if (active?.portraitBounds && event.isPrimary && event.pointerType !== "touch") active.portraitPointer = event;
+}, passive);
+window.addEventListener("pointerout", event => {
+  if (!event.relatedTarget && active?.portraitPointer?.pointerId === event.pointerId) {
+    active.portraitPointer = undefined;
+  }
+}, passive);
+window.addEventListener("pointercancel", event => {
+  if (active?.portraitPointer?.pointerId === event.pointerId) active.portraitPointer = undefined;
+}, passive);
 window.addEventListener("scroll", followScroll, passive);
 for (const type of ["resize", "pagehide", "blur"]) window.addEventListener(type, () => {
   studioPointer = undefined;

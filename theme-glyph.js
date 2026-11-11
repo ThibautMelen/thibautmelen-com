@@ -312,7 +312,8 @@ export function mountThemeGlyph(button, still) {
       if (shift) phase = shift.to;
       shift = undefined;
       lens = null;
-      if (visible && !document.hidden) paint();
+      // The opening uses the detailed still already painted by showGlyph.
+      if (!arriving && visible && !document.hidden) paint();
       return;
     }
     paint();

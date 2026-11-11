@@ -134,13 +134,13 @@
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v=11">
   <link rel="stylesheet" href="./cursor-effects.css?v=3" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
-  <link rel="modulepreload" href="./theme-glyph.js?v=2">
+  <link rel="modulepreload" href="./theme-glyph.js?v=3">
   <link rel="modulepreload" href="./theme-burst.js">
-  <link rel="modulepreload" href="./arrival-ink.js">
+  <link rel="modulepreload" href="./arrival-ink.js?v=2">
   <link rel="modulepreload" href="./coastal-glint.js">
   <link rel="modulepreload" href="./ascii-refraction.js">
-  <script type="module" src="./theme.js?v=2"></script>
-  <script type="module" src="./coastal-scene.js"></script>
+  <script type="module" src="./theme.js?v=3"></script>
+  <script type="module" src="./coastal-scene.js?v=4"></script>
   <script type="module" src="./ascii-hover.js?v=2"></script>
   <script type="module">
     const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
@@ -164,7 +164,7 @@
       loading = true;
       // Fetch the controller and renderer together so the first interaction needs only one round trip.
       import("./stellar-art.js?v=2").catch(() => {});
-      import("./stellar-motion.js?v=4").then(({ resumeStellarIntent }) => {
+      import("./stellar-motion.js?v=5").then(({ resumeStellarIntent }) => {
         triggers.abort();
         resumeStellarIntent(intent.target, intent.event);
       }, () => { loading = false; });
@@ -180,7 +180,7 @@
       cursorMode.removeEventListener("change", loadCursor);
       const palette = document.querySelector("#cursor-etch feImage");
       palette.setAttribute("href", palette.dataset.href);
-      import("./spectrum-cursor.js?v=6").catch(() => {});
+      import("./spectrum-cursor.js?v=8").catch(() => {});
     }
     cursorMode.addEventListener("change", loadCursor);
     loadCursor();
@@ -197,8 +197,8 @@
     glassMode.addEventListener("change", loadGlassMotion);
     loadGlassMotion();
   </script>
-  <script type="module" src="./portrait-glass.js?v=4"></script>
-  <script type="module" src="./footer-wordmark.js"></script>
+  <script type="module" src="./portrait-glass.js?v=5"></script>
+  <script type="module" src="./footer-wordmark.js?v=2"></script>
 </head>
 <body>
   <pre class="arrival-loader" aria-hidden="true" hidden>~ [<span style="--beat: 0">.</span><span style="--beat: 1">:</span><span style="--beat: 2">*</span><span style="--beat: 3">:</span><span style="--beat: 4">.</span>] ~</pre>

@@ -36,6 +36,41 @@ function crestHeight(crest, matrix, length, x) {
   return crest.getPointAtLength((start + end) / 2).matrixTransform(matrix).y;
 }
 
+function trackCurtain(curtain, sweep, height) {
+  const effect = sweep.effect;
+  const { duration, delay, iterations, iterationStart, direction, easing } = effect.getTiming();
+  const keys = effect.getKeyframes();
+  const positions = [];
+  const readTop = () => curtain.getBoundingClientRect().top;
+  // Reuse the compositor's translation track. A geometry read after an ink
+  // update would make the browser resolve those styles synchronously.
+  if (delay || iterations !== 1 || iterationStart || direction !== "normal" || easing !== "linear"
+    || typeof duration !== "number" || !duration
+    || keys[0]?.computedOffset !== 0 || keys.at(-1)?.computedOffset !== 1) return readTop;
+  for (const [index, { transform, computedOffset, easing: curve }] of keys.entries()) {
+    const match = transform?.match(/^translate3d\(0px, (?:(-?[\d.]+)%|calc\((-?[\d.]+)% \+ ([\d.]+)px\)), 0px\)$/);
+    if (curve !== "linear" || (!match && index !== 0)) return readTop;
+    // Some engines leave the viewport-dependent clearance unresolved at 0%.
+    if (!match) continue;
+    const [, percent, calcPercent, pixels = 0] = match;
+    positions.push({ time: computedOffset * duration, y: Number(percent ?? calcPercent) / 100 * height + Number(pixels) });
+  }
+  return () => {
+    const time = sweep.currentTime ?? 0;
+    let previous = positions[0];
+    if (time < previous.time) return readTop();
+    for (let index = 1; index < positions.length; index++) {
+      const next = positions[index];
+      if (time <= next.time) {
+        const progress = Math.max(0, time - previous.time) / (next.time - previous.time);
+        return previous.y + (next.y - previous.y) * progress;
+      }
+      previous = next;
+    }
+    return previous.y;
+  };
+}
+
 function prepareControl(template, node, index, control) {
   const filter = template.cloneNode(true);
   filter.id = `arrival-control-${index}`;
@@ -81,7 +116,8 @@ export function traceArrival(entrance, sweep) {
   const halfWidth = innerWidth / 2;
   const skew = crestMatrix?.a ? -crestMatrix.b / crestMatrix.a : Math.tan(4 * Math.PI / 180);
   // Allow for the highest point of the crest and its feather when mounting late.
-  const curtainTop = curtain.getBoundingClientRect().top;
+  const { top: curtainTop, height: curtainHeight } = curtain.getBoundingClientRect();
+  const curtainPosition = trackCurtain(curtain, sweep, curtainHeight);
   const feather = curtain.querySelector(".arrival-cover-feather");
   const coverMatrix = feather?.ownerSVGElement.getScreenCTM();
   const left = Number(feather?.getAttribute("x"));
@@ -138,7 +174,7 @@ export function traceArrival(entrance, sweep) {
   let controlIndex = 0;
   let frame;
   function paint() {
-    const edge = curtain.getBoundingClientRect().top;
+    const edge = curtainPosition();
     for (const [node, pending] of controls) {
       let control = pending;
       if (!control.filter) {

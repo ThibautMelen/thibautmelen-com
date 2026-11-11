@@ -302,6 +302,9 @@ if (bubble && optics) {
   for (const type of ["portfolio-stellar-will-start", "portfolio-theme-will-change"]) {
     document.addEventListener(type, reset);
   }
+  document.addEventListener("portfolio-stellar-portrait-return", ({ detail: pointer }) => {
+    if (bubble.contains(document.elementFromPoint(pointer.clientX, pointer.clientY))) track(pointer);
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) reset();
   });

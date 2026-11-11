@@ -402,6 +402,7 @@ function mountOcean() {
   let dirty = true;
   let time = 0;
   let previous = null;
+  let scrollingUntil = 0;
   let frame = 0;
   let columns, rows, aspect, viewWidth, viewHeight, buffer, atlas;
   let lettering;
@@ -420,15 +421,14 @@ function mountOcean() {
       }
       sheenStrength += (clamp(weight * 1.48, 0, .94) - sheenStrength) * .42;
     }
-    if (sheenStrength < .012) {
-      sheen.setAttribute("opacity", "0");
-      return;
-    }
+    const opacity = sheenStrength < .012 ? "0" : sheenStrength.toFixed(2);
+    if (sheen.getAttribute("opacity") !== opacity) sheen.setAttribute("opacity", opacity);
+    if (opacity === "0") return;
     // The same foam cells that cut the ink locate the light running along the outline.
     const spread = Math.round(lettering.width * (.20 + .17 * sheenStrength));
     const origin = Math.round(sheenCenter - spread / 2);
-    sheenGradient.setAttribute("gradientTransform", `translate(${origin} 0) scale(${spread} 1)`);
-    sheen.setAttribute("opacity", sheenStrength.toFixed(2));
+    const gradient = `translate(${origin} 0) scale(${spread} 1)`;
+    if (sheenGradient.getAttribute("gradientTransform") !== gradient) sheenGradient.setAttribute("gradientTransform", gradient);
   }
 
   function paint() {
@@ -546,7 +546,7 @@ function mountOcean() {
     if (!visible || document.hidden) return;
     if (previous === null) previous = now;
     const gap = now - previous;
-    const interval = lens ? 31 : 47;
+    const interval = lens ? 31 : now < scrollingUntil ? 62 : 47;
     if (dirty || (!reduced && gap >= interval)) {
       time += reduced ? 0 : Math.min(gap / 1000, .10);
       if (!reduced && lens) advanceLens(now, gap);
@@ -698,6 +698,7 @@ function mountOcean() {
   document.addEventListener("visibilitychange", update, listener);
   document.addEventListener("portfolio-stellar-will-start", resetLens, listener);
   window.addEventListener("scroll", () => {
+    if (visible) scrollingUntil = performance.now() + 120;
     if (!lens?.touch) releaseLens();
   }, { ...listener, passive: true });
   window.addEventListener("blur", resetLens, listener);

@@ -1,4 +1,4 @@
-import { mountThemeGlyph } from "./theme-glyph.js?v=2";
+import { mountThemeGlyph } from "./theme-glyph.js?v=3";
 import { createThemeBurst } from "./theme-burst.js";
 
 const key = "portfolio-theme";

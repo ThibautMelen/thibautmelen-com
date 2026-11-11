@@ -19,6 +19,7 @@ const glyphs = "+*:/x=<>~.%";
 const prismRows = [3, 4, 13, 12, 11, 8];
 const radius = 51;
 const mirrorRadius = 18;
+const inkBleed = 10;
 const burstSize = 14;
 const hoverBurstSize = 7;
 const burstBanks = 3;
@@ -75,24 +76,27 @@ if (filter && artFilter && "animate" in Element.prototype) {
   let reform;
   let shockwave;
 
+  function updateFilterAttribute(node, name, value) {
+    const next = String(value);
+    if (node.getAttribute(name) !== next) node.setAttribute(name, next);
+  }
+
   function positionField(image, size, x, y, width, height) {
-    image.setAttribute("x", (x - size) / width);
-    image.setAttribute("y", (y - size) / height);
+    updateFilterAttribute(image, "x", (x - size) / width);
+    updateFilterAttribute(image, "y", (y - size) / height);
   }
 
   function positionMirror(map, displacement, bounds, x, y, size) {
     const { left, top, width, height } = bounds;
     if (!map.hasAttribute("href")) map.setAttribute("href", map.dataset.href);
-    map.setAttribute("width", 2 * size / width);
-    map.setAttribute("height", 2 * size / height);
+    updateFilterAttribute(map, "width", 2 * size / width);
+    updateFilterAttribute(map, "height", 2 * size / height);
     // The red channel samples the opposite x coordinate across the center of the glass.
-    displacement.setAttribute("scale", -4 * size / width);
+    updateFilterAttribute(displacement, "scale", -4 * size / width);
     positionField(map, size, x - left, y - top, width, height);
   }
 
-  function placeMirror(ink, art, x, y, size) {
-    const bounds = art?.getBoundingClientRect();
-    if (!bounds?.width || !bounds?.height) art = null;
+  function placeMirror(ink, art, bounds, x, y, size) {
     cursor.toggleAttribute("data-mirror", Boolean(ink || art));
 
     if (ink) positionMirror(aperture, reflection, ink, x, y, size);
@@ -237,8 +241,8 @@ if (filter && artFilter && "animate" in Element.prototype) {
     settle = setTimeout(() => {
       resetOptics();
       if (etched) {
-        echo.setAttribute("dx", .9 / geometry.bounds.width);
-        echo.setAttribute("dy", .45 / geometry.bounds.height);
+        updateFilterAttribute(echo, "dx", .9 / geometry.bounds.width);
+        updateFilterAttribute(echo, "dy", .45 / geometry.bounds.height);
       }
     }, 105);
   }
@@ -354,42 +358,51 @@ if (filter && artFilter && "animate" in Element.prototype) {
     const dx = x - previous.x + (previous.viewportX - viewportX) * .65;
     const dy = y - previous.y + scrollDy;
     const speed = Math.hypot(dx, dy);
-    if (x !== previous.x || y !== previous.y || !root.hasAttribute("data-spectrum-cursor")) {
-      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    }
     const portrait = avatar?.contains(target) ?? false;
     const control = target.closest("a[href], button");
     const link = Boolean(hand?.naturalWidth && control
       && !control.matches(":disabled") && !control.closest('[aria-disabled="true"], [inert]'));
+    const reflect = !pressed && !reform && !inVortex;
+    const ink = reflect && onInk ? geometry.bounds : null;
+    let art = reflect && !ink ? visibleSurface(target, portrait) : null;
+    const artBounds = art?.getBoundingClientRect();
+    if (!artBounds?.width || !artBounds?.height) art = null;
+
+    if (x !== previous.x || y !== previous.y || !root.hasAttribute("data-spectrum-cursor")) {
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }
     cursor.toggleAttribute("data-portrait", portrait);
     cursor.toggleAttribute("data-link", link);
     cursor.toggleAttribute("data-pressed", pressed);
-    const reflect = !pressed && !reform && !inVortex;
-    const ink = reflect && onInk ? geometry.bounds : null;
-    const art = reflect && !ink ? visibleSurface(target, portrait) : null;
-    const mirror = Boolean(ink || art);
-    shapeLens(dx, dy, speed, scrollDy, portrait || link || pressed || mirror, now);
+    shapeLens(dx, dy, speed, scrollDy, portrait || link || pressed || ink || art, now);
     root.toggleAttribute("data-spectrum-cursor", true);
 
     const entering = Boolean(onInk && text !== etched);
     if (onInk) {
       const { width, height } = geometry.bounds;
       if (entering || remeasure) {
-        field.setAttribute("width", 2 * radius / width);
-        field.setAttribute("height", 2 * radius / height);
-        erode.setAttribute("radius", `${1.32 / width} ${1.32 / height}`);
+        // Keep enough room for the shifted fringe without filtering a large empty border.
+        const padX = Math.min(.28, inkBleed / width);
+        const padY = Math.min(.30, inkBleed / height);
+        updateFilterAttribute(filter, "x", -padX);
+        updateFilterAttribute(filter, "y", -padY);
+        updateFilterAttribute(filter, "width", 1 + 2 * padX);
+        updateFilterAttribute(filter, "height", 1 + 2 * padY);
+        updateFilterAttribute(field, "width", 2 * radius / width);
+        updateFilterAttribute(field, "height", 2 * radius / height);
+        updateFilterAttribute(erode, "radius", `${1.32 / width} ${1.32 / height}`);
       }
       positionField(field, radius, inkX, inkY, width, height);
       const fringe = Math.min(speed * .46, 5.3) / Math.max(speed, 1);
-      echo.setAttribute("dx", (.9 - dx * fringe) / width);
-      echo.setAttribute("dy", (.45 - dy * fringe) / height);
+      updateFilterAttribute(echo, "dx", (.9 - dx * fringe) / width);
+      updateFilterAttribute(echo, "dy", (.45 - dy * fringe) / height);
       setEtch(text);
       if (hoverPitch === text && (!lastBurst || (now - lastBurst.time >= 210
         && (entering || Math.hypot(x - lastBurst.x, y - lastBurst.y) >= 36)))) burst(x, y, now, dx, dy, speed);
     } else {
       setEtch(null);
     }
-    placeMirror(ink, art, x, y, portrait ? 8 : link ? 13 : mirrorRadius);
+    placeMirror(ink, art, artBounds, x, y, portrait ? 8 : link ? 13 : mirrorRadius);
     previous = { x, y, viewportX, viewportY, time: now };
   }
 
@@ -434,10 +447,15 @@ if (filter && artFilter && "animate" in Element.prototype) {
     }
     if (event.type === "pointerup" && event.button === 0) lastMouseUp = event.timeStamp;
     // Scrolling can dispatch a pointermove at the same coordinates in WebKit.
-    if (event.type === "pointermove" && (event.clientX !== lastMouseX || event.clientY !== lastMouseY)) {
-      lastMouseX = event.clientX;
-      lastMouseY = event.clientY;
-      hoverTarget = event.buttons === 0 ? event.target : null;
+    if (event.type === "pointermove") {
+      if (event.clientX !== lastMouseX || event.clientY !== lastMouseY) {
+        lastMouseX = event.clientX;
+        lastMouseY = event.clientY;
+        hoverTarget = event.buttons === 0 ? event.target : null;
+      } else if (event.clientX === pointer.x && event.clientY === pointer.y
+        && event.target === pointer.target && (event.buttons !== 0) === pointer.pressed) {
+        return;
+      }
     }
     aim(event);
   }
