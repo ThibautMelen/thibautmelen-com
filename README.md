@@ -19,9 +19,9 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 | Copy, semantic headings, profile links, wordmark paths, and search metadata | [index.html](index.html) |
 | Layout, colors, wordmark tracing, opening sweep, and glass surfaces | [style.css](style.css) |
 | Opening outlines and color fill in the initial viewport | [arrival-ink.js](arrival-ink.js) |
-| Pointer and touch refraction on ASCII illustrations and stills | [ascii-hover.js](ascii-hover.js), [ascii-refraction.js](ascii-refraction.js) |
-| Glass cursor, scroll spring, local letter outlines, and ASCII particles | [spectrum-cursor.js](spectrum-cursor.js), [cursor-effects.css](cursor-effects.css), [static glass](assets/cursor-glass.png), [glass hand](assets/cursor-hand.svg), [etch palette](assets/cursor-spectrum.svg) |
-| Portrait glass, original crop, and refraction | [portrait-glass.js](portrait-glass.js), [portrait extension](assets/thibaut-avatar-surround.webp), [displacement field](assets/portrait-refraction.png) |
+| Pointer and touch refraction on ASCII illustrations and stills | [ascii-hover.js](ascii-hover.js), [ascii-refraction.js](ascii-refraction.js), [radial feather](assets/ascii-prism-feather.svg) |
+| Glass cursor, scroll spring, letter reflections, and ASCII particles | [spectrum-cursor.js](spectrum-cursor.js), [cursor-effects.css](cursor-effects.css), [static glass](assets/cursor-glass.png), [glass hand](assets/cursor-hand.svg), [etch palette](assets/cursor-spectrum.svg), [mirror field](assets/cursor-mirror.svg) |
+| Portrait glass, photo reveal, and refraction | [portrait-glass.js](portrait-glass.js), [LinkedIn portrait](assets/thibaut-linkedin.webp), [portrait extension](assets/thibaut-avatar-surround.webp), [displacement field](assets/portrait-refraction.png) |
 | Windmill, pointer and touch refraction, and the still poster | [coastal-scene.js](coastal-scene.js), [ascii-refraction.js](ascii-refraction.js), [coastal-still.svg](assets/coastal-still.svg) |
 | Stars, clouds, and sailboat motion | [coastal-motion.js](coastal-motion.js), [sky](assets/margin-sky.svg), [sailboat](assets/margin-sailboat.svg) |
 | Expertise section clouds | [coastal-motion.js](coastal-motion.js), [clouds](assets/expertise-clouds.svg) |
@@ -33,7 +33,7 @@ If port 8062 is already in use, verify the server is serving this checkout or ch
 
 - The opening starts with static text and SVG artwork. Its prism and texture are requested when the reveal is enabled. Input or navigation can interrupt it.
 - The animated cursor and its palette load for fine, hover-capable pointers with motion enabled. The glass spring updates separately from text hit-testing, and scrolling reuses the current text line geometry until its layout changes.
-- The portrait starts with its original crop. Its extended image and displacement map load on the first hover or touch.
+- The portrait starts with its original crop. The LinkedIn photo loads on first hover or touch. With motion enabled, an ASCII scan reveals it inside the glass, while the extended illustration and displacement map supply refraction.
 - The SuperNovae renderer loads on interaction. The footer renderer loads as the visitor approaches it and reuses projection buffers while drawing. The windmill and footer canvases stop drawing when offscreen or in a hidden tab.
 
 ## Verification
@@ -62,7 +62,8 @@ For performance changes, compare cold page loads at the same viewport and motion
 The glass portrait uses the original crop at rest and the expanded landscape
 to supply pixels at the edges of the moving lens. App faces come from
 [SuperNovae](https://supernovae.studio/) (Chill and Gepeto),
-[QR Code AI](https://qrcode-ai.com/), and [Nika](https://nika.sh/).
+[QR Code AI](https://qrcode-ai.com/), [Nika](https://nika.sh/), and the
+[Pikomit project on Dribbble](https://dribbble.com/shots/18635102--Social-Consumer-App-Store-Messenger-Community-Feed).
 The accent is SuperNovae’s primary brand blue, `#0400FF`.
 The profile buttons use generated 3D WebP badges based on the original social marks.
 The GitHub badge uses the Invertocat from [GitHub’s Brand Toolkit](https://brand.github.com/foundations/logo) as its reference.

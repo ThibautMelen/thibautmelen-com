@@ -484,6 +484,11 @@ function studioEngaged() {
   return studioPointer !== undefined || studio?.matches(":focus-visible");
 }
 
+function insideStudio({ center, scene, offsetX, offsetY }, x, y) {
+  return Math.abs(x - center.x - offsetX) <= scene.linkWidth / 2
+    && Math.abs(y - center.y - offsetY) <= scene.linkHeight / 2;
+}
+
 function steerStudio(direction) {
   if (direction > 0) queuedScene = undefined;
   if (active?.local.target !== studio || active.popElapsed >= 0 || active.direction === direction) return;
@@ -520,7 +525,7 @@ function followScroll() {
   const y = local.center.y + local.offsetY;
   const halfWidth = local.scene.linkWidth / 2;
   const halfHeight = local.scene.linkHeight / 2;
-  if (Math.abs(studioX - x) > halfWidth || Math.abs(studioY - y) > halfHeight) studioPointer = undefined;
+  if (!insideStudio(local, studioX, studioY)) studioPointer = undefined;
   const visible = x + halfWidth > 0 && x - halfWidth < innerWidth && y + halfHeight > 0 && y - halfHeight < innerHeight;
   if (!visible || !studioEngaged()) steerStudio(-1);
 }
@@ -712,6 +717,9 @@ function trackStudio(event) {
 for (const type of ["pointerenter", "pointermove"]) studio?.addEventListener(type, trackStudio, passive);
 for (const type of ["pointerleave", "pointercancel"]) studio?.addEventListener(type, event => {
   if (studioPointer !== event.pointerId) return;
+  // WebKit can fire pointerleave as the animated label changes beneath a stationary pointer.
+  if (event.type === "pointerleave" && active?.local.target === studio
+    && insideStudio(active.local, event.clientX, event.clientY)) return;
   studioPointer = undefined;
   if (!studioEngaged()) steerStudio(-1);
 }, passive);

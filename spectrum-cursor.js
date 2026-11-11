@@ -12,12 +12,16 @@ const filter = document.querySelector("#cursor-etch");
 const glyphs = "+*:/x=<>~.%";
 const prismRows = [3, 4, 13, 12, 11, 8];
 const radius = 51;
+const mirrorRadius = 18;
 const burstSize = 14;
+const hoverBurstSize = 7;
 const burstBanks = 3;
 const passive = { passive: true };
 
 if (filter && "animate" in Element.prototype) {
   const field = filter.querySelector("feImage");
+  const aperture = filter.querySelector('[result="aperture"]');
+  const reflection = filter.querySelector("feDisplacementMap");
   const erode = filter.querySelector("feMorphology");
   const echo = filter.querySelector("feOffset");
   const cursor = document.createElement("span");
@@ -61,6 +65,31 @@ if (filter && "animate" in Element.prototype) {
   let reform;
   let shockwave;
 
+  function positionField(image, size, x, y, width, height) {
+    image.setAttribute("x", (x - size) / width);
+    image.setAttribute("y", (y - size) / height);
+  }
+
+  function placeMirror(active, x, y, bounds) {
+    const wasActive = cursor.hasAttribute("data-mirror");
+    if (!active && !wasActive) return;
+    cursor.toggleAttribute("data-mirror", active);
+    if (!active) {
+      aperture.setAttribute("width", 0);
+      aperture.setAttribute("height", 0);
+      reflection.setAttribute("scale", 0);
+      return;
+    }
+
+    const { width, height } = bounds;
+    if (!aperture.hasAttribute("href")) aperture.setAttribute("href", aperture.dataset.href);
+    aperture.setAttribute("width", 2 * mirrorRadius / width);
+    aperture.setAttribute("height", 2 * mirrorRadius / height);
+    // The red channel samples the opposite x coordinate across the center of the glass.
+    reflection.setAttribute("scale", -4 * mirrorRadius / width);
+    positionField(aperture, mirrorRadius, x, y, width, height);
+  }
+
   function measure(node, bounds) {
     // Use the rendered lines so the empty end of a paragraph doesn't trigger the lens.
     const range = document.createRange();
@@ -82,6 +111,7 @@ if (filter && "animate" in Element.prototype) {
   }
 
   function setEtch(node) {
+    if (!node) placeMirror(false);
     if (etched === node) return;
     if (etched?.matches(".pitch")) {
       lens.classList.remove("is-glitch");
@@ -180,6 +210,7 @@ if (filter && "animate" in Element.prototype) {
     resetScrollDrift();
     lens.classList.remove("is-glitch");
     reform?.cancel();
+    reform = undefined;
     shockwave?.cancel();
     for (const particle of particles) particle.animation?.cancel();
   }
@@ -210,29 +241,32 @@ if (filter && "animate" in Element.prototype) {
     }
     const palette = currentPalette();
     const offset = now * .008;
-    const wake = Math.min(speed * 2.7, 32) / Math.max(speed, 1);
+    const count = shatter ? burstSize : hoverBurstSize;
+    const wake = Math.min(speed * 2.7, shatter ? 32 : 14) / Math.max(speed, 1);
+    const peakOpacity = shatter ? 1 : .68;
     lens.classList.toggle("is-glitch", !shatter);
-    for (let index = 0; index < burstSize; index += 1) {
+    for (let index = 0; index < count; index += 1) {
       const particle = particles[burstOffset + index];
       const { node } = particle;
       particle.hoverConfetti = !shatter;
-      const angle = offset + index * 2 * Math.PI / burstSize;
-      const distance = shatter ? 47 + (index * 17 % 50) : 36 + (index * 17 % 48);
+      const angle = offset + index * 2 * Math.PI / count;
+      const distance = shatter ? 47 + (index * 17 % 50) : 18 + (index * 17 % 21);
       const xTravel = Math.cos(angle) * distance - dx * wake;
       const yTravel = Math.sin(angle) * distance - dy * wake;
-      const size = .84 + (index % 5) * .15;
+      const size = (.84 + (index % 5) * .15) * (shatter ? 1 : .78);
+      const duration = shatter ? 430 + index % 4 * 37 : 300 + index % 4 * 24;
       node.toggleAttribute("data-fragment", shatter);
       node.textContent = shatter ? "" : glyphs[(index + Math.floor(offset)) % glyphs.length];
       node.style.left = `${x}px`;
       node.style.top = `${y}px`;
-      node.style.setProperty("--particle-ink", palette[prismRows[Math.floor(index * prismRows.length / burstSize)]]);
+      node.style.setProperty("--particle-ink", palette[prismRows[Math.floor(index * prismRows.length / count)]]);
       particle.animation?.cancel();
       particle.animation = node.animate([
         { opacity: 0, transform: `translate3d(${xTravel * .16}px, ${yTravel * .16}px, 0) rotate(0deg) scale(${size * .66})` },
-        { opacity: 1, transform: `translate3d(${xTravel * .57}px, ${yTravel * .57}px, 0) rotate(${xTravel * .18}deg) scale(${size})`, offset: .24 },
-        { opacity: .72, offset: .5 },
+        { opacity: peakOpacity, transform: `translate3d(${xTravel * .57}px, ${yTravel * .57}px, 0) rotate(${xTravel * .18}deg) scale(${size})`, offset: .24 },
+        { opacity: peakOpacity * .72, offset: .5 },
         { opacity: 0, transform: `translate3d(${xTravel}px, ${yTravel}px, 0) rotate(${xTravel * .62}deg) scale(${size * .57})` },
-      ], { duration: 430 + index % 4 * 37, easing: "cubic-bezier(.16, .63, .29, 1)" });
+      ], { duration, easing: "cubic-bezier(.16, .63, .29, 1)" });
     }
     burstOffset = (burstOffset + burstSize) % particles.length;
     if (!shatter) lastBurst = { x, y, time: now };
@@ -291,7 +325,8 @@ if (filter && "animate" in Element.prototype) {
     cursor.toggleAttribute("data-portrait", portrait);
     cursor.toggleAttribute("data-link", link);
     cursor.toggleAttribute("data-pressed", pressed);
-    shapeLens(dx, dy, speed, scrollDy, portrait || link || pressed, now);
+    const mirror = Boolean(onInk && !link && !reform);
+    shapeLens(dx, dy, speed, scrollDy, portrait || link || pressed || mirror, now);
     root.toggleAttribute("data-spectrum-cursor", true);
 
     const entering = Boolean(onInk && text !== etched);
@@ -302,14 +337,14 @@ if (filter && "animate" in Element.prototype) {
         field.setAttribute("height", 2 * radius / height);
         erode.setAttribute("radius", `${1.32 / width} ${1.32 / height}`);
       }
-      field.setAttribute("x", (inkX - radius) / width);
-      field.setAttribute("y", (inkY - radius) / height);
+      positionField(field, radius, inkX, inkY, width, height);
+      placeMirror(mirror, inkX, inkY, geometry.bounds);
       const fringe = Math.min(speed * .46, 5.3) / Math.max(speed, 1);
       echo.setAttribute("dx", (.9 - dx * fringe) / width);
       echo.setAttribute("dy", (.45 - dy * fringe) / height);
       setEtch(text);
-      if (hoverPitch === text && (!lastBurst || (now - lastBurst.time >= 145
-        && (entering || Math.hypot(x - lastBurst.x, y - lastBurst.y) >= 24)))) burst(x, y, now, dx, dy, speed);
+      if (hoverPitch === text && (!lastBurst || (now - lastBurst.time >= 210
+        && (entering || Math.hypot(x - lastBurst.x, y - lastBurst.y) >= 36)))) burst(x, y, now, dx, dy, speed);
     } else {
       setEtch(null);
     }
@@ -386,6 +421,7 @@ if (filter && "animate" in Element.prototype) {
     resetScrollDrift();
     burst(x, y, performance.now(), 0, 0, 0, true);
 
+    placeMirror(false);
     reform?.cancel();
     reform = shell.animate([
       { opacity: 1, transform: "scale(1)" },
@@ -396,6 +432,11 @@ if (filter && "animate" in Element.prototype) {
       { opacity: 1, transform: "scale(1.10)", offset: .79 },
       { opacity: 1, transform: "scale(1)" },
     ], { duration: 390 });
+    reform.addEventListener("finish", (event) => {
+      if (event.currentTarget !== reform) return;
+      reform = undefined;
+      schedulePaint();
+    }, { once: true });
 
     ripple(x, y);
   }

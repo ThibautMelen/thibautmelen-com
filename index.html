@@ -129,8 +129,8 @@
   </script>
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./cursor-effects.css" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
+  <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="stylesheet" href="./cursor-effects.css?v=2" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
   <link rel="modulepreload" href="./theme-glyph.js">
   <link rel="modulepreload" href="./theme-burst.js">
   <link rel="modulepreload" href="./arrival-ink.js">
@@ -138,8 +138,8 @@
   <link rel="modulepreload" href="./ascii-refraction.js">
   <script type="module" src="./theme.js"></script>
   <script type="module" src="./coastal-scene.js"></script>
-  <script type="module" src="./ascii-hover.js"></script>
-  <script type="module" src="./stellar-motion.js"></script>
+  <script type="module" src="./ascii-hover.js?v=2"></script>
+  <script type="module" src="./stellar-motion.js?v=2"></script>
   <script type="module">
     const cursorMode = matchMedia("(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
     function loadCursor() {
@@ -147,15 +147,15 @@
       cursorMode.removeEventListener("change", loadCursor);
       const palette = document.querySelector("#cursor-etch feImage");
       palette.setAttribute("href", palette.dataset.href);
-      import("./spectrum-cursor.js").catch(() => {});
+      import("./spectrum-cursor.js?v=4").catch(() => {});
     }
     cursorMode.addEventListener("change", loadCursor);
     loadCursor();
   </script>
   <script type="module" src="./coastal-motion.js"></script>
   <script type="module" src="./press-feedback.js"></script>
-  <script type="module" src="./glass-motion.js"></script>
-  <script type="module" src="./portrait-glass.js"></script>
+  <script type="module" src="./glass-motion.js?v=2"></script>
+  <script type="module" src="./portrait-glass.js?v=2"></script>
   <script type="module" src="./footer-wordmark.js"></script>
 </head>
 <body>
@@ -207,6 +207,10 @@
                 </template>
                 <img class="portrait" src="./assets/thibaut-avatar-small.webp" srcset="./assets/thibaut-avatar-small.webp 2x, ./assets/thibaut-avatar.webp 4x" width="44" height="44" fetchpriority="high" alt="">
               </span>
+              <template class="portrait-preview-source">
+                <img class="portrait-preview" src="./assets/thibaut-linkedin.webp" width="240" height="240" alt="" decoding="async">
+              </template>
+              <canvas class="portrait-scan" width="144" height="144" aria-hidden="true"></canvas>
             </span>
           </span>
           <span class="portrait-pop" aria-hidden="true"></span>
@@ -287,7 +291,9 @@
           </div>
           <button class="sailboat-launch" type="button" aria-label="Set sail" hidden></button>
         </div>
-        <img class="margin-supernova" src="./assets/supernova-ascii.svg" width="240" height="192" alt="" decoding="async" loading="lazy">
+        <svg class="expertise-ascii expertise-cloud expertise-cloud--west" width="260" height="128" viewBox="0 0 260 128" aria-hidden="true" focusable="false">
+          <use class="expertise-cloud-drift" href="./assets/expertise-clouds.svg#clouds-west"></use>
+        </svg>
       </div>
       <p class="dock-title">Product engineer <span>Consumer app dealer</span></p>
       <nav class="dock" aria-label="Selected apps and tools">
@@ -306,7 +312,7 @@
           </li>
           <li>
             <a class="dock-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" target="_blank" rel="noopener" aria-label="Visit Gepeto on the App Store">
-              <span class="dock-tile"><img src="./assets/gepeto-small.webp" srcset="./assets/gepeto-small.webp 2x, ./assets/gepeto.webp 3x" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
+              <span class="dock-tile"><img src="./assets/gepeto-small.webp" srcset="./assets/gepeto.webp 2x" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Gepeto</span>
             </a>
           </li>
@@ -314,6 +320,12 @@
             <a class="dock-link" href="https://nika.sh/" target="_blank" rel="noopener" aria-label="Visit Nika">
               <span class="dock-tile"><img src="./assets/nika.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Nika</span>
+            </a>
+          </li>
+          <li>
+            <a class="dock-link" href="https://dribbble.com/shots/18635102--Social-Consumer-App-Store-Messenger-Community-Feed" target="_blank" rel="noopener" aria-label="View the Pikomit project">
+              <span class="dock-tile"><img src="./assets/pikomit.webp" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
+              <span class="dock-label" aria-hidden="true">Pikomit</span>
             </a>
           </li>
         </ul>
@@ -352,9 +364,7 @@
 
     <section class="expertise" aria-labelledby="expertise-title">
       <div class="expertise-atmosphere" aria-hidden="true">
-        <svg class="expertise-ascii expertise-cloud expertise-cloud--west" width="260" height="128" viewBox="0 0 260 128" focusable="false">
-          <use class="expertise-cloud-drift" href="./assets/expertise-clouds.svg#clouds-west"></use>
-        </svg>
+        <img class="margin-supernova" src="./assets/supernova-ascii.svg" width="240" height="192" alt="" decoding="async" loading="lazy">
         <svg class="expertise-ascii expertise-cloud expertise-cloud--east" width="260" height="128" viewBox="0 0 260 128" focusable="false">
           <use class="expertise-cloud-drift" href="./assets/expertise-clouds.svg#clouds-east"></use>
         </svg>
@@ -504,7 +514,7 @@
         <feComposite in="dry" in2="front" operator="out" result="outline"/>
         <feComposite in="outline" in2="filled" operator="arithmetic" k2="1" k3="1"/>
       </filter>
-      <filter id="ascii-prism" x="-8%" y="-10%" width="116%" height="120%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <filter id="ascii-prism" x="-24%" y="-26%" width="148%" height="152%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
         <feFlood result="blue"/>
         <feFlood result="green"/>
         <feFlood result="amber"/>
@@ -518,27 +528,32 @@
           <feMergeNode in="violet"/>
         </feMerge>
         <feGaussianBlur in="bands" stdDeviation=".05" result="spectrum"/>
-        <feComponentTransfer in="SourceAlpha" result="glyphs">
-          <feFuncA type="linear" slope="1.6"/>
-        </feComponentTransfer>
-        <feComposite in="spectrum" in2="glyphs" operator="in" result="color"/>
-        <feComposite in="color" in2="SourceGraphic" operator="over"/>
+        <feImage data-href="./assets/ascii-prism-feather.svg" width="0" height="0" preserveAspectRatio="none" result="feather"/>
+        <feComposite in="spectrum" in2="feather" operator="in" result="wash"/>
+        <feComposite in="wash" in2="SourceAlpha" operator="in" result="tint"/>
+        <feComposite in="SourceGraphic" in2="wash" operator="out" result="base"/>
+        <feComposite in="base" in2="tint" operator="arithmetic" k2="1" k3="1"/>
       </filter>
       <filter id="portrait-glass" x="-8%" y="-8%" width="116%" height="116%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
         <feImage data-href="./assets/portrait-refraction.png" x="-.18" y="-.18" width="1.36" height="1.36" preserveAspectRatio="none" result="field"/>
         <feOffset in="field" result="shifted"/>
         <feDisplacementMap in="SourceGraphic" in2="shifted" scale="0" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
-      <filter id="cursor-etch" x="-8%" y="-15%" width="116%" height="130%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <filter id="cursor-etch" x="-28%" y="-30%" width="156%" height="160%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
         <feImage data-href="./assets/cursor-spectrum.svg" width="0" height="0" preserveAspectRatio="none" result="field"/>
-        <feComposite in="SourceGraphic" in2="field" operator="out" result="paper"/>
-        <feMorphology in="SourceAlpha" operator="erode" radius=".01" result="interior"/>
-        <feComposite in="SourceAlpha" in2="interior" operator="out" result="outline"/>
+        <feImage data-href="./assets/cursor-mirror.svg" width="0" height="0" preserveAspectRatio="none" result="aperture"/>
+        <feDisplacementMap in="SourceGraphic" in2="aperture" scale="0" xChannelSelector="R" yChannelSelector="G" result="flipped"/>
+        <feComposite in="flipped" in2="aperture" operator="in" result="reflected"/>
+        <feComposite in="SourceGraphic" in2="aperture" operator="out" result="unreflected"/>
+        <feComposite in="reflected" in2="unreflected" operator="arithmetic" k2="1" k3="1" result="ink"/>
+        <feComposite in="unreflected" in2="field" operator="out" result="paper"/>
+        <feMorphology in="ink" operator="erode" radius=".01" result="interior"/>
+        <feComposite in="ink" in2="interior" operator="out" result="outline"/>
         <feComposite in="field" in2="outline" operator="in" result="vector"/>
         <feColorMatrix in="vector" type="hueRotate" values="108" result="split"/>
         <feOffset in="split" result="echo"/>
         <feComponentTransfer in="echo" result="fringe"><feFuncA type="linear" slope=".62"/></feComponentTransfer>
-        <feMerge><feMergeNode in="paper"/><feMergeNode in="fringe"/><feMergeNode in="vector"/></feMerge>
+        <feMerge><feMergeNode in="paper"/><feMergeNode in="reflected"/><feMergeNode in="fringe"/><feMergeNode in="vector"/></feMerge>
       </filter>
     </defs>
   </svg>

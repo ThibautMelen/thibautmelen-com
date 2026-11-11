@@ -6,6 +6,7 @@ const art = document.querySelectorAll(
 const prism = document.querySelector("#ascii-prism");
 const floods = [...prism.querySelectorAll("feFlood")];
 const blur = prism.querySelector("feGaussianBlur");
+const feather = prism.querySelector("feImage");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const contrast = matchMedia("(forced-colors: active)");
 const bands = [
@@ -39,7 +40,7 @@ function draw(now) {
       clear();
       return;
     }
-    const radius = Math.min(90, Math.max(27, Math.min(bounds.width, bounds.height) * .47));
+    const radius = Math.min(105, Math.max(32, Math.min(bounds.width, bounds.height) * .66));
     lens.x = (lens.clientX - bounds.left) / bounds.width;
     lens.y = (lens.clientY - bounds.top) / bounds.height;
     lens.rx = radius / bounds.width;
@@ -64,16 +65,24 @@ function draw(now) {
   const palette = currentPalette();
   const resized = rx !== rendered.rx || ry !== rendered.ry;
   const moved = resized || x !== rendered.x || y !== rendered.y;
-  if (resized) blur.setAttribute("stdDeviation", `${rx * .25} ${ry * .28}`);
+  if (resized) {
+    blur.setAttribute("stdDeviation", `${rx * .32} ${ry * .36}`);
+    feather.setAttribute("width", 2 * rx);
+    feather.setAttribute("height", 2 * ry);
+  }
+  if (moved) {
+    feather.setAttribute("x", x - rx);
+    feather.setAttribute("y", y - ry);
+  }
   bands.forEach(([dx, dy, hue], index) => {
     const band = floods[index];
     if (moved) {
-      band.setAttribute("x", x + rx * (dx - .27));
-      band.setAttribute("y", y + ry * (dy - .54));
+      band.setAttribute("x", x + rx * (dx - .38));
+      band.setAttribute("y", y + ry * (dy - .75));
     }
     if (resized) {
-      band.setAttribute("width", rx * .54);
-      band.setAttribute("height", ry * 1.08);
+      band.setAttribute("width", rx * .76);
+      band.setAttribute("height", ry * 1.50);
     }
     if (palette !== rendered.palette) band.setAttribute("flood-color", palette[hue]);
     if (level !== rendered.level) band.setAttribute("flood-opacity", level);
@@ -95,6 +104,7 @@ function aim(event) {
 
   if (lens?.target !== target || lens.pointer !== event.pointerId || (touch && lens.released)) {
     clear();
+    if (!feather.hasAttribute("href")) feather.setAttribute("href", feather.dataset.href);
     lens = { target, touch, pointer: event.pointerId, started: performance.now() };
   } else if (lens.released) {
     lens.started = performance.now() - lens.level * fadeIn;

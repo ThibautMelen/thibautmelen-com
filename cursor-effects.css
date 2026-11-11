@@ -48,7 +48,7 @@
     inset: 0;
   }
 
-  .spectrum-cursor:not([data-link], [data-portrait], [data-pressed]) .spectrum-cursor-shell {
+  .spectrum-cursor:not([data-link], [data-portrait], [data-pressed], [data-mirror]) .spectrum-cursor-shell {
     translate: 0 var(--cursor-scroll-drift, 0px);
   }
 
@@ -97,6 +97,11 @@
     --cursor-fill: rgb(175 213 255 / 8%);
     --cursor-blur: .6px;
     --cursor-scale: .96;
+  }
+
+  .spectrum-cursor[data-mirror] .spectrum-cursor-lens {
+    scale: 1;
+    transition-property: transform, opacity;
   }
 
   .spectrum-cursor[data-pressed] {

@@ -5,6 +5,7 @@ const surfaces = document.querySelectorAll(".dock, .social-link");
 const motion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const foreground = "[data-arrival], [data-theme-transition], [data-theme-shift], [data-stellar-wave]";
 const properties = ["--dock-scale", "--dock-shift", "--dock-rise", "--dock-label-rise", "--dock-light"];
+const maxMagnification = .24;
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const weights = new Float64Array(links.length);
 const growth = new Float64Array(links.length);
@@ -34,7 +35,7 @@ function magnifyDock(bounds) {
   for (const [index, { center, width }] of tiles.entries()) {
     const weight = (1 + Math.cos(Math.PI * clamp(Math.abs(x - center) / reach))) / 2;
     weights[index] = weight;
-    growth[index] = width * .28 * weight;
+    growth[index] = width * maxMagnification * weight;
   }
   let anchor = 0;
 
@@ -50,8 +51,8 @@ function magnifyDock(bounds) {
 
   for (const [index, link] of links.entries()) {
     const weight = weights[index];
-    const rise = 5.6 * weight;
-    const scale = 1 + .28 * weight;
+    const rise = 4.8 * weight;
+    const scale = 1 + maxMagnification * weight;
     link.style.setProperty("--dock-scale", scale.toFixed(3));
     link.style.setProperty("--dock-shift", (shifts[index] - anchor).toFixed(2) + "px");
     link.style.setProperty("--dock-rise", rise.toFixed(2) + "px");
