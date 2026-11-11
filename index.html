@@ -132,7 +132,7 @@
   </script>
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=11">
+  <link rel="stylesheet" href="./style.css?v=12">
   <link rel="stylesheet" href="./cursor-effects.css?v=3" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
   <link rel="modulepreload" href="./theme-glyph.js?v=3">
   <link rel="modulepreload" href="./theme-burst.js">
@@ -140,7 +140,7 @@
   <link rel="modulepreload" href="./coastal-glint.js">
   <link rel="modulepreload" href="./ascii-refraction.js">
   <script type="module" src="./theme.js?v=3"></script>
-  <script type="module" src="./coastal-scene.js?v=4"></script>
+  <script type="module" src="./coastal-scene.js?v=6"></script>
   <script type="module" src="./ascii-hover.js?v=2"></script>
   <script type="module">
     const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
@@ -180,7 +180,7 @@
       cursorMode.removeEventListener("change", loadCursor);
       const palette = document.querySelector("#cursor-etch feImage");
       palette.setAttribute("href", palette.dataset.href);
-      import("./spectrum-cursor.js?v=8").catch(() => {});
+      import("./spectrum-cursor.js?v=9").catch(() => {});
     }
     cursorMode.addEventListener("change", loadCursor);
     loadCursor();

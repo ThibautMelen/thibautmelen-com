@@ -547,6 +547,7 @@ function drawWaterStroke(context, start, end, steps, project, density, thickness
 
 function sampleWater(data, reflection, offset, opacity) {
   const wave = data[offset * 4 + 3] / 255;
+  if (!opacity) return wave;
   return wave + reflection.density[offset] * opacity * (1 - wave);
 }
 
@@ -594,8 +595,9 @@ function drawGlyphs(context, atlas, samples, solid, reflection, time, waterline,
     const y = (row + .5) * stepY;
     const below = y - waterline;
     const edgeFade = clamp((height - y) / 17);
-    const ripple = .48 + .43 * Math.cos(below * .52 - time * 1.53);
-    const reflectionOpacity = clamp(below / 9) * clamp(1 - below / 71) * (.20 + .46 * ripple);
+    const reflectionOpacity = below > 0 && below < 71
+      ? clamp(below / 9) * (1 - below / 71) * (.20 + .46 * (.48 + .43 * Math.cos(below * .52 - time * 1.53)))
+      : 0;
     const lensY = lens ? (y - lens.y) / radiusY : 1;
     const lensYSquared = lensY * lensY;
     for (let column = 0; column < columns; column += 1) {
@@ -666,7 +668,6 @@ function mount(holding = false) {
   const forcedColors = matchMedia("(forced-colors: active)");
   const root = document.documentElement;
   const intro = document.querySelector(".introduction");
-  const rail = figure.closest(".rail");
   const glint = createCoastalGlint(figure, intro, width, height);
   const events = new AbortController();
   const listener = { signal: events.signal };
@@ -695,8 +696,8 @@ function mount(holding = false) {
   let frame = 0;
   let wake;
   let touch;
-  let gustLevel = 0;
-  let gustPulse = 0;
+  let hoverX;
+  let hoverY;
 
   function clearAmbientGlint() {
     if (glint.active) glint.clear();
@@ -809,30 +810,12 @@ function mount(holding = false) {
     lens.phase = now * (lens.touch ? .00105 : .00036) % 1;
   }
 
-  function publishGust() {
-    const level = Math.round(gust.level * 100) / 100;
-    const pulse = Math.round(gust.impulse * 100) / 100;
-    if (!rail || (level === gustLevel && pulse === gustPulse)) return;
-    gustLevel = level;
-    gustPulse = pulse;
-    if (level || pulse) {
-      rail.toggleAttribute("data-coastal-gust", true);
-      rail.style.setProperty("--coastal-gust", level);
-      rail.style.setProperty("--coastal-gust-pulse", pulse);
-    } else {
-      rail.removeAttribute("data-coastal-gust");
-      rail.style.removeProperty("--coastal-gust");
-      rail.style.removeProperty("--coastal-gust-pulse");
-    }
-  }
-
   function clearGust() {
     if (gust.level || gust.impulse) {
       samples = null;
       dirty = true;
     }
     gust.level = gust.target = gust.impulse = gust.phase = 0;
-    publishGust();
   }
 
   function resetGust() {
@@ -855,7 +838,6 @@ function mount(holding = false) {
       return;
     }
     gust.phase += delta * (1 + 1.9 * gust.level);
-    publishGust();
   }
 
   function advanceScene(delta) {
@@ -883,11 +865,10 @@ function mount(holding = false) {
     if (firstFrame) previous = now;
     const interacting = breeze.target || breeze.level > .01 || gust.target || gust.level > .01 || wake || coloring;
     let interval = columns < 87 || !interacting ? 31 : 16;
-    if (!interacting) {
-      // Give scrolling and the browser's paint work room on slower devices.
-      if (now < scrollingUntil) interval = 62;
-      else if (renderCost > 6) interval = 47;
-    }
+    const directInput = lens.target || touch || wake || (coloring && lens.touch);
+    // A released mouse lens and gust can keep moving while the page has paint priority.
+    if (now < scrollingUntil && !directInput) interval = interacting ? 47 : 62;
+    else if (!interacting && renderCost > 6) interval = 47;
     if (dirty || (firstFrame && coloring) || gap >= interval) {
       previous = now;
       const delta = Math.min(gap / 1000, .08);
@@ -1038,6 +1019,10 @@ function mount(holding = false) {
   function pointerMove(event) {
     if (!event.isPrimary) return;
     if (event.pointerType !== "touch") {
+      // Some browsers retarget a stationary pointer as the canvas scrolls under it.
+      if (performance.now() < scrollingUntil && event.clientX === hoverX && event.clientY === hoverY) return;
+      hoverX = event.clientX;
+      hoverY = event.clientY;
       aimAt(event, .68);
       return;
     }

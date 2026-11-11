@@ -696,35 +696,6 @@ a:focus-visible, button:focus-visible {
 
 .pitch span { display: block; }
 
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :root:not([data-arrival], [data-theme-shift], [data-theme-transition], [data-stellar-wave]) .rail[data-coastal-gust] {
-    --gust-force: calc(.76 * var(--coastal-gust, 0) + .24 * var(--coastal-gust-pulse, 0));
-    --gust-crest: var(--coastal-gust-pulse, 0);
-  }
-
-  /* Offset only the painted parts so interactive scene bounds stay in place. */
-  .rail[data-coastal-gust] .margin-sky-art:not(.stellar-distorted) .sky-clouds {
-    translate: calc(clamp(7px, 1.5vw, 20px) * var(--gust-force, 0)) calc(-2px * var(--gust-crest, 0));
-  }
-
-  .rail[data-coastal-gust] .margin-sky-art:not(.stellar-distorted) .sky-stars {
-    translate: calc(clamp(4px, .74vw, 10px) * var(--gust-force, 0)) calc(-1px * var(--gust-crest, 0));
-  }
-
-  .rail[data-coastal-gust] .margin-sea:not([data-sailing]) .sailboat-art:not(.stellar-distorted) {
-    translate: calc(13px * var(--gust-force, 0)) calc(-1.8px * var(--gust-crest, 0));
-    rotate: calc(1.4deg * var(--gust-force, 0));
-  }
-
-  .rail[data-coastal-gust] .portrait-bubble:not(.stellar-distorted) .portrait-lens {
-    translate: calc(3.4px * var(--gust-force, 0)) calc(-.08rem - .65px * var(--gust-crest, 0));
-  }
-
-  .rail[data-coastal-gust] :is(.identity-name:not(.stellar-distorted), .pitch:not(.stellar-distorted) > span) {
-    translate: calc(1.65px * var(--gust-force, 0)) 0;
-  }
-}
-
 .introduction { position: relative; }
 
 .background {

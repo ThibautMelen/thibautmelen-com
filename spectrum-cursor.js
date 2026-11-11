@@ -15,6 +15,7 @@ const surfaceSelector = [
 const filter = document.querySelector("#cursor-etch");
 const artFilter = document.querySelector("#cursor-art-mirror");
 const avatar = document.querySelector(".portrait-bubble");
+const mill = document.querySelector(".coastal-scene");
 const glyphs = "+*:/x=<>~.%";
 const prismRows = [3, 4, 13, 12, 11, 8];
 const radius = 51;
@@ -58,6 +59,8 @@ if (filter && artFilter && "animate" in Element.prototype) {
   let candidate = null;
   let etched = null;
   let mirroredArt = null;
+  let mirrorWidth;
+  let mirrorHeight;
   let reflectingInk = false;
   let geometry;
   let previous;
@@ -107,20 +110,27 @@ if (filter && artFilter && "animate" in Element.prototype) {
     }
     reflectingInk = Boolean(ink);
 
-    if (mirroredArt !== art) {
+    const switched = mirroredArt !== art;
+    if (switched) {
       mirroredArt?.classList.remove("cursor-art-mirrored");
       mirroredArt = art;
-      if (art) {
-        // The avatar shell grows beyond its stable hit box. Keep its glass rim and shadow in view.
-        const bleed = art === avatar ? 50 : 28;
-        artFilter.setAttribute("x", `-${bleed}%`);
-        artFilter.setAttribute("y", `-${bleed}%`);
-        artFilter.setAttribute("width", `${100 + 2 * bleed}%`);
-        artFilter.setAttribute("height", `${100 + 2 * bleed}%`);
-      }
-      art?.classList.add("cursor-art-mirrored");
     }
-    if (art) positionMirror(artAperture, artReflection, bounds, x, y, size);
+    if (!art) return;
+    if (switched || (art === mill && (bounds.width !== mirrorWidth || bounds.height !== mirrorHeight))) {
+      // The mill paints inside its canvas. Its mirror only needs the aperture's bleed.
+      // Other art can overflow, especially the avatar's rim and shadow.
+      const bleed = art === avatar ? .50 : .28;
+      const padX = art === mill ? Math.min(bleed, (size + 1) / bounds.width) : bleed;
+      const padY = art === mill ? Math.min(bleed, (size + 1) / bounds.height) : bleed;
+      updateFilterAttribute(artFilter, "x", -padX);
+      updateFilterAttribute(artFilter, "y", -padY);
+      updateFilterAttribute(artFilter, "width", 1 + 2 * padX);
+      updateFilterAttribute(artFilter, "height", 1 + 2 * padY);
+      mirrorWidth = bounds.width;
+      mirrorHeight = bounds.height;
+    }
+    if (switched) art.classList.add("cursor-art-mirrored");
+    positionMirror(artAperture, artReflection, bounds, x, y, size);
   }
 
   function visibleSurface(target, portrait) {
