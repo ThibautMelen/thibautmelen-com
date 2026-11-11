@@ -480,13 +480,14 @@ a:focus-visible, button:focus-visible {
 .identity {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: clamp(1.125rem, 3vw, 1.375rem);
   margin-block-end: 2.125rem;
 }
 
 .portrait-bubble {
-  --avatar-rim: .29rem;
-  --avatar-padding: .695rem;
+  --avatar-size: clamp(3.125rem, 8vw, 3.5rem);
+  --avatar-rim: .32rem;
+  --avatar-padding: calc(var(--avatar-size) * .25);
   --avatar-glass: rgb(226 239 255 / 84%);
   --avatar-edge: rgb(69 109 178 / 36%);
   --avatar-blue: rgb(101 176 255 / 57%);
@@ -495,7 +496,7 @@ a:focus-visible, button:focus-visible {
   position: relative;
   display: block;
   flex-shrink: 0;
-  width: 2.75rem;
+  width: var(--avatar-size);
   aspect-ratio: 1;
   touch-action: pan-y pinch-zoom;
 }
@@ -551,7 +552,7 @@ a:focus-visible, button:focus-visible {
   height: 100%;
   opacity: 0;
   /* Align the expanded artwork with the original glasses and face. */
-  translate: 0 .108rem;
+  translate: 0 calc(var(--avatar-size) * .039);
 }
 
 .portrait {
@@ -572,20 +573,24 @@ a:focus-visible, button:focus-visible {
 .portrait-preview {
   opacity: var(--avatar-preview-opacity, 0);
   object-fit: cover;
-  mask-image: linear-gradient(135deg, #000 calc(var(--avatar-scan-edge, -12%) - 12%),
-    transparent calc(var(--avatar-scan-edge, -12%) + 12%));
+  mask-image: radial-gradient(circle farthest-corner at var(--avatar-scan-origin, 50% 50%),
+    #000 calc(var(--avatar-scan-edge, -16%) - 9%),
+    transparent calc(var(--avatar-scan-edge, -16%) + 9%));
 }
 
 .portrait-scan {
   visibility: hidden;
-  background: linear-gradient(135deg,
-    transparent calc(var(--avatar-scan-edge) - 19%),
-    rgb(26 26 74 / 54%) calc(var(--avatar-scan-edge) - 2%),
-    rgb(83 112 206 / 52%) var(--avatar-scan-edge),
-    transparent calc(var(--avatar-scan-edge) + 19%));
+  background: radial-gradient(circle farthest-corner at var(--avatar-scan-origin, 50% 50%),
+    transparent calc(var(--avatar-scan-edge) - 16%),
+    rgb(33 31 87 / 45%) calc(var(--avatar-scan-edge) - 2%),
+    rgb(118 194 253 / 48%) calc(var(--avatar-scan-edge) + 1%),
+    rgb(196 134 255 / 23%) calc(var(--avatar-scan-edge) + 6%),
+    transparent calc(var(--avatar-scan-edge) + 16%));
 }
 
 .portrait-bubble[data-avatar-scanning] .portrait-scan { visibility: visible; }
+.portrait-bubble[data-avatar-photo] .portrait-sample { visibility: hidden; }
+.portrait-bubble[data-avatar-photo] .portrait-preview { mask-image: none; }
 
 .portrait-pop { display: none; }
 
@@ -600,8 +605,8 @@ a:focus-visible, button:focus-visible {
 .portrait-lens::before {
   z-index: 1;
   background:
-    radial-gradient(ellipse 34% 17% at var(--avatar-light-x, 34%) var(--avatar-light-y, 17%),
-      rgb(255 255 255 / 88%), rgb(244 250 255 / 42%) 34%, transparent 92%),
+    radial-gradient(ellipse 35% 14% at var(--avatar-light-x, 34%) var(--avatar-light-y, 17%),
+      rgb(255 255 255 / var(--avatar-glint, .82)), rgb(244 250 255 / 34%) 34%, transparent 92%),
     radial-gradient(ellipse 8% 6% at calc(var(--avatar-light-x, 34%) + 24%) calc(var(--avatar-light-y, 17%) + 9%),
       rgb(242 249 255 / 62%), transparent 100%),
     radial-gradient(ellipse 63% 26% at 66% 104%, var(--avatar-blue), transparent 95%),
@@ -626,16 +631,12 @@ a:focus-visible, button:focus-visible {
 
 @media (prefers-reduced-motion: no-preference) {
   .portrait-bubble[data-avatar-active] .portrait-lens {
-    transform: translate(var(--avatar-x), var(--avatar-y)) scale(var(--avatar-scale));
+    transform: translate(var(--avatar-x), var(--avatar-y)) scale(var(--avatar-scale-x), var(--avatar-scale-y));
   }
 
   .portrait-bubble[data-avatar-active] .portrait-sample { transform: scale(var(--avatar-zoom)); }
   .portrait-bubble[data-avatar-active][data-avatar-optics][data-avatar-surround] .portrait-sample {
     filter: url(#portrait-glass);
-  }
-
-  .portrait-bubble[data-avatar-active][data-avatar-surround] .portrait-photo {
-    clip-path: circle(calc(50% + .145rem * var(--avatar-level, 0)));
   }
 
   .portrait-bubble[data-avatar-active][data-avatar-surround] .portrait-surround { opacity: 1; }
@@ -646,7 +647,9 @@ a:focus-visible, button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) and (any-hover: hover) {
-  .portrait-bubble:hover .portrait-preview {
+  .portrait-bubble[data-avatar-profile]:hover .portrait-sample { visibility: hidden; }
+
+  .portrait-bubble[data-avatar-profile]:hover .portrait-preview {
     opacity: 1;
     mask-image: none;
   }

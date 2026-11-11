@@ -6,7 +6,7 @@ const contrast = matchMedia("(forced-colors: active)");
 const clamp = (value) => Math.max(-1, Math.min(1, value));
 
 function createScan(canvas) {
-  const cells = 16;
+  const cells = 20;
   const sample = document.createElement("canvas");
   sample.width = sample.height = cells;
   const sampler = sample.getContext("2d", { willReadFrequently: true });
@@ -30,12 +30,15 @@ function createScan(canvas) {
     });
   }
 
-  function paint(edge, tones) {
+  function paint(edge, origin, tones) {
     context.clearRect(0, 0, canvas.width, canvas.height);
     for (let row = 0; row < cells; row++) {
       for (let col = 0; col < cells; col++) {
-        const distance = (col + row + 1) / (2 * cells) - edge;
-        const intensity = Math.max(0, 1 - Math.abs(distance) / .2);
+        const rx = (col + .5) / cells - origin.x;
+        const ry = (row + .5) / cells - origin.y;
+        const distance = Math.hypot(rx, ry) / origin.radius - edge;
+        const feather = Math.max(0, 1 - Math.abs(distance) / .17);
+        const intensity = feather * feather * (3 - 2 * feather);
         if (!intensity) continue;
 
         const index = row * cells + col;
@@ -47,7 +50,8 @@ function createScan(canvas) {
         const edgeStrength = Math.hypot(dx, dy);
         const x = (col + .5) * cell;
         const y = (row + .5) * cell;
-        const color = colors[(Math.floor((col + 2 * row) / 4) + 1) % colors.length];
+        const angle = (Math.atan2(ry, rx) + Math.PI) / (2 * Math.PI);
+        const color = colors[Math.floor(angle * colors.length + edge * 2 + 1) % colors.length];
         context.fillStyle = context.strokeStyle = color;
         context.globalAlpha = intensity * .93;
         context.fillText(glyphs[Math.round((1 - tone) * (glyphs.length - 1))], x, y);
@@ -76,7 +80,7 @@ if (bubble && optics) {
   const canvas = bubble.querySelector(".portrait-scan");
   let opticsRequested = false;
   let profileRequested = false;
-  let scan, tones, progress = 0;
+  let scan, tones, origin, progress = 0, scanVelocity = 0;
 
   function prepareOptics() {
     if (opticsRequested) return;
@@ -97,7 +101,10 @@ if (bubble && optics) {
     profileRequested = true;
     const profile = profileSource.content.firstElementChild.cloneNode(true);
     canvas.before(profile);
-    profile.decode().then(() => prepareScan(profile), () => {
+    profile.decode().then(() => {
+      bubble.dataset.avatarProfile = "";
+      prepareScan(profile);
+    }, () => {
       profile.remove();
       original.decode().then(() => prepareScan(original), () => {});
     });
@@ -107,25 +114,46 @@ if (bubble && optics) {
     scan ??= createScan(canvas);
     // A decoded photo can still be revealed when canvas is unavailable.
     tones = scan ? scan.read(image) : [];
+    if (activePointer?.pointerType === "touch" && releaseAt) {
+      releaseAt = Math.max(releaseAt, performance.now() + 820);
+    }
     if (motion.matches && aim.level) schedule();
   }
 
   function paintPreview() {
-    const edge = progress * 1.36 - .18;
+    const edge = progress * 1.3 - .16;
     const scanning = progress > 0 && progress < 1;
     bubble.style.setProperty("--avatar-preview-opacity", progress > 0 ? "1" : "0");
     bubble.style.setProperty("--avatar-scan-edge", `${edge * 100}%`);
     bubble.toggleAttribute("data-avatar-scanning", scanning);
-    if (scanning) scan?.paint(edge, tones);
+    bubble.toggleAttribute("data-avatar-photo", edge >= 1.09 && bubble.hasAttribute("data-avatar-profile"));
+    if (scanning) scan?.paint(edge, origin, tones);
+  }
+
+  function advanceScan(target, delta) {
+    if (progress === target && !scanVelocity) return;
+    // Keep the same velocity when the pointer reverses the reveal halfway through.
+    const time = delta / 1000;
+    const response = target ? 13 : 17;
+    const distance = progress - target;
+    const momentum = scanVelocity + response * distance;
+    const decay = Math.exp(-response * time);
+    progress = Math.max(0, Math.min(1, target + (distance + momentum * time) * decay));
+    scanVelocity = (scanVelocity - response * momentum * time) * decay;
+    if (Math.abs(progress - target) < .008 && Math.abs(scanVelocity) < .12) {
+      progress = target;
+      scanVelocity = 0;
+    }
+    paintPreview();
   }
 
   const rest = { x: 0, y: 0, level: 0, pressure: 0 };
   const channels = Object.keys(rest);
   const properties = [
-    "--avatar-x", "--avatar-y", "--avatar-scale", "--avatar-zoom",
+    "--avatar-x", "--avatar-y", "--avatar-scale-x", "--avatar-scale-y", "--avatar-zoom",
     "--avatar-light-x", "--avatar-light-y", "--avatar-rim-angle",
-    "--avatar-level", "--avatar-focus-x", "--avatar-focus-y",
-    "--avatar-preview-opacity", "--avatar-scan-edge",
+    "--avatar-level", "--avatar-focus-x", "--avatar-focus-y", "--avatar-glint",
+    "--avatar-preview-opacity", "--avatar-scan-edge", "--avatar-scan-origin",
   ];
   const current = { ...rest };
   const aim = { ...rest };
@@ -135,12 +163,14 @@ if (bubble && optics) {
     if (!frame && !bubble.hasAttribute("data-avatar-active")) return;
     cancelAnimationFrame(frame);
     frame = previous = 0;
-    progress = 0;
+    progress = scanVelocity = 0;
+    origin = undefined;
     activePointer = releaseAt = undefined;
     Object.assign(current, rest);
     Object.assign(aim, rest);
     bubble.removeAttribute("data-avatar-active");
     bubble.removeAttribute("data-avatar-scanning");
+    bubble.removeAttribute("data-avatar-photo");
     for (const property of properties) bubble.style.removeProperty(property);
     offset.setAttribute("dx", "0");
     offset.setAttribute("dy", "0");
@@ -166,12 +196,7 @@ if (bubble && optics) {
       error = Math.max(error, Math.abs(aim[key] - current[key]));
     }
     const target = tones ? aim.level : 0;
-    const remaining = target - progress;
-    if (remaining) {
-      const step = delta / (remaining > 0 ? 520 : 370);
-      progress += Math.sign(remaining) * Math.min(Math.abs(remaining), step);
-      paintPreview();
-    }
+    advanceScan(target, delta);
 
     if (!aim.level && error < .008 && !progress) {
       reset();
@@ -179,10 +204,14 @@ if (bubble && optics) {
     }
 
     const { x, y, level, pressure } = current;
+    const wave = Math.sin(progress * Math.PI);
+    const scale = 1 + level * .27 + wave * .038 - pressure * .095;
+    const bend = (Math.abs(x) - Math.abs(y)) * level * .025;
     const values = [
-      `${x * 2.9}px`, `${y * 2.7}px`, 1 + level * .29 - pressure * .09, 1 + level * .21 + pressure * .065,
-      `${34 + x * 31}%`, `${17 + y * 19}%`, `${-48 + x * 31 + y * 15}deg`,
-      level, `${50 + x * 29}%`, `${50 + y * 29}%`,
+      `${x * 2.9}px`, `${y * 2.7}px`, scale + bend, scale - bend,
+      1 + level * .21 + pressure * .065,
+      `${31 + x * 25}%`, `${12 + y * 12}%`, `${-48 + x * 31 + y * 15 + wave * 24}deg`,
+      level, `${50 + x * 29}%`, `${50 + y * 29}%`, .82 - progress * .33 + wave * .17,
     ];
     values.forEach((value, index) => bubble.style.setProperty(properties[index], value));
     offset.setAttribute("dx", x * .145);
@@ -191,7 +220,7 @@ if (bubble && optics) {
     bubble.dataset.avatarActive = "";
 
     previous = now;
-    if (error > .008 || releaseAt || progress !== target) schedule();
+    if (error > .008 || releaseAt || progress !== target || scanVelocity) schedule();
     else previous = 0;
   }
 
@@ -212,6 +241,12 @@ if (bubble && optics) {
     prepareProfile();
     if (!motion.matches) return;
     if (!aimAt(event)) return;
+    if (!origin) {
+      const x = .5 + aim.x * .31;
+      const y = .5 + aim.y * .31;
+      origin = { x, y, radius: Math.hypot(Math.max(x, 1 - x), Math.max(y, 1 - y)) };
+      bubble.style.setProperty("--avatar-scan-origin", `${x * 100}% ${y * 100}%`);
+    }
     prepareOptics();
     activePointer = event;
     releaseAt = undefined;
@@ -244,7 +279,7 @@ if (bubble && optics) {
   bubble.addEventListener("pointerup", (event) => {
     if (activePointer?.pointerId !== event.pointerId) return;
     aim.pressure = 0;
-    if (event.pointerType === "touch") releaseAt = performance.now() + 690;
+    if (event.pointerType === "touch") releaseAt = performance.now() + 1000;
     schedule();
   }, passive);
   bubble.addEventListener("pointerleave", (event) => {
