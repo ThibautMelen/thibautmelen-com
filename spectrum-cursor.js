@@ -8,7 +8,13 @@ const textSelector = [
   "h1, h2, h3, h4, h5, h6, .pitch, .dock-title",
   ".background > p", ".social-label", ".social-secondary a", ".skill dt", ".skill dd",
 ].join(", ");
+const surfaceSelector = [
+  ".margin-sky-art", ".margin-supernova", ".expertise-ascii",
+  ".dock-tile", ".social-mark", "img", "canvas",
+].join(", ");
 const filter = document.querySelector("#cursor-etch");
+const artFilter = document.querySelector("#cursor-art-mirror");
+const avatar = document.querySelector(".portrait-bubble");
 const glyphs = "+*:/x=<>~.%";
 const prismRows = [3, 4, 13, 12, 11, 8];
 const radius = 51;
@@ -18,10 +24,12 @@ const hoverBurstSize = 7;
 const burstBanks = 3;
 const passive = { passive: true };
 
-if (filter && "animate" in Element.prototype) {
+if (filter && artFilter && "animate" in Element.prototype) {
   const field = filter.querySelector("feImage");
   const aperture = filter.querySelector('[result="aperture"]');
   const reflection = filter.querySelector("feDisplacementMap");
+  const artAperture = artFilter.querySelector("feImage");
+  const artReflection = artFilter.querySelector("feDisplacementMap");
   const erode = filter.querySelector("feMorphology");
   const echo = filter.querySelector("feOffset");
   const cursor = document.createElement("span");
@@ -48,6 +56,8 @@ if (filter && "animate" in Element.prototype) {
   const particles = [];
   let candidate = null;
   let etched = null;
+  let mirroredArt = null;
+  let reflectingInk = false;
   let geometry;
   let previous;
   let lastBurst;
@@ -70,24 +80,53 @@ if (filter && "animate" in Element.prototype) {
     image.setAttribute("y", (y - size) / height);
   }
 
-  function placeMirror(active, x, y, bounds) {
-    const wasActive = cursor.hasAttribute("data-mirror");
-    if (!active && !wasActive) return;
-    cursor.toggleAttribute("data-mirror", active);
-    if (!active) {
+  function positionMirror(map, displacement, bounds, x, y, size) {
+    const { left, top, width, height } = bounds;
+    if (!map.hasAttribute("href")) map.setAttribute("href", map.dataset.href);
+    map.setAttribute("width", 2 * size / width);
+    map.setAttribute("height", 2 * size / height);
+    // The red channel samples the opposite x coordinate across the center of the glass.
+    displacement.setAttribute("scale", -4 * size / width);
+    positionField(map, size, x - left, y - top, width, height);
+  }
+
+  function placeMirror(ink, art, x, y, size) {
+    const bounds = art?.getBoundingClientRect();
+    if (!bounds?.width || !bounds?.height) art = null;
+    cursor.toggleAttribute("data-mirror", Boolean(ink || art));
+
+    if (ink) positionMirror(aperture, reflection, ink, x, y, size);
+    else if (reflectingInk) {
       aperture.setAttribute("width", 0);
       aperture.setAttribute("height", 0);
       reflection.setAttribute("scale", 0);
-      return;
     }
+    reflectingInk = Boolean(ink);
 
-    const { width, height } = bounds;
-    if (!aperture.hasAttribute("href")) aperture.setAttribute("href", aperture.dataset.href);
-    aperture.setAttribute("width", 2 * mirrorRadius / width);
-    aperture.setAttribute("height", 2 * mirrorRadius / height);
-    // The red channel samples the opposite x coordinate across the center of the glass.
-    reflection.setAttribute("scale", -4 * mirrorRadius / width);
-    positionField(aperture, mirrorRadius, x, y, width, height);
+    if (mirroredArt !== art) {
+      mirroredArt?.classList.remove("cursor-art-mirrored");
+      mirroredArt = art;
+      if (art) {
+        // The avatar shell grows beyond its stable hit box. Keep its glass rim and shadow in view.
+        const bleed = art === avatar ? 50 : 28;
+        artFilter.setAttribute("x", `-${bleed}%`);
+        artFilter.setAttribute("y", `-${bleed}%`);
+        artFilter.setAttribute("width", `${100 + 2 * bleed}%`);
+        artFilter.setAttribute("height", `${100 + 2 * bleed}%`);
+      }
+      art?.classList.add("cursor-art-mirrored");
+    }
+    if (art) positionMirror(artAperture, artReflection, bounds, x, y, size);
+  }
+
+  function visibleSurface(target, portrait) {
+    // The scan and refraction own the image until the photo has settled.
+    if (portrait) return avatar.matches("[data-avatar-photo]:not([data-avatar-scanning])") ? avatar : null;
+    const scene = target.closest(".coastal-scene, .margin-sea, .storm-ocean, .theme-toggle");
+    if (scene) return scene;
+    return target.closest(surfaceSelector)
+      ?? target.closest(".dock-link")?.querySelector(".dock-tile")
+      ?? target.closest(".social-link")?.querySelector(".social-mark");
   }
 
   function measure(node, bounds) {
@@ -111,7 +150,6 @@ if (filter && "animate" in Element.prototype) {
   }
 
   function setEtch(node) {
-    if (!node) placeMirror(false);
     if (etched === node) return;
     if (etched?.matches(".pitch")) {
       lens.classList.remove("is-glitch");
@@ -129,6 +167,7 @@ if (filter && "animate" in Element.prototype) {
 
   function clearTarget() {
     setEtch(null);
+    placeMirror(null, null);
     candidate = null;
     geometry = undefined;
     needsHitTest = needsMeasure = false;
@@ -318,14 +357,17 @@ if (filter && "animate" in Element.prototype) {
     if (x !== previous.x || y !== previous.y || !root.hasAttribute("data-spectrum-cursor")) {
       cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     }
-    const portrait = Boolean(target.closest(".portrait-bubble"));
+    const portrait = avatar?.contains(target) ?? false;
     const control = target.closest("a[href], button");
     const link = Boolean(hand?.naturalWidth && control
       && !control.matches(":disabled") && !control.closest('[aria-disabled="true"], [inert]'));
     cursor.toggleAttribute("data-portrait", portrait);
     cursor.toggleAttribute("data-link", link);
     cursor.toggleAttribute("data-pressed", pressed);
-    const mirror = Boolean(onInk && !link && !reform);
+    const reflect = !pressed && !reform && !inVortex;
+    const ink = reflect && onInk ? geometry.bounds : null;
+    const art = reflect && !ink ? visibleSurface(target, portrait) : null;
+    const mirror = Boolean(ink || art);
     shapeLens(dx, dy, speed, scrollDy, portrait || link || pressed || mirror, now);
     root.toggleAttribute("data-spectrum-cursor", true);
 
@@ -338,7 +380,6 @@ if (filter && "animate" in Element.prototype) {
         erode.setAttribute("radius", `${1.32 / width} ${1.32 / height}`);
       }
       positionField(field, radius, inkX, inkY, width, height);
-      placeMirror(mirror, inkX, inkY, geometry.bounds);
       const fringe = Math.min(speed * .46, 5.3) / Math.max(speed, 1);
       echo.setAttribute("dx", (.9 - dx * fringe) / width);
       echo.setAttribute("dy", (.45 - dy * fringe) / height);
@@ -348,6 +389,7 @@ if (filter && "animate" in Element.prototype) {
     } else {
       setEtch(null);
     }
+    placeMirror(ink, art, x, y, portrait ? 8 : link ? 13 : mirrorRadius);
     previous = { x, y, viewportX, viewportY, time: now };
   }
 
@@ -421,7 +463,7 @@ if (filter && "animate" in Element.prototype) {
     resetScrollDrift();
     burst(x, y, performance.now(), 0, 0, 0, true);
 
-    placeMirror(false);
+    placeMirror(null, null);
     reform?.cancel();
     reform = shell.animate([
       { opacity: 1, transform: "scale(1)" },
@@ -459,8 +501,12 @@ if (filter && "animate" in Element.prototype) {
   document.addEventListener("portfolio-theme-will-change", () => {
     clearTransients();
     setEtch(null);
+    placeMirror(null, null);
   });
-  document.addEventListener("portfolio-stellar-will-start", () => setEtch(null));
+  document.addEventListener("portfolio-stellar-will-start", () => {
+    setEtch(null);
+    placeMirror(null, null);
+  });
   document.addEventListener("portfolio-stellar-pop", () => {
     if (pointer.target?.closest(".studio-link") && root.hasAttribute("data-spectrum-cursor")) {
       ripple(pointer.x, pointer.y, .56);
@@ -470,6 +516,9 @@ if (filter && "animate" in Element.prototype) {
   new MutationObserver(refreshGeometry).observe(root, {
     attributeFilter: [...transitionAttributes, "data-stellar-wave"],
   });
+  if (avatar) new MutationObserver(() => {
+    if (avatar.contains(pointer.target)) schedulePaint();
+  }).observe(avatar, { attributeFilter: ["data-avatar-photo", "data-avatar-scanning"] });
   document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
   document.fonts?.ready.then(refreshGeometry);
   mode.addEventListener("change", hide);

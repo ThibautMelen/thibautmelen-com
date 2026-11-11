@@ -124,6 +124,13 @@
     --cursor-hand-height: 1;
   }
 
+  .spectrum-cursor[data-link][data-mirror] {
+    --cursor-scale: .74;
+    --cursor-lens-alpha: .87;
+    --cursor-fill: rgb(175 213 255 / 12%);
+    --cursor-blur: .6px;
+  }
+
   .spectrum-cursor[data-link][data-pressed] {
     --cursor-hand-turn: -2deg;
     --cursor-hand-width: .95;
@@ -291,5 +298,13 @@
 
   :root[data-spectrum-cursor]:not([data-arrival], [data-theme-transition], [data-theme-shift]) .cursor-ink:not(.arrival-inked, .arrival-inked *) {
     filter: url(#cursor-etch);
+  }
+
+  :root[data-spectrum-cursor]:not([data-arrival], [data-theme-transition], [data-theme-shift]) .cursor-art-mirrored {
+    filter: url(#cursor-art-mirror);
+  }
+
+  :root[data-spectrum-cursor]:not([data-arrival], [data-theme-transition], [data-theme-shift]) .cursor-art-mirrored.ascii-lensed:not([data-sailing]) {
+    filter: var(--ascii-base-filter, ) url(#ascii-prism) url(#cursor-art-mirror);
   }
 }

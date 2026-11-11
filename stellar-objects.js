@@ -10,26 +10,29 @@ const poses = {
   cloth: { lift: .88, sway: .033, phaseSpeed: 7.6, bank: .15, give: .30, bend: .34, fold: .53, light: .71 },
 };
 const arrivals = [
-  { name: "grandmother-cart", size: 161, origin: [-1, .40, .64], pose: "glide" },
-  { name: "cow", size: 148, origin: [1, .58, .58], pose: "glide" },
+  { name: "grandmother-cart", size: 161, origin: [-1, .40, .64], pose: "glide", revision: 2 },
+  { name: "cow", size: 148, origin: [1, .58, .58], pose: "glide", revision: 2 },
   { name: "french-flag", size: 162, origin: [-1, .64, .25], pose: "cloth" },
   { name: "car", size: 158, origin: [1, .43, .31], pose: "glide" },
   { name: "space-rhum", size: 132, origin: [-1, .60, .75], pose: "rock" },
 
   { name: "iphone-hermes", size: 155, origin: [1, .56, .75], pose: "tumble" },
   { name: "nokia-3310", size: 122, origin: [-1, .55, .26], pose: "hover" },
+  { name: "avatar-shock", size: 119, origin: [1, .44, .38], pose: "hover" },
   { name: "daft-punk", size: 150, origin: [1, .62, .46], pose: "hover" },
-  { name: "palm-tree", size: 160, origin: [-1, .58, .66], pose: "flex" },
+  { name: "palm-tree", size: 160, origin: [-1, .58, .66], pose: "flex", revision: 2 },
   { name: "mp3-player", size: 120, origin: [1, .64, .23], pose: "hover" },
 
   { name: "eiffel-tower", size: 163, origin: [-1, .60, .31], pose: "flex" },
-  { name: "luffy-hat", size: 126, origin: [1, .66, .24], pose: "rock" },
-  { name: "cactus", size: 133, origin: [-1, .47, .70], pose: "flex" },
+  { name: "luffy-hat", size: 126, origin: [1, .66, .24], pose: "rock", revision: 2 },
+  { name: "avatar-laugh", size: 117, origin: [-1, .47, .52], pose: "rock" },
+  { name: "cactus", size: 133, origin: [-1, .47, .70], pose: "flex", revision: 2 },
   { name: "t-rex", size: 158, origin: [1, .56, .72], pose: "glide" },
-  { name: "pirate-galleon", size: 173, origin: [-1, .55, .49], pose: "rock" },
+  { name: "pirate-galleon", size: 173, origin: [-1, .55, .49], pose: "rock", revision: 2 },
 
-  { name: "ice-cream", size: 122, origin: [1, .65, .27], pose: "rock" },
-  { name: "mac", size: 133, origin: [-1, .62, .70], pose: "hover" },
+  { name: "avatar-wow", size: 116, origin: [1, .56, .44], pose: "hover" },
+  { name: "ice-cream", size: 122, origin: [1, .65, .27], pose: "rock", revision: 2 },
+  { name: "mac", size: 133, origin: [-1, .62, .70], pose: "hover", revision: 2 },
   { name: "heart", size: 115, origin: [1, .40, .53], pose: "flex" },
   { name: "camera", size: 133, origin: [-1, .55, .33], pose: "hover" },
 ];
@@ -42,7 +45,7 @@ const lookAhead = 2.15;
 const turn = Math.PI * 2;
 const wakeFont = "500 10px ui-monospace, Menlo, monospace";
 
-function requestObject(name) {
+function requestObject(name, revision) {
   const cached = objectCache.get(name);
   if (cached) return cached;
   const image = new Image();
@@ -55,7 +58,9 @@ function requestObject(name) {
   }, { once: true });
   image.addEventListener("error", () => objectCache.delete(name), { once: true });
   objectCache.set(name, object);
-  image.src = new URL(`./assets/stellar-objects/${name}.webp`, import.meta.url).href;
+  const url = new URL(`./assets/stellar-objects/${name}.webp`, import.meta.url);
+  if (revision) url.searchParams.set("v", revision);
+  image.src = url.href;
   return object;
 }
 
@@ -93,8 +98,8 @@ export function prepareStellarObjects({ width, height, sink, dark, seeds, rail }
     top: Math.max(0, sink.y - height * .36), bottom: height,
   };
   const hoverSeed = Math.floor(Math.random() * 4294967296);
-  // Keep all four waves within one hold, while varying the orbit on each activation.
-  const routes = arrivals.map(({ name, size, origin: [side, depth, level], pose }, index) => {
+  // Keep all waves within one hold, while varying the orbit on each activation.
+  const routes = arrivals.map(({ name, size, origin: [side, depth, level], pose, revision }, index) => {
     const { a, b, c, d } = seeds[(17 + index * 19) % seeds.length];
     const extent = size * scale;
     const opening = index < waveSize;
@@ -109,8 +114,8 @@ export function prepareStellarObjects({ width, height, sink, dark, seeds, rail }
     if (!room && reading.top > extent * 2) y = reading.top * (.32 + level * .42 + b * .07);
     y = Math.max(extent * .59, Math.min(height - extent * .59, y));
     return {
-      name, pose: poses[pose],
-      object: opening ? requestObject(name) : objectCache.get(name),
+      name, revision, pose: poses[pose],
+      object: opening ? requestObject(name, revision) : objectCache.get(name),
       motion: motionFor(hoverSeed ^ Math.imul(index + 1, 0x9e3779b1), 4.05 + c * 1.30, a * turn),
       x: x - sink.x, y: y - sink.y, room,
       size: extent,
@@ -244,7 +249,7 @@ export function paintStellarObjects(context, scene, progress, clock, draw = 0) {
   context.textBaseline = "middle";
 
   for (const route of routes) {
-    if (!route.object && clock + lookAhead >= route.launch) route.object = requestObject(route.name);
+    if (!route.object && clock + lookAhead >= route.launch) route.object = requestObject(route.name, route.revision);
     if (clock < route.launch || !route.object?.ready) continue;
     const { image } = route.object;
     // Start a late image from the margin instead of jumping straight to the core.

@@ -51,7 +51,7 @@ Review the preview at 320 px, 390 px, and desktop width in Chrome and WebKit. Ch
 - Let the intro settle, then scroll and check that content enters the viewport fully drawn. Reload and interrupt the intro with the keyboard. Check that the title holds its position and the mill reacts to pointer and touch.
 - Hover over the boat to set it sailing. Move the pointer away and watch it continue off the right edge. A tap or keyboard activation also sets sail. In reduced motion, activation shows still waves.
 - Scroll with the pointer stationary. The glass stretches and rebounds while the hit point stays fixed. Check the glass hand when a link scrolls under the pointer and when a theme change ends.
-- Scroll while hovering SuperNovae Studio, then leave and re-enter the link during recovery. Check that the vortex stays aligned with the link and that the artwork settles on exit. Hold through the finale to check that all 19 props arrive and clear.
+- Scroll while hovering SuperNovae Studio, then leave and re-enter the link during recovery. Check that the vortex stays aligned with the link and that the artwork settles on exit. Hold through the finale to check that all 22 props arrive and clear.
 - Approach the footer, then leave it and return. Check that the surf stops offscreen and resumes when visible. The `#footer` fragment opens the scene directly.
 - With JavaScript disabled, check the copy, native outbound links, and still posters.
 

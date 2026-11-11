@@ -207,6 +207,13 @@ a:focus-visible, button:focus-visible {
   color: var(--ascii-ink);
 }
 
+:is(.margin-sky-art, .expertise-ascii) > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
 .margin-sky-east {
   inset-block-start: .5rem;
   inset-inline-end: .5rem;
@@ -696,11 +703,11 @@ a:focus-visible, button:focus-visible {
   }
 
   /* Offset only the painted parts so interactive scene bounds stay in place. */
-  .rail[data-coastal-gust] .margin-sky-art:not(.stellar-distorted) > .sky-clouds {
+  .rail[data-coastal-gust] .margin-sky-art:not(.stellar-distorted) .sky-clouds {
     translate: calc(clamp(7px, 1.5vw, 20px) * var(--gust-force, 0)) calc(-2px * var(--gust-crest, 0));
   }
 
-  .rail[data-coastal-gust] .margin-sky-art:not(.stellar-distorted) > .sky-stars {
+  .rail[data-coastal-gust] .margin-sky-art:not(.stellar-distorted) .sky-stars {
     translate: calc(clamp(4px, .74vw, 10px) * var(--gust-force, 0)) calc(-1px * var(--gust-crest, 0));
   }
 

@@ -9,6 +9,7 @@ const fullTurn = Math.PI * 2;
 const idleDelay = 75;
 const shiftDuration = 900;
 const sparks = "+*.:";
+const glyphFont = '500 6.2px ui-monospace, "SF Mono", Menlo, monospace';
 const craters = [
   [-.85, .34, .964], [.40, -.42, .977], [1.68, .45, .980],
   [2.91, -.10, .970], [-2.30, -.51, .962]
@@ -90,13 +91,15 @@ function draw(dark, angle) {
 
 export function mountThemeGlyph(button, still) {
   const glyph = button.querySelector(".theme-glyph");
-  const context = glyph.getContext("2d");
+  // The tiny glyph and its sprite sheet are cheaper to rasterize without waiting on the GPU.
+  const context = glyph.getContext("2d", { willReadFrequently: true });
   const atlas = document.createElement("canvas");
-  const sprites = atlas.getContext("2d");
+  const sprites = atlas.getContext("2d", { willReadFrequently: true });
   if (!context || !sprites) return;
 
   const width = glyph.width / pixelRatio;
   const height = glyph.height / pixelRatio;
+  const columnWidth = width / globe[0].length;
   const canObserve = "IntersectionObserver" in window;
   const refraction = {};
   let cachedPalette;
@@ -108,6 +111,7 @@ export function mountThemeGlyph(button, still) {
   let visible = !canObserve;
   let arriving = false;
   let lens;
+  let rowInset = 0;
   let phase = document.documentElement.dataset.theme === "dark" ? 1 : 0;
   let shift;
 
@@ -116,7 +120,7 @@ export function mountThemeGlyph(button, still) {
       atlas.width = spriteSize * glyphs.length;
       atlas.height = spriteSize * palette.length;
       sprites.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-      sprites.font = '500 6.2px ui-monospace, "SF Mono", Menlo, monospace';
+      sprites.font = glyphFont;
       sprites.textAlign = "center";
       sprites.textBaseline = "middle";
       cachedPalette = palette;
@@ -148,16 +152,35 @@ export function mountThemeGlyph(button, still) {
     }
   }
 
+  function paintRows(lines, palette) {
+    // In the neutral state, a whole monospace row can share one drawing command.
+    for (let row = 0; row < lines.length; row++) {
+      const line = lines[row];
+      const y = (row + .5) * height / lines.length;
+      context.fillStyle = palette[0];
+      context.fillText(line.replace(/[.:]/g, " "), rowInset, y);
+      if (/[.:]/.test(line)) {
+        context.fillStyle = palette[1];
+        context.fillText(line.replace(/[^.:]/g, " "), rowInset, y);
+      }
+    }
+  }
+
   function paint() {
     if (glyph.hidden) return;
     const palette = currentPalette();
-    cacheGlyphs(palette);
     const spin = still.matches ? 0 : angle;
     const lines = draw(!shift && phase === 1, spin);
+    context.clearRect(0, 0, width, height);
+    if (!shift && !lens && "letterSpacing" in context) {
+      paintRows(lines, palette);
+      return;
+    }
+
+    cacheGlyphs(palette);
     const moon = shift && draw(true, spin);
     const radiusX = lens?.touch ? 34 : 26;
     const radiusY = lens?.touch ? 31 : 24;
-    context.clearRect(0, 0, width, height);
     for (let row = 0; row < lines.length; row++) {
       const line = lines[row];
       for (let column = 0; column < line.length; column++) {
@@ -325,6 +348,14 @@ export function mountThemeGlyph(button, still) {
   function showGlyph() {
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.imageSmoothingEnabled = false;
+    context.font = glyphFont;
+    context.textAlign = "left";
+    context.textBaseline = "middle";
+    if ("letterSpacing" in context) {
+      const gap = columnWidth - context.measureText("M").width;
+      rowInset = gap / 2;
+      context.letterSpacing = `${gap}px`;
+    }
     cachedPalette = undefined;
     glyph.hidden = false;
     paint();

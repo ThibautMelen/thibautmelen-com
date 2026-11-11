@@ -1,7 +1,7 @@
 import { clearStellarLetters, paintStellarLetters, prepareStellarLetters } from "./stellar-letters.js";
 import { clearStellarApps, paintStellarApps, prepareStellarApps } from "./stellar-apps.js";
 import { clearStellarGlass, paintStellarGlass, prepareStellarGlass } from "./stellar-glass.js";
-import { paintStellarObjects, prepareStellarObjects } from "./stellar-objects.js";
+import { paintStellarObjects, prepareStellarObjects } from "./stellar-objects.js?v=2";
 import { paintStellarRelics, prepareStellarRelics } from "./stellar-relics.js";
 
 const fieldMarks = ".:;~+*x/";

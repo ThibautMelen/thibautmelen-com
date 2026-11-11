@@ -651,7 +651,7 @@ async function play(target, requirePresence = true) {
   const token = request;
   const exploding = target === nova;
   try {
-    renderers ??= import("./stellar-art.js").catch(error => {
+    renderers ??= import("./stellar-art.js?v=2").catch(error => {
       renderers = undefined;
       throw error;
     });
@@ -723,13 +723,26 @@ for (const type of ["pointerleave", "pointercancel"]) studio?.addEventListener(t
   studioPointer = undefined;
   if (!studioEngaged()) steerStudio(-1);
 }, passive);
-studio?.addEventListener("focus", () => {
+function focusStudio() {
   if (!studio.matches(":focus-visible")) return;
   // Let the native scroll-to-focus event settle before starting the scene.
   requestAnimationFrame(() => {
     if (document.hasFocus() && studio.matches(":focus-visible")) play(studio);
   });
-});
+}
+
+export function resumeStellarIntent(target, event) {
+  if (target === nova) {
+    if (event.pointerType === "touch" && target.getClientRects().length) play(nova, false);
+    else if (target.matches(":hover")) play(nova);
+  } else if (event.type === "focus") {
+    focusStudio();
+  } else if (target.matches(":hover")) {
+    trackStudio(event);
+  }
+}
+
+studio?.addEventListener("focus", focusStudio);
 studio?.addEventListener("blur", () => {
   if (studioPointer === undefined) steerStudio(-1);
 });

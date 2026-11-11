@@ -90,10 +90,14 @@ if (bubble && optics) {
     map.decode().then(() => {
       field.setAttribute("href", field.dataset.href);
       bubble.dataset.avatarOptics = "";
+      if (aim.level) schedule();
     }, () => {});
     const surround = surroundSource.content.firstElementChild.cloneNode(true);
     surroundSource.replaceWith(surround);
-    surround.decode().then(() => { bubble.dataset.avatarSurround = ""; }, () => {});
+    surround.decode().then(() => {
+      bubble.dataset.avatarSurround = "";
+      if (aim.level) schedule();
+    }, () => {});
   }
 
   function prepareProfile() {
@@ -214,9 +218,11 @@ if (bubble && optics) {
       level, `${50 + x * 29}%`, `${50 + y * 29}%`, .82 - progress * .33 + wave * .17,
     ];
     values.forEach((value, index) => bubble.style.setProperty(properties[index], value));
-    offset.setAttribute("dx", x * .145);
-    offset.setAttribute("dy", y * .145);
-    displacement.setAttribute("scale", level * .24 + pressure * .10);
+    if (bubble.matches("[data-avatar-optics][data-avatar-surround]:not([data-avatar-photo])")) {
+      offset.setAttribute("dx", x * .145);
+      offset.setAttribute("dy", y * .145);
+      displacement.setAttribute("scale", level * .24 + pressure * .10);
+    }
     bubble.dataset.avatarActive = "";
 
     previous = now;
