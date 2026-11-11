@@ -132,7 +132,7 @@
   </script>
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=8">
+  <link rel="stylesheet" href="./style.css?v=10">
   <link rel="stylesheet" href="./cursor-effects.css?v=3" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
   <link rel="modulepreload" href="./theme-glyph.js?v=2">
   <link rel="modulepreload" href="./theme-burst.js">
@@ -187,7 +187,7 @@
   </script>
   <script type="module" src="./coastal-motion.js"></script>
   <script type="module" src="./press-feedback.js"></script>
-  <script type="module" src="./glass-motion.js?v=2"></script>
+  <script type="module" src="./glass-motion.js?v=3"></script>
   <script type="module" src="./portrait-glass.js?v=4"></script>
   <script type="module" src="./footer-wordmark.js"></script>
 </head>
@@ -262,7 +262,7 @@
       <p class="pitch"><span>I build apps worth</span> <span>coming back to.</span></p>
       <div class="background">
         <p>I’m a product engineer and app designer. I build consumer apps from prototype to launch and develop open-source tools in Rust and TypeScript.</p>
-        <p><span class="studio-copy">I co-founded</span> <a class="studio-link" href="https://supernovae.studio/" target="_blank" rel="noopener"><span class="studio-label"><span class="studio-label-regular">SuperNovae Studio</span><span class="studio-label-heavy" aria-hidden="true" data-nosnippet>SuperNovae Studio</span></span></a><span class="studio-copy">. My work includes Chill, a music-sharing app for friends, and Nika, an open-source AI workflow engine.</span></p>
+        <p><span class="studio-copy">I co-founded</span> <a class="studio-link" href="https://supernovae.studio/" target="_blank" rel="noopener"><span class="studio-label"><span class="studio-label-regular">SuperNovae Studio</span><span class="studio-label-heavy" aria-hidden="true" data-nosnippet>SuperNovae Studio</span></span></a><span class="studio-copy">. I designed <a href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" target="_blank" rel="noopener">Chill</a> for friends who share music, and I build <a href="https://nika.sh/" target="_blank" rel="noopener">Nika</a>, an open-source Rust engine for repeatable AI workflows.</span></p>
         <div class="margin-sea" data-nosnippet>
           <div class="sailboat-window">
             <svg class="sailboat-art" width="240" height="164" viewBox="0 0 240 164" aria-hidden="true" focusable="false">
@@ -339,35 +339,35 @@
         </span>
       </div>
       <p class="dock-title">Product engineer <span>Consumer app dealer</span></p>
-      <nav class="dock" aria-label="Selected apps and tools">
+      <nav class="dock" id="work" aria-label="Selected apps and tools">
         <ul class="dock-apps" role="list">
           <li>
             <a class="dock-link" href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" target="_blank" rel="noopener" aria-label="Visit Chill on the App Store">
-              <span class="dock-tile"><img src="./assets/chill.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
+              <span class="dock-tile" style="--dock-material: #c72491"><img src="./assets/chill.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Chill</span>
             </a>
           </li>
           <li>
             <a class="dock-link" href="https://qrcode-ai.com/" target="_blank" rel="noopener" aria-label="Visit QR Code AI">
-              <span class="dock-tile"><img class="dock-icon-qr" src="./assets/qr-code-ai.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
+              <span class="dock-tile" style="--dock-material: #4538c5"><img class="dock-icon-qr" src="./assets/qr-code-ai.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">QR Code AI</span>
             </a>
           </li>
           <li>
             <a class="dock-link" href="https://apps.apple.com/us/app/gepeto-chat-ai-assistants/id1663898908" target="_blank" rel="noopener" aria-label="Visit Gepeto on the App Store">
-              <span class="dock-tile"><img src="./assets/gepeto-small.webp" srcset="./assets/gepeto.webp 2x" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
+              <span class="dock-tile" style="--dock-material: #16816e"><img src="./assets/gepeto-small.webp" srcset="./assets/gepeto.webp 2x" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Gepeto</span>
             </a>
           </li>
           <li>
             <a class="dock-link" href="https://nika.sh/" target="_blank" rel="noopener" aria-label="Visit Nika">
-              <span class="dock-tile"><img src="./assets/nika.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
+              <span class="dock-tile" style="--dock-material: #192c53"><img src="./assets/nika.webp" width="132" height="132" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Nika</span>
             </a>
           </li>
           <li>
             <a class="dock-link" href="https://dribbble.com/shots/18635102--Social-Consumer-App-Store-Messenger-Community-Feed" target="_blank" rel="noopener" aria-label="View the Pikomit project">
-              <span class="dock-tile"><img src="./assets/pikomit.webp" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
+              <span class="dock-tile" style="--dock-material: #164fae"><img src="./assets/pikomit.webp" width="160" height="160" alt="" loading="lazy" decoding="async"></span>
               <span class="dock-label" aria-hidden="true">Pikomit</span>
             </a>
           </li>
@@ -429,7 +429,7 @@
             </div>
             <div class="skill">
               <dt>Web &amp; mobile apps</dt>
-              <dd>I take web and mobile products from prototype to launch. I co-founded and designed <a href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" target="_blank" rel="noopener">Chill</a>, a music-sharing app for friends.</dd>
+              <dd>On <a href="https://apps.apple.com/us/app/chill-threads-friends-music/id1645774029" target="_blank" rel="noopener">Chill</a>, I used analytics and user feedback to refine the music-sharing experience.</dd>
             </div>
             <div class="skill">
               <dt>Product growth</dt>

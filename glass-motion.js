@@ -4,7 +4,7 @@ const links = [...dock.querySelectorAll(".dock-link")];
 const surfaces = document.querySelectorAll(".dock, .social-link");
 const motion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
 const foreground = "[data-arrival], [data-theme-transition], [data-theme-shift], [data-stellar-wave]";
-const properties = ["--dock-scale", "--dock-shift", "--dock-rise", "--dock-label-rise", "--dock-light"];
+const properties = ["--dock-scale", "--dock-shift", "--dock-rise", "--dock-label-rise", "--dock-light", "--dock-aim-x", "--dock-aim-y"];
 const maxMagnification = .24;
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const weights = new Float64Array(links.length);
@@ -19,8 +19,8 @@ let frame = 0;
 function readDock(bounds) {
   // Relative centers remain valid when the dock moves with the page or the stellar effect.
   const tiles = links.map((link) => {
-    const { left, width, height } = link.getBoundingClientRect();
-    return { center: left + width / 2 - bounds.left, width, height };
+    const { left, top, width, height } = link.getBoundingClientRect();
+    return { center: left + width / 2 - bounds.left, centerY: top + height / 2 - bounds.top, width, height };
   });
   const pitch = (tiles.at(-1).center - tiles[0].center) / (tiles.length - 1);
   return { tiles, reach: pitch * 1.62, width: bounds.width, height: bounds.height };
@@ -32,6 +32,7 @@ function magnifyDock(bounds) {
   }
   const { tiles, reach } = dockGeometry;
   const x = pointerX - bounds.left;
+  const y = pointerY - bounds.top;
   for (const [index, { center, width }] of tiles.entries()) {
     const weight = (1 + Math.cos(Math.PI * clamp(Math.abs(x - center) / reach))) / 2;
     weights[index] = weight;
@@ -50,14 +51,19 @@ function magnifyDock(bounds) {
   }
 
   for (const [index, link] of links.entries()) {
+    const { center, centerY, width, height } = tiles[index];
     const weight = weights[index];
+    const shift = shifts[index] - anchor;
     const rise = 4.8 * weight;
     const scale = 1 + maxMagnification * weight;
     link.style.setProperty("--dock-scale", scale.toFixed(3));
-    link.style.setProperty("--dock-shift", (shifts[index] - anchor).toFixed(2) + "px");
+    link.style.setProperty("--dock-shift", shift.toFixed(2) + "px");
     link.style.setProperty("--dock-rise", rise.toFixed(2) + "px");
-    link.style.setProperty("--dock-label-rise", (rise + tiles[index].height * (scale - 1)).toFixed(2) + "px");
-    link.style.setProperty("--dock-light", (.67 * weight).toFixed(3));
+    link.style.setProperty("--dock-label-rise", (rise + height * (scale - 1)).toFixed(2) + "px");
+    link.style.setProperty("--dock-light", weight.toFixed(3));
+    // Anchor tilt to the untransformed link so crossing a raised edge stays stable.
+    link.style.setProperty("--dock-aim-x", clamp(2 * (x - center) / width, -1, 1).toFixed(2));
+    link.style.setProperty("--dock-aim-y", clamp(2 * (y - centerY) / height, -1, 1).toFixed(2));
   }
 }
 

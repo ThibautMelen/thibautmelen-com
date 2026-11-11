@@ -872,6 +872,11 @@ a:focus-visible, button:focus-visible {
     mix-blend-mode: difference;
   }
 
+  [data-theme="light"] .background:has(.studio-link[data-stellar-active]) .studio-copy a {
+    color: inherit;
+    text-decoration-color: currentColor;
+  }
+
   [data-theme="light"] .studio-link[data-stellar-active] .studio-label {
     /* Keep the wordmark readable while the background crosses mid-grey. */
     --studio-edge: calc(3.6 * var(--stellar-contrast, 0) * (1 - var(--stellar-contrast, 0)));
@@ -1316,6 +1321,7 @@ a:focus-visible, button:focus-visible {
   --glass-rim-strength: .48;
   width: min(100%, 20.5rem);
   margin-block-start: 2.25rem;
+  scroll-margin-block-start: 3.25rem;
   padding: .625rem;
   border-radius: 1.125rem;
 }
@@ -1338,6 +1344,7 @@ a:focus-visible, button:focus-visible {
 }
 
 .dock-tile {
+  --dock-depth: 2.5px;
   position: relative;
   display: block;
   border-radius: inherit;
@@ -1348,28 +1355,43 @@ a:focus-visible, button:focus-visible {
 
 .dock-link:is(:hover, :focus-visible) .dock-tile { opacity: 1; }
 
-.dock-link img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: inherit;
-  box-shadow: 0 1px 3px rgb(22 26 35 / 14%);
-}
-
+.dock-tile::before,
 .dock-tile::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
+}
+
+.dock-tile::before {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--dock-material) 72%, white),
+    var(--dock-material) 47%, color-mix(in srgb, var(--dock-material) 53%, #060d23) 93%);
+  box-shadow: inset 0 -1px rgb(231 245 255 / 28%), 0 2px 5px rgb(7 15 38 / 30%);
+  transform: translateY(var(--dock-depth));
+}
+
+.dock-tile > img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+
+.dock-tile::after {
   background:
-    linear-gradient(145deg, rgb(255 255 255 / 18%), transparent 48%),
-    radial-gradient(ellipse 72% 30% at 69% 1%, rgb(162 216 255 / 28%), transparent 88%);
-  box-shadow: inset 0 1px rgb(255 255 255 / 22%);
-  opacity: var(--dock-light, 0);
+    radial-gradient(ellipse 64% 46% at calc(50% + 42% * var(--dock-aim-x, -.36)) calc(50% + 42% * var(--dock-aim-y, -.64)),
+      rgb(234 252 255 / calc(.34 * var(--dock-light, 0))), transparent 82%),
+    linear-gradient(148deg, rgb(255 255 255 / 25%), transparent 36%, transparent 62%, rgb(5 12 29 / 20%));
+  box-shadow:
+    inset 0 1.5px 1px rgb(245 251 255 / 51%),
+    inset 1px 0 1px rgb(205 237 255 / 28%),
+    inset -1px -2px 3px rgb(0 6 28 / 32%);
 }
 
 .dock-icon-qr { background: #2745c3; }
-.dock-link:is(:active, [data-pressed]) img { opacity: .86; }
+
+.dock-link:is(:active, [data-pressed]) img { opacity: .9; }
 
 .dock-label {
   position: absolute;
@@ -1392,22 +1414,52 @@ a:focus-visible, button:focus-visible {
   pointer-events: none;
 }
 
-.dock-link:focus-visible { z-index: 1; }
+.dock-link:focus-visible {
+  --dock-light: .72;
+  z-index: 1;
+}
 .dock-link:focus-visible .dock-label {
   --dock-label-enter: 0px;
   visibility: visible;
   opacity: 1;
 }
-.dock-link:focus-visible .dock-tile::after { opacity: .72; }
 
 @media (hover: hover) and (pointer: fine) {
-  .dock-link:hover { z-index: 1; }
+  .dock-link:hover {
+    --dock-light: .8;
+    z-index: 1;
+  }
   .dock-link:hover .dock-label {
     --dock-label-enter: 0px;
     visibility: visible;
     opacity: 1;
   }
-  .dock-link:hover .dock-tile::after { opacity: 1; }
+}
+
+@media (hover: none) {
+  .dock-link {
+    height: 100%;
+    text-decoration: none;
+  }
+
+  .dock-label {
+    position: static;
+    display: block;
+    margin-block-start: .4rem;
+    padding: 0;
+    border: 0;
+    color: var(--muted);
+    background: none;
+    box-shadow: none;
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    font-size: .625rem;
+    line-height: 1.18;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1567,7 +1619,7 @@ a:focus-visible, button:focus-visible {
   .dock::before, .dock::after, .social-link::before, .social-link::after {
     transition: opacity var(--stellar-shell-transition, 160ms) ease;
   }
-  .dock-tile::after { transition: opacity 160ms ease; }
+  .dock-tile::before { transition: transform 160ms cubic-bezier(.22, .72, .28, 1); }
   .dock[data-glass-hover] { --glass-rim-strength: .72; }
   :is(.dock, .social-link)[data-glass-hover]::before { opacity: var(--stellar-shell-level, 1); }
   :is(.dock, .social-link)[data-glass-hover]::after {
@@ -1575,8 +1627,12 @@ a:focus-visible, button:focus-visible {
   }
 
   .dock-tile {
+    --dock-depth: calc(2.5px + 3px * var(--dock-light, 0));
     transform: translate3d(var(--dock-shift, 0px), calc(var(--dock-drop, 0px) - var(--dock-rise, 0px)), 0)
-      scale(calc(var(--dock-scale, 1) * var(--dock-press, 1)));
+      scale(calc(var(--dock-scale, 1) * var(--dock-press, 1)))
+      perspective(320px)
+      rotateX(calc(var(--dock-aim-y, 0) * var(--dock-light, 0) * -11deg))
+      rotateY(calc(var(--dock-aim-x, 0) * var(--dock-light, 0) * 13deg));
     transition: transform 190ms cubic-bezier(.22, .72, .28, 1);
   }
 
@@ -1593,8 +1649,11 @@ a:focus-visible, button:focus-visible {
   .dock-link:is(:active, [data-pressed]) .dock-tile {
     --dock-press: .92;
     --dock-drop: 2px;
+    --dock-depth: 1px;
     transition-duration: 90ms;
   }
+
+  :root[data-stellar-wave] .dock-link { --dock-light: 0; }
 
   :root[data-stellar-wave] :is(.dock-tile, .social-mark) {
     transform: none;
@@ -1939,6 +1998,12 @@ a:focus-visible, button:focus-visible {
     --dock-rise: 2px;
     --dock-label-rise: .63rem;
   }
+}
+
+@media (forced-colors: active) {
+  .dock-tile { transform: none; }
+  .dock-tile::before,
+  .dock-tile::after { display: none; }
 }
 
 @media (max-width: 31rem) {
