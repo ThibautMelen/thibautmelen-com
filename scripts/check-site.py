@@ -54,8 +54,10 @@ class Page(HTMLParser):
         self.canonicals = []
         self.meta = defaultdict(list)
         self.headings = []
+        self.titles = []
         self.jsonld = []
         self.in_head = False
+        self.in_title = False
         self.in_h1 = False
         self.in_jsonld = False
         self.in_module = False
@@ -66,6 +68,9 @@ class Page(HTMLParser):
             self.ids[attrs["id"]] += 1
         if tag == "head":
             self.in_head = True
+        if tag == "title" and self.in_head:
+            self.in_title = True
+            self.titles.append([])
         if tag == "h1":
             self.in_h1 = True
             self.headings.append([])
@@ -91,6 +96,8 @@ class Page(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "head":
             self.in_head = False
+        if tag == "title":
+            self.in_title = False
         if tag == "h1":
             self.in_h1 = False
         if tag == "script":
@@ -98,6 +105,8 @@ class Page(HTMLParser):
             self.in_module = False
 
     def handle_data(self, data):
+        if self.in_title:
+            self.titles[-1].append(data)
         if self.in_h1:
             self.headings[-1].append(data)
         if self.in_jsonld:
@@ -212,12 +221,47 @@ def check_site(root):
         if url.scheme in ("http", "https") and url.hostname != DOMAIN:
             if attrs.get("target", "").lower() != "_blank" or "noopener" not in attrs.get("rel", "").lower().split():
                 errors.append(f"index.html → {href}: expected a new tab with noopener")
+    entities = defaultdict(list)
     for parts in page.jsonld:
         try:
-            for url in schema_images(json.loads("".join(parts))):
-                check_reference(index, url)
+            data = json.loads("".join(parts))
         except json.JSONDecodeError as error:
             errors.append(f"index.html: invalid JSON-LD ({error})")
+            continue
+        for url in schema_images(data):
+            check_reference(index, url)
+        if isinstance(data, dict) and isinstance(data.get("@graph"), list):
+            for node in data["@graph"]:
+                if isinstance(node, dict) and isinstance(node.get("@type"), str):
+                    entities[node["@type"]].append(node)
+
+    titles = ["".join(parts).strip() for parts in page.titles]
+    descriptions = page.meta["description"]
+    if len(titles) != 1 or not titles[0] or titles != page.meta["og:title"]:
+        errors.append("index.html: expected one title matching og:title")
+    if len(descriptions) != 1 or not descriptions[0] or descriptions != page.meta["og:description"]:
+        errors.append("index.html: expected one description matching og:description")
+
+    websites, profiles = entities["WebSite"], entities["ProfilePage"]
+    if len(websites) != 1 or len(profiles) != 1:
+        errors.append("index.html: expected one WebSite and one ProfilePage")
+    else:
+        website, profile = websites[0], profiles[0]
+        if website.get("url") != HOME or website.get("name") != NAME or page.meta["og:site_name"] != [NAME]:
+            errors.append("index.html: WebSite name and canonical URL disagree with the homepage")
+        if (profile.get("url") != HOME or profile.get("isPartOf") != {"@id": website.get("@id")}
+            or [profile.get("name")] != titles or [profile.get("description")] != descriptions):
+            errors.append("index.html: ProfilePage metadata disagrees with the homepage")
+        person = profile.get("mainEntity")
+        if not isinstance(person, dict) or person.get("@type") != "Person" or person.get("name") != NAME:
+            errors.append("index.html: ProfilePage must identify Thibaut Mélen as its main Person")
+        else:
+            linked = {attrs["href"] for attrs in page.links}
+            profile_links = person.get("sameAs")
+            if not isinstance(profile_links, list) or not profile_links or any(
+                not isinstance(url, str) or url not in linked for url in profile_links
+            ):
+                errors.append("index.html: Person.sameAs must use profile URLs linked on the page")
     headings = [" ".join("".join(parts).split()) for parts in page.headings]
     if headings != [NAME]:
         errors.append(f"index.html: expected one H1 reading {NAME!r}, found {headings!r}")

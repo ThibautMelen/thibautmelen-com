@@ -81,7 +81,7 @@ A preview branch push stores the reviewed revision on GitHub. A production relea
 
 ## Search and sharing
 
-The canonical homepage is `https://thibautmelen.com/`. Keep that URL consistent in the HTML head, structured data, and `sitemap.xml`. Keep the `ProfilePage` data and personal profile links in sync with the visible page. The `robots.txt` file announces the sitemap and allows crawlers to fetch the page and its assets.
+The canonical homepage is `https://thibautmelen.com/`. Keep that URL consistent in the HTML head, structured data, and `sitemap.xml`. Keep the page description, `ProfilePage` data, and profile links in sync with the visible introduction. Update the sitemap’s `lastmod` when the homepage copy, links, or structured data change substantially. The `robots.txt` file announces the sitemap and allows crawlers to fetch the page and its assets.
 
 Open Graph and X share the [1200 × 630 coastal artwork](assets/og-portfolio-tide.jpg). When the artwork changes, use a new filename and update both image URLs, descriptions, and dimensions together.
 
