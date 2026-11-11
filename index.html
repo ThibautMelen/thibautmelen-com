@@ -132,7 +132,7 @@
   </script>
   <link rel="preload" href="./assets/gilroy-light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/gilroy-extra-bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=11">
   <link rel="stylesheet" href="./cursor-effects.css?v=3" media="(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)">
   <link rel="modulepreload" href="./theme-glyph.js?v=2">
   <link rel="modulepreload" href="./theme-burst.js">
@@ -187,7 +187,16 @@
   </script>
   <script type="module" src="./coastal-motion.js"></script>
   <script type="module" src="./press-feedback.js"></script>
-  <script type="module" src="./glass-motion.js?v=3"></script>
+  <script type="module">
+    const glassMode = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
+    function loadGlassMotion() {
+      if (!glassMode.matches) return;
+      glassMode.removeEventListener("change", loadGlassMotion);
+      import("./glass-motion.js?v=3").catch(() => {});
+    }
+    glassMode.addEventListener("change", loadGlassMotion);
+    loadGlassMotion();
+  </script>
   <script type="module" src="./portrait-glass.js?v=4"></script>
   <script type="module" src="./footer-wordmark.js"></script>
 </head>

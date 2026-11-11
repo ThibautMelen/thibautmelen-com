@@ -1628,12 +1628,16 @@ a:focus-visible, button:focus-visible {
 
   .dock-tile {
     --dock-depth: calc(2.5px + 3px * var(--dock-light, 0));
-    transform: translate3d(var(--dock-shift, 0px), calc(var(--dock-drop, 0px) - var(--dock-rise, 0px)), 0)
+    --dock-pose: translate3d(var(--dock-shift, 0px), calc(var(--dock-drop, 0px) - var(--dock-rise, 0px)), 0)
       scale(calc(var(--dock-scale, 1) * var(--dock-press, 1)))
       perspective(320px)
       rotateX(calc(var(--dock-aim-y, 0) * var(--dock-light, 0) * -11deg))
       rotateY(calc(var(--dock-aim-x, 0) * var(--dock-light, 0) * 13deg));
     transition: transform 190ms cubic-bezier(.22, .72, .28, 1);
+  }
+
+  :where(.dock[data-glass-hover], .dock-link:is(:focus-visible, :active, [data-pressed])) .dock-tile {
+    transform: var(--dock-pose);
   }
 
   .dock-label {
@@ -1998,6 +2002,8 @@ a:focus-visible, button:focus-visible {
     --dock-rise: 2px;
     --dock-label-rise: .63rem;
   }
+
+  :where(.dock:not([data-dock-motion]) .dock-link:hover) .dock-tile { transform: var(--dock-pose); }
 }
 
 @media (forced-colors: active) {
