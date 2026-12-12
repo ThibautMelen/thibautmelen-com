@@ -68,10 +68,11 @@ The accent is SuperNovae’s primary brand blue, `#0400FF`.
 The profile buttons use generated 3D WebP badges based on the original social marks.
 The GitHub badge uses the Invertocat from [GitHub’s Brand Toolkit](https://brand.github.com/foundations/logo) as its reference.
 
-Gilroy Light and ExtraBold were converted to WOFF2 without subsetting from
-[Radomir Tinkov’s official Gilroy free download](https://www.tinkov.info/gilroy.html).
-Clause c of the included March 23, 2018 license permits web font conversion and use via `@font-face`.
-The site serves both faces directly, with Light for body text and ExtraBold for headings and controls.
+The whole Gilroy family (20 styles, WOFF2 and WOFF) sits in `assets/fonts/gilroy/` with its
+`@font-face` sheet, from the studio brand pack, under the studio grant `SNGL-1.1`
+(`assets/fonts/FONT-LICENSE.txt`): conversion, self-hosting and use on this site are covered, and
+the pack also carries OTF, TTF and EOT for other targets. The page uses Light for body text and
+ExtraBold for headings and controls; every other weight is available.
 
 ## Production
 
