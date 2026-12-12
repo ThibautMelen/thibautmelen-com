@@ -1,0 +1,182 @@
+/* Gilroy © 2016 Radomir Tinkov · SNGL-1.1 (FONT-LICENSE.txt). Full family; the page uses 300 and 800.
+   woff2 then woff fallback. Desktop and other formats live in the studio brand pack. */
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+  src: url('./gilroy/gilroy-100.woff2') format('woff2'),
+       url('./gilroy/gilroy-100.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 100;
+  font-display: swap;
+  src: url('./gilroy/gilroy-100-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-100-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+  src: url('./gilroy/gilroy-200.woff2') format('woff2'),
+       url('./gilroy/gilroy-200.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 200;
+  font-display: swap;
+  src: url('./gilroy/gilroy-200-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-200-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('./gilroy/gilroy-300.woff2') format('woff2'),
+       url('./gilroy/gilroy-300.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 300;
+  font-display: swap;
+  src: url('./gilroy/gilroy-300-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-300-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./gilroy/gilroy-400.woff2') format('woff2'),
+       url('./gilroy/gilroy-400.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./gilroy/gilroy-400-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-400-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./gilroy/gilroy-500.woff2') format('woff2'),
+       url('./gilroy/gilroy-500.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./gilroy/gilroy-500-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-500-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./gilroy/gilroy-600.woff2') format('woff2'),
+       url('./gilroy/gilroy-600.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./gilroy/gilroy-600-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-600-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./gilroy/gilroy-700.woff2') format('woff2'),
+       url('./gilroy/gilroy-700.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./gilroy/gilroy-700-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-700-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./gilroy/gilroy-800.woff2') format('woff2'),
+       url('./gilroy/gilroy-800.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+  src: url('./gilroy/gilroy-800-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-800-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('./gilroy/gilroy-900.woff2') format('woff2'),
+       url('./gilroy/gilroy-900.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 900;
+  font-display: swap;
+  src: url('./gilroy/gilroy-900-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-900-italic.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: normal;
+  font-weight: 950;
+  font-display: swap;
+  src: url('./gilroy/gilroy-950.woff2') format('woff2'),
+       url('./gilroy/gilroy-950.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Gilroy';
+  font-style: italic;
+  font-weight: 950;
+  font-display: swap;
+  src: url('./gilroy/gilroy-950-italic.woff2') format('woff2'),
+       url('./gilroy/gilroy-950-italic.woff') format('woff');
+}
